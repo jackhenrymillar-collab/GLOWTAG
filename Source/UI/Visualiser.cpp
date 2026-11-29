@@ -1073,7 +1073,7 @@ struct Visualiser::Draw
         wrow ("tones", S().tonesKey(), { "one", "complement", "split", "triad" }, x, y, nc(), true);
         hueWheel (x + 74.0f, y + 98.0f, 62.0f);
         const float rx = x + 172.0f, rw = w - 172.0f;
-        sfader (S().psyKey(), rx, y + 70.0f, rw, {}, rainbow);
+        gfader (S().psyKey(), rx, y + 70.0f, rw, {}, rainbow);
         const char* const help[] = { "Drag the lamp in the ring:", "round for hue,", "in and out for tint." };
         for (int i = 0; i < 3; ++i) small (help[i], rx, y + 108.0f + (float) i * 15.0f, dim);
     }
@@ -1087,9 +1087,9 @@ struct Visualiser::Draw
         cap ("in and out for tint", x + 12.0f, y + 186.0f);
         const float bx = x + 140.0f, cw = 218.0f, cx = x + w - cw, bw = cx - 26.0f - bx;
         const int psyKey = S().psyKey();
-        sfader (psyKey, bx, y + 56.0f, bw, {}, rainbow);
-        sfader (lfoKey, bx, y + 110.0f, bw, nc(), wave);
-        sfader (rateKey, bx, y + 164.0f, bw, nc(), plain);
+        gfader (psyKey, bx, y + 56.0f, bw, {}, rainbow);
+        gfader (lfoKey, bx, y + 110.0f, bw, nc(), wave);
+        gfader (rateKey, bx, y + 164.0f, bw, nc(), plain);
         cap ("a triangle, round the fader", bx, y + 186.0f);
         // A small ring rides the psychedelic fader to show where the LFO and sway have it right now
         dyn ({ bx - 8.0f, y + 48.0f, bw + 16.0f, 16.0f }, [r = &v.readout, set = S().v[(size_t) psyKey], bx, bw, y] (juce::Graphics& gg)
@@ -1099,7 +1099,7 @@ struct Visualiser::Draw
             gg.setColour (juce::Colours::white.withAlpha (0.8f));
             gg.drawEllipse (bx + juce::jmin (1.0f, std::abs (now)) * bw - 6.0f, y + 50.0f, 12.0f, 12.0f, 1.3f);
         });
-        sfader (swayKey, cx, y + 56.0f, cw, nc(), wave);
+        gfader (swayKey, cx, y + 56.0f, cw, nc(), wave);
         row ("with", swayWithKey, { "lows", "mids", "highs", "hits" }, cx, y + 84.0f);
         return cx;
     }
@@ -1115,15 +1115,24 @@ struct Visualiser::Draw
         const float hw = (w - 28.0f) / 2.0f, rx = x + 172.0f, rw = w - 172.0f;
         if (which == 0)
         {
-            const float tw = (w - 48.0f) / 3.0f, x2 = x + tw + 24.0f, x3 = x + 2.0f * (tw + 24.0f);
+            // The cut is picture buttons, and the faders go two across so each has room for its drawing
+            static const int keys[3][2] = { { F::ksize, F::kjag }, { F::klead, F::ktwist }, { F::kbulge, F::klayer } };
+            static const Shape kinds[3][2] = { { plain, jag }, { plain, wave }, { rings, plain } };
+            const float x2 = x + hw + 28.0f, room = juce::jmax (244.0f, piece.designHeight - 84.0f), sp = juce::jmin (62.0f, (room - 176.0f) / 2.4f);
             bulbCount (F::kseg, 10, x, y + 22.0f, w, nc(), false);
-            row ("cut", C::kcut, { "shards", "diamonds", "scales", "rose" }, x, y + 84.0f);
-            sfader (F::ksize, x, y + 128.0f, tw, nc(), plain);
-            sfader (F::kjag, x2, y + 128.0f, tw, nc(), jag);
-            sfader (F::klead, x3, y + 128.0f, tw, nc(), plain);
-            sfader (F::ktwist, x, y + 182.0f, tw, nc(), wave);    cap ("the mirrors wind into a spiral", x, y + 204.0f);
-            sfader (F::kbulge, x2, y + 182.0f, tw, nc(), rings);  cap ("a lens over the middle", x2, y + 204.0f);
-            sfader (F::klayer, x3, y + 182.0f, tw, nc(), plain);  cap ("a second sheet of glass", x3, y + 204.0f);
+            picRow (C::kcut, x, y + 88.0f, (w - 36.0f) / 4.0f, { "shards", "diamonds", "scales", "rose" }, "cut");
+            for (int n = 0; n < 3; ++n)
+            {
+                const float yy = y + 160.0f + (float) n * sp;
+                gfader (keys[n][0], x, yy, hw, nc(), kinds[n][0]);
+                gfader (keys[n][1], x2, yy, hw, nc(), kinds[n][1]);
+            }
+            if (sp >= 50.0f)
+            {
+                cap ("the mirrors wind into a spiral", x2, y + 182.0f + sp);
+                cap ("a lens over the middle", x, y + 182.0f + 2.0f * sp);
+                cap ("a second sheet of glass", x2, y + 182.0f + 2.0f * sp);
+            }
         }
         else if (which == 1)
         {
@@ -1131,20 +1140,20 @@ struct Visualiser::Draw
                                                     { "colours drift round, faster", "when the music is louder" }, { "lows, mids and highs each", "shift their own pieces" } };
             const float cx = wideColour (x, y, w, F::kplfo, F::kprate, F::kpsway, C::kpsyon);
             row ("colours", C::kcolour, { "ring", "swap", "flow", "bands" }, cx, y + 122.0f);
-            sfader (F::kwash, cx, y + 164.0f, 218.0f, nc(), rings);
+            gfader (F::kwash, cx, y + 164.0f, 218.0f, nc(), rings);
             for (int i = 0; i < 2; ++i) cap (says[juce::jlimit (0, 3, S().w[C::kcolour])][i], cx, y + 186.0f + (float) i * 14.0f);
         }
         else if (which == 2)
         {
             idleWheel (x, y);
-            sfader (F::kspin, rx, y + 24.0f, rw, nc(), plain);
-            sfader (F::ktumble, rx, y + 80.0f, rw, nc(), wave);
-            sfader (F::kswell, x, y + 164.0f, hw, nc(), plain);
-            sfader (F::kripple, x + hw + 28.0f, y + 164.0f, hw, nc(), rings);
+            gfader (F::kspin, rx, y + 24.0f, rw, nc(), plain);
+            gfader (F::ktumble, rx, y + 80.0f, rw, nc(), wave);
+            gfader (F::kswell, x, y + 164.0f, hw, nc(), plain);
+            gfader (F::kripple, x + hw + 28.0f, y + 164.0f, hw, nc(), rings);
             cap ("lows swell the shards", x, y + 186.0f);
             cap ("each hit bends the glass", x + hw + 28.0f, y + 186.0f);
         }
-        else { trailWords (x, y); sfader (F::ktrails, x, y + 52.0f, w, nc(), comet); }
+        else { trailWords (x, y); gfader (F::ktrails, x, y + 52.0f, w, nc(), comet); }
     }
 
     void lotusSection (int which, float x, float y, float w)
@@ -1153,9 +1162,9 @@ struct Visualiser::Draw
         if (which == 0)
         {
             bulbCount (F::zpetals, 9, x, y + 22.0f, w, nc(), false);
-            sfader (F::ztwist, x, y + 84.0f, hw, nc(), wave);   cap ("winds the rings into a spiral", x, y + 106.0f);
-            sfader (F::zpoint, x2, y + 84.0f, hw, nc(), jag);   cap ("from round to pointed", x2, y + 106.0f);
-            sfader (F::zopen, x, y + 158.0f, w, nc(), rings);   cap ("how far each ring of petals opens; lows open them wider", x, y + 180.0f);
+            gfader (F::ztwist, x, y + 84.0f, hw, nc(), wave);   cap ("winds the rings into a spiral", x, y + 106.0f);
+            gfader (F::zpoint, x2, y + 84.0f, hw, nc(), jag);   cap ("from round to pointed", x2, y + 106.0f);
+            gfader (F::zopen, x, y + 158.0f, w, nc(), rings);   cap ("how far each ring of petals opens; lows open them wider", x, y + 180.0f);
         }
         else if (which == 1)
         {
@@ -1163,17 +1172,17 @@ struct Visualiser::Draw
                                                     { "colours drift round, faster", "when the music is louder" }, { "lows, mids and highs each", "shift their own petals" } };
             const float cx = wideColour (x, y, w, F::zplfo, F::zprate, F::zpsway, C::zpsyon);
             row ("colours", C::zcolour, { "ring", "swap", "flow", "bands" }, cx, y + 122.0f);
-            sfader (F::zwash, cx, y + 164.0f, 218.0f, nc(), rings);
+            gfader (F::zwash, cx, y + 164.0f, 218.0f, nc(), rings);
             for (int i = 0; i < 2; ++i) cap (says[juce::jlimit (0, 3, S().w[C::zcolour])][i], cx, y + 186.0f + (float) i * 14.0f);
         }
         else if (which == 2)
         {
             idleWheel (x, y);
-            sfader (F::zspin, rx, y + 24.0f, rw, nc(), plain);
-            sfader (F::zspeed, rx, y + 80.0f, rw, nc(), plain);   cap ("how fast you fall inward", rx, y + 102.0f);
-            sfader (F::zlunge, x, y + 164.0f, w, nc(), rings);    cap ("each hit pushes you deeper for a moment", x, y + 186.0f);
+            gfader (F::zspin, rx, y + 24.0f, rw, nc(), plain);
+            gfader (F::zspeed, rx, y + 80.0f, rw, nc(), plain);   cap ("how fast you fall inward", rx, y + 102.0f);
+            gfader (F::zlunge, x, y + 164.0f, w, nc(), rings);    cap ("each hit pushes you deeper for a moment", x, y + 186.0f);
         }
-        else { trailWords (x, y); sfader (F::ztrails, x, y + 52.0f, w, nc(), comet); }
+        else { trailWords (x, y); gfader (F::ztrails, x, y + 52.0f, w, nc(), comet); }
     }
 
     //==========================================================================
@@ -1193,10 +1202,253 @@ struct Visualiser::Draw
         return p;
     }
 
+    // Drawings shared by controls that do the same job in different modes
+    enum Glyph { gNone = -1, gSpin, gTrip, gDetail, gChaos, gDrops, gHold, gSize, gWob, gFlow, gSwell, gSpark, gGrain, gSharp, gScatter, gChange, gShiver, gGrow, gCover, gSeeds, gRings, gShatter, gLead, gTwist,
+                 gBulge, gLayer, gTumble, gLight, gFrost, gLfo, gSway, gPoint, gOpen, gZoom, gOffset, gVis, gHaze, gSmoke, gAsh, gRise, gWisp, gReach, gMarble, gBleed };
+    static int glyphKind (int k)
+    {
+        struct Use { int key, kind; };
+        static const Use uses[] = {
+            { F::spin, gSpin }, { F::lspin, gSpin }, { F::sspin, gSpin }, { F::bspin, gSpin }, { F::kspin, gSpin }, { F::zspin, gSpin }, { F::pspin, gSpin }, { F::pidle, gSpin },
+            { F::trip, gTrip }, { F::idetail, gDetail }, { F::scomp, gDetail }, { F::kprate, gDetail }, { F::zprate, gDetail }, { F::pprate, gDetail }, { F::chaos, gChaos },
+            { F::drops, gDrops }, { F::ldrops, gDrops }, { F::fade, gHold }, { F::bfresh, gHold }, { F::phang, gHold }, { F::lsize, gSize }, { F::psize, gSize }, { F::ksize, gSize },
+            { F::lwob, gWob }, { F::lflow, gFlow }, { F::pwind, gFlow }, { F::lswell, gSwell }, { F::kswell, gSwell }, { F::kbreathe, gSwell }, { F::lshim, gSpark }, { F::kspark, gSpark },
+            { F::sgrain, gGrain }, { F::ssharp, gSharp }, { F::sscatter, gScatter }, { F::schange, gChange }, { F::sres, gShiver }, { F::bspeed, gGrow }, { F::bcover, gCover }, { F::bseeds, gSeeds },
+            { F::brings, gRings }, { F::kripple, gRings }, { F::zlunge, gRings }, { F::ppuff, gRings }, { F::kwash, gRings }, { F::zwash, gRings }, { F::vwash, gRings },
+            { F::kjag, gShatter }, { F::klead, gLead }, { F::zlead, gLead }, { F::ktwist, gTwist }, { F::ztwist, gTwist }, { F::pswirl, gTwist }, { F::kbulge, gBulge }, { F::klayer, gLayer }, { F::pdent, gLayer },
+            { F::ktumble, gTumble }, { F::klight, gLight }, { F::zlight, gLight }, { F::kfrost, gFrost }, { F::zfrost, gFrost }, { F::kplfo, gLfo }, { F::zplfo, gLfo }, { F::pplfo, gLfo },
+            { F::kpsway, gSway }, { F::zpsway, gSway }, { F::ppsway, gSway }, { F::zpoint, gPoint }, { F::zopen, gOpen }, { F::zspeed, gZoom }, { F::poff, gOffset }, { F::pvis, gVis }, { F::phaze, gHaze },
+            { F::pamt, gSmoke }, { F::psmoke, gSmoke }, { F::pfeed, gSmoke }, { F::pash, gAsh }, { F::prise, gRise }, { F::pwisp, gWisp }, { F::preach, gReach }, { F::marble, gMarble }, { F::bleed, gBleed } };
+        for (const auto& u : uses) if (u.key == k) return u.kind;
+        return gNone;
+    }
+    void sharedGlyph (int kind, float x, float y, float val, juce::Colour col)
+    {
+        const juce::Colour pale (0xffd8dae0);
+        auto T = [this] (const Line& p, juce::Colour c, bool off = false, float w = 0.55f) { tube (p, c, w, off); };
+        auto fr = [&] { T (Neon::roundRect (x - 17.0f, y - 12.0f, 34.0f, 24.0f, 4.0f), col, true); };
+        auto fn = [] (int n, auto f) { Line p; for (int i = 0; i < n; ++i) p.push_back (f (i)); return p; };
+        using P = juce::Point<float>;
+        const bool none = val < 0.02f;
+        const float pi = 3.1416f, tau = 6.2832f;
+        switch (kind)
+        {
+            case gSpin:
+            {
+                const float a1 = -1.5708f + 0.7f + val * 5.2f, ex = x + std::cos (a1) * 9.0f, ey = y + std::sin (a1) * 9.0f, tx = -std::sin (a1), ty = std::cos (a1), nx = std::cos (a1), ny = std::sin (a1);
+                T (oval (x, y, 9.0f, 9.0f), col, true, 0.4f);
+                T (fn (25, [&] (int i) { const float a = -1.5708f + (a1 + 1.5708f) * (float) i / 24.0f; return P (x + std::cos (a) * 9.0f, y + std::sin (a) * 9.0f); }), col);
+                T ({ { ex - tx * 4.0f + nx * 3.0f, ey - ty * 4.0f + ny * 3.0f }, { ex, ey }, { ex - tx * 4.0f - nx * 3.0f, ey - ty * 4.0f - ny * 3.0f } }, col);
+                break;
+            }
+            case gWob:
+                T (fn (41, [&] (int i) { const float a = (float) i / 40.0f * tau, r = 8.0f + val * 3.5f * std::sin (3.0f * a + 0.5f); return P (x + std::cos (a) * r * 1.25f, y + std::sin (a) * r); }), col);
+                break;
+            case gDrops:
+            {
+                T (oval (x - 7.0f, y, 6.0f, 6.0f), col);
+                const int n = rnd (val * 5.0f);
+                for (int i = 0; i < n; ++i) Neon::bulb (g, x + 3.0f + (float) i * 3.2f, y + (gR (i + 7) - 0.5f) * 14.0f, col, 1.0f, 1.5f);
+                break;
+            }
+            case gFlow:
+            {
+                const float l = 10.0f + val * 22.0f, ex = x - 16.0f + l, ey = y + 2.5f * std::sin (9.4f);
+                for (int j = 0; j < 3; ++j) T (fn (13, [&] (int i) { return P (x - 16.0f + l * (float) i / 12.0f, y - 7.0f + (float) j * 7.0f + 2.5f * std::sin ((float) i * 0.7f + (float) j)); }), col, false, 0.45f);
+                T ({ { ex - 4.0f, ey - 4.0f }, { ex, ey }, { ex - 4.0f, ey + 4.0f } }, col, false, 0.45f);
+                break;
+            }
+            case gSwell: T (oval (x, y, 5.0f, 5.0f), col, true, 0.45f); T (oval (x, y, 5.0f + val * 6.0f, 5.0f + val * 6.0f), col); break;
+            case gSpark:
+            {
+                const int n = rnd (val * 5.0f);
+                for (int i = 0; i < 5; ++i)
+                {
+                    const float px = x - 12.0f + gR (i + 60) * 24.0f, py = y - 7.0f + gR (i + 70) * 14.0f;
+                    T (seg (px - 3.0f, py, px + 3.0f, py), col, i >= n, 0.4f);
+                    T (seg (px, py - 3.0f, px, py + 3.0f), col, i >= n, 0.4f);
+                }
+                break;
+            }
+            case gTrip:
+                for (int j = 0; j < 3; ++j)
+                    T (fn (41, [&] (int i) { const float a = (float) i / 40.0f * tau, r = 3.5f + (float) j * 3.4f + val * 2.4f * std::sin (5.0f * a + (float) j); return P (x + std::cos (a) * r * 1.2f, y + std::sin (a) * r); }), col, false, 0.45f);
+                break;
+            case gDetail: T (fn (49, [&] (int i) { return P (x - 16.0f + 32.0f * (float) i / 48.0f, y + 7.0f * std::sin ((float) i / 48.0f * (1.0f + val * 5.0f) * tau)); }), col, false, 0.5f); break;
+            case gChaos:  T (fn (17, [&] (int i) { return P (x - 16.0f + (float) i * 2.0f, y + (gR (i + 11) - 0.5f) * 20.0f * val); }), col, false, 0.5f); break;
+            case gHold:   for (int i = 0; i < 6; ++i) Neon::bulb (g, x - 14.0f + (float) i * 5.6f, y, col, juce::jmax (0.0f, 1.0f - (float) i / (1.0f + val * 6.0f)), 2.3f); break;
+            case gGrain:
+                for (int j = 0; j < 3; ++j)
+                    for (int i = 0; i < 5; ++i) Neon::bulb (g, x - 12.0f + (float) i * 6.0f, y - 7.0f + (float) j * 7.0f, col, 0.9f, 0.7f + val * 1.7f);
+                break;
+            case gSharp:  T (fn (33, [&] (int i) { const float t = (float) i / 16.0f - 1.0f, q = t / (0.75f - 0.62f * val); return P (x + t * 16.0f, y + 9.0f - 18.0f * std::exp (-q * q)); }), col); break;
+            case gScatter: for (int i = 0; i < 9; ++i) Neon::bulb (g, x - 14.0f + (float) i * 3.5f, y + (gR (i + 20) - 0.5f) * 20.0f * val, col, 0.9f, 1.4f); break;
+            case gChange:
+            {
+                const float ex = x - 1.0f + val * 6.0f;
+                T (Neon::roundRect (x - 16.0f, y - 5.0f, 10.0f, 10.0f, 1.0f), col, false, 0.45f);
+                T (oval (x + 11.0f, y, 5.0f, 5.0f), col, false, 0.45f);
+                T (seg (x - 3.0f, y, ex, y), col, none, 0.45f);
+                T ({ { ex - 3.0f, y - 3.0f }, { ex, y }, { ex - 3.0f, y + 3.0f } }, col, none, 0.45f);
+                break;
+            }
+            case gShiver:
+                for (int j = 0; j < 3; ++j) T (fn (13, [&] (int i) { return P (x - 9.0f + (float) j * 9.0f + ((i % 2) != 0 ? 1.0f : -1.0f) * val * 3.0f, y - 11.0f + 22.0f * (float) i / 12.0f); }), col, false, 0.45f);
+                break;
+            case gGrow:
+            {
+                const float l = 8.0f + val * 22.0f, q = l * 0.28f;
+                auto px = [&] (float t) { return x - 15.0f + l * t; };
+                auto py = [&] (float t) { return y + 8.0f - l * 0.5f * t; };
+                T (seg (px (0.0f), py (0.0f), px (1.0f), py (1.0f)), col);
+                T (seg (px (0.4f), py (0.4f), px (0.4f) + q * 0.9f, py (0.4f) + q * 0.5f - q * 0.2f), col, false, 0.45f);
+                T (seg (px (0.75f), py (0.75f), px (0.75f) + q * 0.2f, py (0.75f) - q - q * 0.2f), col, false, 0.45f);
+                break;
+            }
+            case gCover:
+            {
+                fr();
+                const int n = rnd (val * 5.0f);
+                for (int i = 0; i < n; ++i) T (seg (x - 14.0f, y + 9.0f - (float) i * 4.5f, x + 14.0f, y + 9.0f - (float) i * 4.5f), col, false, 0.6f);
+                break;
+            }
+            case gSeeds:
+            {
+                const int n = 1 + rnd (val * 9.0f);
+                for (int i = 0; i < n; ++i) Neon::bulb (g, x - 14.0f + gR (i + 80) * 28.0f, y - 9.0f + gR (i + 90) * 18.0f, col, 1.0f, 1.6f);
+                break;
+            }
+            case gRings:
+            {
+                const int n = none ? 0 : 1 + rnd (val * 2.0f);
+                Neon::bulb (g, x, y, col, 1.0f, 1.6f);
+                for (int j = 0; j < 3; ++j) { const float r = 3.5f + (float) j * 3.8f; T (oval (x, y, r * 1.2f, r), col, j >= n, 0.5f); }
+                break;
+            }
+            case gShatter: T (fn (9, [&] (int i) { return P (x - 16.0f + (float) i * 4.0f, y + ((i % 2) != 0 ? -1.0f : 1.0f) * (1.0f + val * 9.0f) * (0.5f + 0.5f * gR (i + 33))); }), col); break;
+            case gLead:
+                T (Neon::roundRect (x - 15.0f, y - 9.0f, 13.0f, 18.0f, 2.0f), col, true);
+                T (Neon::roundRect (x + 2.0f, y - 9.0f, 13.0f, 18.0f, 2.0f), col, true);
+                T (seg (x, y - 11.0f, x, y + 11.0f), col, none, 0.3f + val * 0.9f);
+                break;
+            case gTwist:
+                T (fn (49, [&] (int i) { const float a = (float) i / 48.0f * (0.75f + val * 3.0f) * tau, r = 10.5f * (float) i / 48.0f; return P (x + std::cos (a) * r * 1.3f, y + std::sin (a) * r); }), col, false, 0.5f);
+                break;
+            case gBulge:
+                fr();
+                for (float o : { -9.0f, 0.0f, 9.0f })
+                    T (fn (13, [&] (int i) { return P (x + o + (o > 0.0f ? 1.0f : o < 0.0f ? -1.0f : 0.0f) * val * 6.0f * std::sin ((float) i / 12.0f * pi), y - 11.0f + 22.0f * (float) i / 12.0f); }), col, false, 0.45f);
+                break;
+            case gLayer:
+                T (Neon::roundRect (x - 10.0f + val * 6.0f, y - 8.0f - val * 3.0f, 20.0f, 14.0f, 2.0f), col, none, 0.45f);
+                T (Neon::roundRect (x - 13.0f, y - 5.0f, 20.0f, 14.0f, 2.0f), col);
+                break;
+            case gTumble:
+            {
+                auto q = [&] (float a) { return fn (5, [&] (int i) { const float b = a + 0.7854f + (float) i * 1.5708f; return P (x + std::cos (b) * 10.0f, y + std::sin (b) * 10.0f); }); };
+                T (q (0.0f), col, true, 0.45f);
+                T (q (val * 0.7854f), col);
+                break;
+            }
+            case gLight:
+                Neon::bulb (g, x, y, col, 0.3f + 0.7f * val, 3.2f);
+                for (int i = 0; i < 8; ++i)
+                {
+                    const float a = (float) i * 0.7854f, r = 7.0f + val * 5.0f;
+                    T (seg (x + std::cos (a) * 6.0f, y + std::sin (a) * 6.0f, x + std::cos (a) * r, y + std::sin (a) * r), col, none, 0.4f);
+                }
+                break;
+            case gFrost:
+            {
+                fr();
+                const int n = rnd (val * 20.0f);
+                for (int i = 0; i < n; ++i) Neon::bulb (g, x - 14.0f + gR (i) * 28.0f, y - 9.0f + gR (i + 40) * 18.0f, pale, 0.9f, 1.0f);
+                break;
+            }
+            case gLfo:   T (fn (33, [&] (int i) { return P (x - 16.0f + (float) i, y + (1.0f + val * 9.0f) * std::sin ((float) i / 32.0f * 2.0f * tau)); }), col, none, 0.5f); break;
+            case gSway:
+                T (seg (x, y - 10.0f, x, y + 8.0f), col, true, 0.4f);
+                for (float d : { -1.0f, 1.0f })
+                {
+                    const float a = val * 0.9f * d, ex = x + std::sin (a) * 18.0f, ey = y - 10.0f + std::cos (a) * 18.0f;
+                    T (seg (x, y - 10.0f, ex, ey), col, false, 0.45f);
+                    Neon::bulb (g, ex, ey, col, 1.0f, 2.2f);
+                }
+                break;
+            case gPoint:
+                for (float d : { -1.0f, 1.0f })
+                    T (fn (25, [&] (int i) { const float t = (float) i / 24.0f; return P (x + d * 9.0f * std::pow (std::sin (t * pi), 0.6f + val * 1.8f), y + 10.0f - 20.0f * t); }), col);
+                break;
+            case gOpen:
+                for (int j = 0; j < 5; ++j) { const float a = (float) (j - 2) * (0.08f + val * 0.38f); T (seg (x, y + 10.0f, x + std::sin (a) * 20.0f, y + 10.0f - std::cos (a) * 20.0f), col, false, 0.5f); }
+                break;
+            case gZoom:
+            {
+                const int n = rnd (val * 2.0f), j0 = 0;
+                const float ks[3] = { 1.0f, 0.62f, 0.3f };
+                for (int j = j0; j < 3; ++j) T (Neon::roundRect (x - 15.0f * ks[j], y - 10.0f * ks[j], 30.0f * ks[j], 20.0f * ks[j], 2.0f), col, j > n, 0.5f);
+                break;
+            }
+            case gOffset: T (seg (x, y - 11.0f, x, y + 11.0f), col, true, 0.4f); T (Neon::roundRect (x - 6.0f + (val - 0.5f) * 18.0f, y - 6.0f, 12.0f, 12.0f, 2.0f), col); break;
+            case gVis:    fr(); T ({ { x - 13.0f, y + 7.0f }, { x - 5.0f, y - 4.0f }, { x, y + 2.0f }, { x + 6.0f, y - 6.0f }, { x + 13.0f, y + 7.0f } }, col, none, 0.25f + 0.5f * val); break;
+            case gHaze:
+                for (int j = 0; j < 3; ++j) T (fn (17, [&] (int i) { return P (x - 16.0f + (float) i * 2.0f, y - 7.0f + (float) j * 7.0f + val * 3.0f * std::sin ((float) i * 0.9f + (float) j * 1.7f)); }), col, false, 0.45f);
+                break;
+            case gSmoke:
+            {
+                const int n = 1 + rnd (val * 3.0f);
+                for (int kk = 0; kk < n; ++kk)
+                {
+                    const float xk = x - 11.0f + 22.0f * ((float) kk + 0.5f) / (float) n;
+                    T (fn (9, [&] (int i) { return P (xk + 2.5f * std::sin ((float) i * 0.9f + (float) kk), y + 10.0f - 20.0f * (float) i / 8.0f); }), col, false, 0.45f);
+                }
+                break;
+            }
+            case gAsh:
+            {
+                const int m = rnd (16.0f * (1.0f - 0.8f * val));
+                auto f = [&] (int i) { return P (x - 16.0f + (float) i * 2.0f, y + 4.0f * std::sin ((float) i * 0.8f)); };
+                T (fn (m + 1, f), col, false, 0.5f);
+                if (m < 16) T (fn (17 - m, [&] (int i) { return f (m + i); }), grey, false, 0.4f);
+                break;
+            }
+            case gRise:
+            {
+                const float ey = y + 10.0f - (6.0f + val * 14.0f);
+                T (seg (x, y + 10.0f, x, ey), col);
+                T ({ { x - 4.0f, ey + 4.0f }, { x, ey }, { x + 4.0f, ey + 4.0f } }, col);
+                break;
+            }
+            case gWisp:
+            {
+                const int n = 1 + rnd (val * 4.0f);
+                for (int kk = 0; kk < n; ++kk)
+                {
+                    const float d = ((float) kk - (float) (n - 1) / 2.0f) * 5.0f;
+                    T (fn (9, [&] (int i) { return P (x + d * (float) i / 8.0f + 1.5f * std::sin ((float) (i + kk)), y + 10.0f - 20.0f * (float) i / 8.0f); }), col, false, 0.3f);
+                }
+                break;
+            }
+            case gMarble:
+                fr();
+                for (int j = 0; j < 2; ++j) T (fn (13, [&] (int i) { return P (x - 15.0f + (float) i * 2.5f, y - 4.0f + (float) j * 8.0f + std::sin ((float) i * 0.9f + (float) j * 2.0f) * 3.0f); }), col, none, 0.3f + 0.5f * val);
+                break;
+            case gBleed:
+                for (float j : { 2.0f, 1.0f })
+                    T (Neon::roundRect (x - 8.0f - j * val * 4.0f, y - 6.0f - j * val * 3.0f, 16.0f + j * val * 8.0f, 12.0f + j * val * 6.0f, 3.0f + j * val * 2.0f), col, none, 0.5f - j * 0.12f);
+                T (Neon::roundRect (x - 8.0f, y - 6.0f, 16.0f, 12.0f, 3.0f), col);
+                break;
+            case gReach: T (Neon::roundRect (x - 5.0f, y - 4.0f, 10.0f, 8.0f, 2.0f), col); T (oval (x, y, 7.0f + val * 9.0f, 6.0f + val * 5.0f), col, none, 0.3f); break;
+            default: break;
+        }
+    }
+
     // The drawing for one fader, in a 34 x 24 box centred on (x, y). False when the fader has none.
     bool glyph (int k, float x, float y, float v01, juce::Colour col)
     {
         const float val = v01;
+        if (const int shared = glyphKind (k); shared == gSize) return glyph (F::vsize, x, y, v01, col);
+        else if (shared != gNone) { sharedGlyph (shared, x, y, v01, col); return true; }
         const juce::Colour RD (0xffff6a6a), BL (0xff6aa8ff), PK (0xffff5fae), pale (0xffd8dae0), white (0xffffffff);
         auto T = [this] (const Line& p, juce::Colour c, bool off = false, float w = 0.55f) { tube (p, c, w, off); };
         auto fr = [&] { T (Neon::roundRect (x - 17.0f, y - 12.0f, 34.0f, 24.0f, 4.0f), col, true); };
@@ -1534,12 +1786,12 @@ struct Visualiser::Draw
         static const int keys[] = { F::vpix, F::vsize, F::vdet, F::vbend, F::vevo, F::vdetune, F::vdwell, F::vslew, F::vgrid, F::vtear, F::vfold, F::vsteps, F::vtrack, F::vsmear, F::vpink, F::vstk, F::vrain, F::vnoise,
                                     F::vjit, F::vhead, F::vflag, F::vzone, F::vvary, F::vdrift, F::vhold, F::vsync, F::vmelt, F::vhook, F::vbars, F::voften, F::vchroma, F::vage, F::vsig, F::vclog, F::vhum, F::vlock,
                                     F::vpull, F::vclock, F::vshut, F::vcurve, F::vscan, F::vmask, F::vglow, F::vlace, F::vglass, F::vbleed, F::vghost, F::vsnow, F::vring, F::vsplit, F::vscram, F::vburn, F::vstreak, F::vkey };
-        return std::find (std::begin (keys), std::end (keys), k) != std::end (keys);
+        return glyphKind (k) != gNone || std::find (std::begin (keys), std::end (keys), k) != std::end (keys);
     }
     // A fader with its drawing in front of it, where it has one and there is room
     void gfader (int key, float x, float y, float w, juce::Colour c, Shape kind)
     {
-        if (! hasGlyph (key) || w < 96.0f) { sfader (key, x, y, w, c, kind); return; }
+        if (! hasGlyph (key) || w < 120.0f) { sfader (key, x, y, w, c, kind); return; }
         glyph (key, x + 17.0f, y - 11.0f, S().v[(size_t) key], kind == rainbow ? juce::Colour (0xffffffff) : c);
         sfader (key, x + 42.0f, y, w - 42.0f, c, kind);
     }
@@ -1577,15 +1829,31 @@ struct Visualiser::Draw
             if (i == 1) { out.push_back (seg (x - 10.0f, y - 6.0f, x + 4.0f, y - 6.0f)); out.push_back (seg (x - 4.0f, y, x + 12.0f, y)); out.push_back (seg (x - 12.0f, y + 6.0f, x - 3.0f, y + 6.0f)); }
             if (i == 2) for (int j = 0; j < 4; ++j) out.push_back (fn (13, [&] (int n) { return P (x - 12.0f + (float) n * 2.0f, y - 6.0f + (float) j * 4.0f + ((n % 2) != 0 ? 1.4f : -1.4f) * (0.5f + gR (n + j * 5))); }));
         }
+        else if (key == C::kcut)
+        {
+            if (i == 0) { out.push_back ({ { x - 11.0f, y + 7.0f }, { x - 4.0f, y - 8.0f }, { x + 1.0f, y + 7.0f }, { x - 11.0f, y + 7.0f } }); out.push_back ({ { x + 3.0f, y + 7.0f }, { x + 11.0f, y - 5.0f }, { x - 1.0f, y - 8.0f }, { x + 3.0f, y + 7.0f } }); }
+            if (i == 1) for (float o : { -6.0f, 6.0f }) out.push_back ({ { x + o, y - 8.0f }, { x + o + 6.0f, y }, { x + o, y + 8.0f }, { x + o - 6.0f, y }, { x + o, y - 8.0f } });
+            if (i == 2) for (auto o : { P (-8.0f, -4.0f), P (0.0f, -4.0f), P (8.0f, -4.0f), P (-4.0f, 2.0f), P (4.0f, 2.0f) })
+                            out.push_back (fn (11, [&] (int j) { const float a = (float) j / 10.0f * 3.1416f; return P (x + o.x + std::cos (a) * 4.6f, y + o.y + std::sin (a) * 4.6f); }));
+            if (i == 3) out.push_back (fn (81, [&] (int j) { const float a = (float) j / 80.0f * 6.2832f, r = 9.5f * std::cos (2.0f * a); return P (x + r * std::cos (a) * 1.2f, y + r * std::sin (a)); }));
+        }
+        else if (key == C::psrc)
+        {
+            auto blob = [] (float a) { return 7.5f + 1.6f * std::sin (3.0f * a); };
+            if (i == 0) out.push_back (ring (x, y, blob, 24));
+            if (i == 1) for (int j = 0; j < 6; ++j) out.push_back (fn (4, [&] (int n) { const float a = ((float) j + (float) n / 3.0f * 0.55f) / 6.0f * 6.2832f, r = blob (a); return P (x + std::cos (a) * r, y + std::sin (a) * r); }));
+            if (i == 2) for (auto o : { P (-7.0f, 3.0f), P (1.0f, -5.0f), P (8.0f, 4.0f) }) out.push_back (ring (x + o.x, y + o.y, [] (float) { return 2.3f; }, 10));
+        }
         else if (key == C::vaspect)
         {
             out.push_back (i == 0 ? Neon::roundRect (x - 13.0f, y - 7.5f, 26.0f, 15.0f, 2.0f) : Neon::roundRect (x - 9.5f, y - 7.5f, 19.0f, 15.0f, 2.0f));
         }
         return out;
     }
-    void picRow (int key, float x, float y, float bw, const juce::StringArray& options)
+    void picRow (int key, float x, float y, float bw, const juce::StringArray& options, const juce::String& label = {})
     {
         const auto c = nc();
+        if (label.isNotEmpty()) x += word (label, x, y + 4.0f, 15.0f, c, false) + 12.0f;
         for (int i = 0; i < options.size(); ++i)
         {
             const bool on = S().w[(size_t) key] == i;
@@ -1739,19 +2007,24 @@ struct Visualiser::Draw
         if (which == 0)
         {
             mirrorRow (x, y);
-            row ("smoke from", C::psrc, { "shape", "edges", "lights" }, x, y + 34.0f);
-            sfader (F::psize, x, y + 84.0f, hw, nc(), plain);     cap ("how big the picture sits", x, y + 106.0f);
-            sfader (F::poff, x2, y + 84.0f, hw, nc(), plain);     cap ("slides it off the mirror fold", x2, y + 106.0f);
-            sfader (F::pvis, x, y + 146.0f, hw, nc(), plain);     cap ("how clearly the picture shows", x, y + 168.0f);
-            sfader (F::phaze, x2, y + 146.0f, hw, nc(), wave);    cap ("smoke bends it like heat", x2, y + 168.0f);
-            sfader (F::pamt, x, y + 208.0f, hw, nc(), rings);     cap ("how much of it smokes", x, y + 230.0f);
-            sfader (F::pdent, x2, y + 208.0f, hw, nc(), rings);   cap ("how far the shape stands out", x2, y + 230.0f);
+            static const int keys[3][2] = { { F::psize, F::poff }, { F::pvis, F::phaze }, { F::pamt, F::pdent } };
+            static const Shape kinds[3][2] = { { plain, plain }, { plain, wave }, { rings, rings } };
+            static const char* const says[3][2] = { { "how big the picture sits", "slides it off the mirror fold" }, { "how clearly the picture shows", "smoke bends it like heat" }, { "how much of it smokes", "how far the shape stands out" } };
+            const float room = juce::jmax (244.0f, piece.designHeight - 84.0f), sp = juce::jmin (62.0f, (room - 150.0f) / 2.4f);
+            picRow (C::psrc, x, y + 56.0f, (w - 92.0f) / 3.0f, { "shape", "edges", "lights" }, "smoke from");
+            for (int n = 0; n < 3; ++n)
+            {
+                const float yy = y + 132.0f + (float) n * sp;
+                gfader (keys[n][0], x, yy, hw, nc(), kinds[n][0]);
+                gfader (keys[n][1], x2, yy, hw, nc(), kinds[n][1]);
+                if (sp >= 50.0f) { cap (says[n][0], x, yy + 22.0f); cap (says[n][1], x2, yy + 22.0f); }
+            }
         }
         else if (which == 1)
         {
             const float cx = wideColour (x, y, w, F::pplfo, F::pprate, F::ppsway, C::ppsyon);
             row ("smoke", C::pcolour, { "picture", "ring" }, cx, y + 122.0f);
-            sfader (F::pash, cx, y + 164.0f, 218.0f, nc(), plain);
+            gfader (F::pash, cx, y + 164.0f, 218.0f, nc(), plain);
             const bool ring = S().w[C::pcolour] != 0;
             cap (ring ? "smoke takes its colours from" : "smoke takes the colours of the", cx, y + 186.0f);
             cap (ring ? "the hue ring and tones here" : "picture, wherever it leaves it", cx, y + 200.0f);
@@ -1761,19 +2034,19 @@ struct Visualiser::Draw
         {
             const float tw = (w - 40.0f) / 3.0f, xa = x + tw + 20.0f, xb = x + 2.0f * (tw + 20.0f);
             row ("smoke will", C::pdir, { "rise", "spread", "fall" }, x, y);
-            sfader (F::prise, x, y + 52.0f, tw, nc(), plain);     cap ("how fast it travels", x, y + 74.0f);
-            sfader (F::pswirl, xa, y + 52.0f, tw, nc(), wave);    cap ("mids curl it more", xa, y + 74.0f);
-            sfader (F::pwisp, xb, y + 52.0f, tw, nc(), jag);      cap ("highs add threads", xb, y + 74.0f);
-            sfader (F::pwind, x, y + 116.0f, tw, nc(), wave);     cap ("a slow side breeze", x, y + 138.0f);
-            sfader (F::pspin, xa, y + 116.0f, tw, nc(), plain);   cap ("hits turn it", xa, y + 138.0f);
-            sfader (F::pidle, xb, y + 116.0f, tw, nc(), plain);   cap ("a steady turn", xb, y + 138.0f);
-            sfader (F::ppuff, x, y + 180.0f, w, nc(), rings);     cap ("each hit puffs smoke off the shape, or sends a ring through the puff", x, y + 202.0f);
+            gfader (F::prise, x, y + 52.0f, tw, nc(), plain);     cap ("how fast it travels", x, y + 74.0f);
+            gfader (F::pswirl, xa, y + 52.0f, tw, nc(), wave);    cap ("mids curl it more", xa, y + 74.0f);
+            gfader (F::pwisp, xb, y + 52.0f, tw, nc(), jag);      cap ("highs add threads", xb, y + 74.0f);
+            gfader (F::pwind, x, y + 116.0f, tw, nc(), wave);     cap ("a slow side breeze", x, y + 138.0f);
+            gfader (F::pspin, xa, y + 116.0f, tw, nc(), plain);   cap ("hits turn it", xa, y + 138.0f);
+            gfader (F::pidle, xb, y + 116.0f, tw, nc(), plain);   cap ("a steady turn", xb, y + 138.0f);
+            gfader (F::ppuff, x, y + 180.0f, w, nc(), rings);     cap ("each hit puffs smoke off the shape, or sends a ring through the puff", x, y + 202.0f);
         }
         else
         {
             trailWords (x, y);
-            sfader (F::ptrails, x, y + 52.0f, w, nc(), comet);
-            sfader (F::phang, x, y + 122.0f, w, nc(), plain);
+            gfader (F::ptrails, x, y + 52.0f, w, nc(), comet);
+            gfader (F::phang, x, y + 122.0f, w, nc(), plain);
             cap ("how long smoke", x, y + 144.0f);
             cap ("hangs in the air", x, y + 158.0f);
         }
@@ -1816,9 +2089,9 @@ struct Visualiser::Draw
         cap (v.pic != nullptr && ! v.pic->plain ? "fills its frame: what stands out is the shape" : "plain ground found: the shape is cut out", rx, y + 86.0f);
         cap (juce::String ("Now: ") + act[0] + ".", x, y + 124.0f);
         const float tw = (w - 40.0f) / 3.0f, xa = x + tw + 20.0f, xb = x + 2.0f * (tw + 20.0f);
-        sfader (F::psmoke, x, y + 166.0f, tw, nc(), plain);   cap (act[1], x, y + 188.0f);
-        sfader (F::pfeed, xa, y + 166.0f, tw, nc(), rings);   cap (act[2], xa, y + 188.0f);
-        sfader (F::preach, xb, y + 166.0f, tw, nc(), plain);  cap ("how far smoke strays", xb, y + 188.0f);
+        gfader (F::psmoke, x, y + 166.0f, tw, nc(), plain);   cap (act[1], x, y + 188.0f);
+        gfader (F::pfeed, xa, y + 166.0f, tw, nc(), rings);   cap (act[2], xa, y + 188.0f);
+        gfader (F::preach, xb, y + 166.0f, tw, nc(), plain);  cap ("how far smoke strays", xb, y + 188.0f);
     }
 
     void trailsRow (float x, float y) { wrow ("trails", S().trailModeKey(), { "smooth", "echo" }, x, y, nc()); }
@@ -1846,26 +2119,26 @@ struct Visualiser::Draw
             {
                 mirrorRow (x, y);
                 bulbCount (F::seg, 10, x, y + 46.0f, w, nc(), false);
-                sfader (F::trip, x, y + 100.0f, w, nc(), wave);
+                gfader (F::trip, x, y + 100.0f, w, nc(), wave);
                 const auto cd = nc();
                 layersPic (x, y + 142.0f, cd, F::depth);
-                sfader (F::depth, x + 86.0f, y + 158.0f, w - 86.0f, cd, plain);
+                gfader (F::depth, x + 86.0f, y + 158.0f, w - 86.0f, cd, plain);
             }
             else if (which == 2)
             {
                 idleWheel (x, y);
-                sfader (F::spin, x, y + 166.0f, 132.0f, nc(), plain);
-                sfader (F::idetail, x, y + 218.0f, 132.0f, nc(), plain);
+                gfader (F::spin, x, y + 166.0f, 132.0f, nc(), plain);
+                gfader (F::idetail, x, y + 218.0f, 132.0f, nc(), plain);
                 xyPad (F::scale, F::swirl, rx, y, rw, 82.0f, nc());
-                sfader (F::chaos, rx, y + 166.0f, rw, nc(), jag);
+                gfader (F::chaos, rx, y + 166.0f, rw, nc(), jag);
                 bulbCount (F::vort, 7, rx, y + 218.0f, rw, nc(), true);
             }
             else
             {
                 trailsRow (x, y);
-                sfader (F::trails, x, y + 52.0f, w, nc(), comet);
-                sfader (F::drops, x, y + 108.0f, hw, nc(), plain);
-                sfader (F::fade, x + hw + 28.0f, y + 108.0f, hw, nc(), plain);
+                gfader (F::trails, x, y + 52.0f, w, nc(), comet);
+                gfader (F::drops, x, y + 108.0f, hw, nc(), plain);
+                gfader (F::fade, x + hw + 28.0f, y + 108.0f, hw, nc(), plain);
             }
         }
         else if (style == liquid)
@@ -1873,47 +2146,47 @@ struct Visualiser::Draw
             if (which == 0)
             {
                 bulbCount (F::lcount, 9, x, y + 22.0f, w, nc(), false);
-                sfader (F::lsize, x, y + 84.0f, hw, nc(), plain);
-                sfader (F::lwob, x + hw + 28.0f, y + 84.0f, hw, nc(), wave);
-                sfader (F::ldrops, x, y + 142.0f, w, nc(), comet);
+                gfader (F::lsize, x, y + 84.0f, hw, nc(), plain);
+                gfader (F::lwob, x + hw + 28.0f, y + 84.0f, hw, nc(), wave);
+                gfader (F::ldrops, x, y + 142.0f, w, nc(), comet);
                 const auto cd = nc();
                 layersPic (x, y + 184.0f, cd, F::ldepth);
-                sfader (F::ldepth, x + 86.0f, y + 200.0f, w - 86.0f, cd, plain);
+                gfader (F::ldepth, x + 86.0f, y + 200.0f, w - 86.0f, cd, plain);
             }
             else if (which == 2)
             {
                 idleWheel (x, y);
-                sfader (F::lspin, rx, y + 24.0f, rw, nc(), plain);
-                sfader (F::lflow, rx, y + 80.0f, rw, nc(), wave);
-                sfader (F::lswell, x, y + 166.0f, w, nc(), rings);
+                gfader (F::lspin, rx, y + 24.0f, rw, nc(), plain);
+                gfader (F::lflow, rx, y + 80.0f, rw, nc(), wave);
+                gfader (F::lswell, x, y + 166.0f, w, nc(), rings);
             }
-            else { trailsRow (x, y); sfader (F::ltrails, x, y + 52.0f, w, nc(), comet); }
+            else { trailsRow (x, y); gfader (F::ltrails, x, y + 52.0f, w, nc(), comet); }
         }
         else if (style == sand)
         {
             if (which == 0)
             {
-                sfader (F::sgrain, x, y + 22.0f, hw, nc(), jag);
-                sfader (F::scomp, x + hw + 28.0f, y + 22.0f, hw, nc(), wave);
-                sfader (F::ssharp, x, y + 80.0f, hw, nc(), plain);
-                sfader (F::sscatter, x + hw + 28.0f, y + 80.0f, hw, nc(), jag);
-                sfader (F::schange, x, y + 138.0f, w, nc(), comet);
+                gfader (F::sgrain, x, y + 22.0f, hw, nc(), jag);
+                gfader (F::scomp, x + hw + 28.0f, y + 22.0f, hw, nc(), wave);
+                gfader (F::ssharp, x, y + 80.0f, hw, nc(), plain);
+                gfader (F::sscatter, x + hw + 28.0f, y + 80.0f, hw, nc(), jag);
+                gfader (F::schange, x, y + 138.0f, w, nc(), comet);
             }
-            else if (which == 2) { idleWheel (x, y); sfader (F::sspin, rx, y + 40.0f, rw, nc(), plain); }
-            else { trailsRow (x, y); sfader (F::strails, x, y + 52.0f, w, nc(), comet); }
+            else if (which == 2) { idleWheel (x, y); gfader (F::sspin, rx, y + 40.0f, rw, nc(), plain); }
+            else { trailsRow (x, y); gfader (F::strails, x, y + 52.0f, w, nc(), comet); }
         }
         else
         {
             if (which == 0)
             {
                 mirrorRow (x, y);
-                sfader (F::bspeed, x, y + 56.0f, hw, nc(), comet);
-                sfader (F::bcover, x + hw + 28.0f, y + 56.0f, hw, nc(), wave);
-                sfader (F::bseeds, x, y + 114.0f, hw, nc(), jag);
-                sfader (F::bfresh, x + hw + 28.0f, y + 114.0f, hw, nc(), plain);
+                gfader (F::bspeed, x, y + 56.0f, hw, nc(), comet);
+                gfader (F::bcover, x + hw + 28.0f, y + 56.0f, hw, nc(), wave);
+                gfader (F::bseeds, x, y + 114.0f, hw, nc(), jag);
+                gfader (F::bfresh, x + hw + 28.0f, y + 114.0f, hw, nc(), plain);
             }
-            else if (which == 2) { idleWheel (x, y); sfader (F::bspin, rx, y + 40.0f, rw, nc(), plain); }
-            else { trailsRow (x, y); sfader (F::btrails, x, y + 52.0f, w, nc(), comet); }
+            else if (which == 2) { idleWheel (x, y); gfader (F::bspin, rx, y + 40.0f, rw, nc(), plain); }
+            else { trailsRow (x, y); gfader (F::btrails, x, y + 52.0f, w, nc(), comet); }
         }
     }
 
@@ -1926,17 +2199,17 @@ struct Visualiser::Draw
         auto* r = &v.readout;
         if (S().style == kaleido)
         {
-            sfader (F::klight, x, y + 24.0f, hw, nc(), plain);     cap ("a steady lamp", x, y + 46.0f);
-            sfader (F::kbreathe, x2, y + 24.0f, hw, nc(), wave);   cap ("a slow swell with the sound", x2, y + 46.0f);
-            sfader (F::kfrost, x, y + 98.0f, hw, nc(), wave);      cap ("clear to seedy glass", x, y + 120.0f);
-            sfader (F::kspark, x2, y + 98.0f, hw, nc(), jag);      cap ("slow glints", x2, y + 120.0f);
+            gfader (F::klight, x, y + 24.0f, hw, nc(), plain);     cap ("a steady lamp", x, y + 46.0f);
+            gfader (F::kbreathe, x2, y + 24.0f, hw, nc(), wave);   cap ("a slow swell with the sound", x2, y + 46.0f);
+            gfader (F::kfrost, x, y + 98.0f, hw, nc(), wave);      cap ("clear to seedy glass", x, y + 120.0f);
+            gfader (F::kspark, x2, y + 98.0f, hw, nc(), jag);      cap ("slow glints", x2, y + 120.0f);
         }
         else if (S().style == lotus)
         {
             cap ("These three shape the glass look.", x, y + 10.0f);
-            sfader (F::zlight, x, y + 50.0f, hw, nc(), plain);     cap ("a steady lamp", x, y + 72.0f);
-            sfader (F::zfrost, x2, y + 50.0f, hw, nc(), wave);     cap ("clear to seedy glass", x2, y + 72.0f);
-            sfader (F::zlead, x, y + 124.0f, hw, nc(), plain);     cap ("the lines between petals", x, y + 146.0f);
+            gfader (F::zlight, x, y + 50.0f, hw, nc(), plain);     cap ("a steady lamp", x, y + 72.0f);
+            gfader (F::zfrost, x2, y + 50.0f, hw, nc(), wave);     cap ("clear to seedy glass", x2, y + 72.0f);
+            gfader (F::zlead, x, y + 124.0f, hw, nc(), plain);     cap ("the lines between petals", x, y + 146.0f);
         }
         else if (S().style == pictureStyle) pictureSpecial (x, y, w);
         else if (S().style == tvStyle)
@@ -1953,9 +2226,9 @@ struct Visualiser::Draw
         {
             breatheRing (F::breathe, x + 58.0f, y + 50.0f, 44.0f, nc());
             const float rx = x + 150.0f, rw = w - 150.0f;
-            sfader (F::marble, rx, y + 24.0f, rw, nc(), wave);
+            gfader (F::marble, rx, y + 24.0f, rw, nc(), wave);
             small ("veins run through the ink", rx, y + 46.0f, dim);
-            sfader (F::bleed, rx, y + 96.0f, rw, nc(), rings);
+            gfader (F::bleed, rx, y + 96.0f, rw, nc(), rings);
             small ("colour soaks out past the edges", rx, y + 118.0f, dim);
             small ("Breathe: the whole blot slowly swells and shrinks.", x, y + 170.0f, dim);
         }
@@ -1965,7 +2238,7 @@ struct Visualiser::Draw
             thermometer (F::lheat, x + 26.0f, y + 40.0f, 92.0f, nc());
             const float rx = x + 84.0f, rw = w - 84.0f;
             mergeBlobs (F::lmerge, rx, y + 74.0f, rw, nc());
-            sfader (F::lshim, rx, y + 156.0f, rw, nc(), jag);
+            gfader (F::lshim, rx, y + 156.0f, rw, nc(), jag);
             small ("light rippling through the oil, brighter on highs", rx, y + 178.0f, dim);
         }
         else if (S().style == sand)
@@ -1973,14 +2246,14 @@ struct Visualiser::Draw
             mirrorRow (x, y);
             grainTray (F::sdens, x, y + 46.0f, w - 130.0f, 72.0f, nc());
             wheel (F::sdrift, x + w - 50.0f, y + 76.0f, 38.0f, nc(), [r, amount = S().v[F::sdrift]] { return (float) std::fmod (r->clock.load() * (double) amount * 2.0, 6.283185307); }, "drift");
-            sfader (F::sres, x, y + 176.0f, w, nc(), jag);
+            gfader (F::sres, x, y + 176.0f, w, nc(), jag);
             small ("hats and highs make the grains shiver", x, y + 198.0f, dim);
         }
         else
         {
             branchStem (F::bbranch, x, y + 34.0f, w, nc());
             small ("from round spots to long branches", x, y + 72.0f, dim);
-            sfader (F::brings, x, y + 124.0f, w - 124.0f, nc(), rings);
+            gfader (F::brings, x, y + 124.0f, w - 124.0f, nc(), rings);
             small ("each hit sends a ring of light", x, y + 146.0f, dim);
             small ("through the growth", x, y + 160.0f, dim);
             wheel (F::bhalo, x + w - 48.0f, y + 130.0f, 36.0f, nc(), [r] { return (float) std::fmod (r->clock.load() * 0.4, 6.283185307); }, "halo");

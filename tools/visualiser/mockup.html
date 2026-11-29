@@ -1460,14 +1460,14 @@ function xyPad(c,kx,ky,x,y,w,h,col){const vx=S.v[kx],vy=S.v[ky];c.save();rr(c,x,
   hits.push({x,y,w,h,kind:'drag',set:(px,py)=>{S.v[kx]=clamp((px-x-10)/(w-20));S.v[ky]=clamp((y+h-10-py)/(h-20));S.last=`${P[ky][1]}  ${fmt(ky)}   ${P[kx][1]}  ${fmt(kx)}`;dirty=true;save()}})}
 function layersPic(c,x,y,col,k='depth'){const d=S.v[k]*11;for(let j=2;j>=0;j--)tube(c,rrPts(x+j*d,y-j*d*.7,46,28,6),col,{w:.6,off:j>0&&S.v[k]<.02})}
 /* liquid, sand and bloom: the same four sections as ink, each mode with its own settings */
-const COLTAB=(c,x,y,w,wrow)=>{wrow('tones',x,nc());hueWheel(c,x+74,y+98,62);const rx=x+172,rw=w-172;sfader(c,KK('psy'),rx,y+70,rw,null,'rainbow');
+const COLTAB=(c,x,y,w,wrow)=>{wrow('tones',x,nc());hueWheel(c,x+74,y+98,62);const rx=x+172,rw=w-172;gfader(c,KK('psy'),rx,y+70,rw,null,'rainbow');
     c.save();c.font=`11px ${SANS}`;c.fillStyle='#6d7078';['Drag the lamp in the ring:','round for hue,','in and out for tint.'].forEach((t,i)=>c.fillText(t,rx,y+108+i*15));c.restore()};
 function liqTab(c,tab,x,y,w,wrow){const hw=(w-28)/2;
-  if(tab==='shape'){bulbCount(c,'lcount',9,x,y+22,w,nc(),4);sfader(c,'lsize',x,y+84,hw,nc(),'');sfader(c,'lwob',x+hw+28,y+84,hw,nc(),'wave');
-    sfader(c,'ldrops',x,y+142,w,nc(),'comet');const cd=nc();layersPic(c,x,y+184,cd,'ldepth');sfader(c,'ldepth',x+86,y+200,w-86,cd,'')}
+  if(tab==='shape'){bulbCount(c,'lcount',9,x,y+22,w,nc(),4);gfader(c,'lsize',x,y+84,hw,nc(),'');gfader(c,'lwob',x+hw+28,y+84,hw,nc(),'wave');
+    gfader(c,'ldrops',x,y+142,w,nc(),'comet');const cd=nc();layersPic(c,x,y+184,cd,'ldepth');gfader(c,'ldepth',x+86,y+200,w-86,cd,'')}
   else if(tab==='colour')COLTAB(c,x,y,w,wrow);
-  else if(tab==='motion'){wheel(c,'lidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;sfader(c,'lspin',rx,y+24,rw,nc(),'');sfader(c,'lflow',rx,y+80,rw,nc(),'wave');sfader(c,'lswell',x,y+166,w,nc(),'rings')}
-  else{wrow('trails',x,nc());sfader(c,'ltrails',x,y+52,w,nc(),'comet')}}
+  else if(tab==='motion'){wheel(c,'lidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;gfader(c,'lspin',rx,y+24,rw,nc(),'');gfader(c,'lflow',rx,y+80,rw,nc(),'wave');gfader(c,'lswell',x,y+166,w,nc(),'rings')}
+  else{wrow('trails',x,nc());gfader(c,'ltrails',x,y+52,w,nc(),'comet')}}
 const VCAP=[['each hit sends a ring of new','colour out across the screen'],['each hit, parts of the picture','trade to their next colour'],['colours drift round, faster','when the music is louder'],['lows, mids and highs each','shift their own colours']];
 const VDET=['how many loops the trace makes','how busy the patterns are','how many bands of colour','how many loops the trace makes','how many lines in the raster','how many bands of colour'];
 /* small drawings that show what a tv control does: each gets the middle of a 34 x 24 box, the control's value and its colour */
@@ -1530,8 +1530,55 @@ const TVG=(()=>{const T=(c,p,col,off,w=.55)=>tube(c,p,col,{w,off:!!off}),fr=(c,x
   vscram(c,x,y,v,col){for(let i=0;i<5;i++)bulb(c,x-13+i*6.5,y,hsl((i*72+v*300+140)%360,.9,.6),1,2.6)},
   vburn(c,x,y,v,col){T(c,el(x,y,10,10),col,v>.02);const k=v;T(c,Array.from({length:17},(_,i)=>{const t=-1.5708+i/16*3.1416;return[x+Math.cos(t)*10,y+Math.sin(t)*10]}),col,v<.02);T(c,seg(x,y-10,x,y+10),col,v<.02,.45);if(v>.02)bulb(c,x+4,y,col,k,3)},
   vstreak(c,x,y,v,col){bulb(c,x-12,y,'#ffffff',1,2.4);T(c,seg(x-12,y,x-12+4+v*26,y),col,0,.6);[-5,5].forEach(d=>T(c,seg(x-12,y+d,x-12+3+v*14,y+d),col,v<.02,.35))},
-  vkey(c,x,y,v,col){fr(c,x,y,col);T(c,el(x,y,2+v*9,2+v*8),col,v<.02);[-8,-3,2,7].forEach(d=>T(c,seg(x-14,y+d,x-2-v*9,y+d),col,0,.3))}}})();
-function gfader(c,k,x,y,w,col,kind){const f=TVG[k];if(!f||w<96){sfader(c,k,x,y,w,col,kind);return}f(c,x+17,y-11,S.v[k],col||'#ffffff');sfader(c,k,x+42,y,w-42,col,kind)}
+  vkey(c,x,y,v,col){fr(c,x,y,col);T(c,el(x,y,2+v*9,2+v*8),col,v<.02);[-8,-3,2,7].forEach(d=>T(c,seg(x-14,y+d,x-2-v*9,y+d),col,0,.3))},
+  spin(c,x,y,v,col){const a1=-1.5708+.7+v*5.2,p=Array.from({length:25},(_,i)=>{const a=-1.5708+(a1+1.5708)*i/24;return[x+Math.cos(a)*9,y+Math.sin(a)*9]}),ex=x+Math.cos(a1)*9,ey=y+Math.sin(a1)*9,tx=-Math.sin(a1),ty=Math.cos(a1),nx=Math.cos(a1),ny=Math.sin(a1);
+    T(c,el(x,y,9,9),col,true,.4);T(c,p,col);T(c,[[ex-tx*4+nx*3,ey-ty*4+ny*3],[ex,ey],[ex-tx*4-nx*3,ey-ty*4-ny*3]],col)},
+  wob(c,x,y,v,col){T(c,Array.from({length:41},(_,i)=>{const a=i/40*6.2832,r=8+v*3.5*Math.sin(3*a+.5);return[x+Math.cos(a)*r*1.25,y+Math.sin(a)*r]}),col)},
+  drops(c,x,y,v,col){T(c,el(x-7,y,6,6),col);const n=Math.round(v*5);for(let i=0;i<n;i++)bulb(c,x+3+i*3.2,y+(gR(i+7)-.5)*14,col,1,1.5)},
+  flow(c,x,y,v,col){const l=10+v*22;for(let j=0;j<3;j++)T(c,Array.from({length:13},(_,i)=>[x-16+l*i/12,y-7+j*7+2.5*Math.sin(i*.7+j)]),col,0,.45);const ex=x-16+l,ey=y+2.5*Math.sin(9.4);T(c,[[ex-4,ey-4],[ex,ey],[ex-4,ey+4]],col,0,.45)},
+  swell(c,x,y,v,col){T(c,el(x,y,5,5),col,true,.45);T(c,el(x,y,5+v*6,5+v*6),col)},
+  spark(c,x,y,v,col){const n=Math.round(v*5);for(let i=0;i<5;i++){const px=x-12+gR(i+60)*24,py=y-7+gR(i+70)*14,o=i>=n;T(c,seg(px-3,py,px+3,py),col,o,.4);T(c,seg(px,py-3,px,py+3),col,o,.4)}},
+  trip(c,x,y,v,col){for(let j=0;j<3;j++)T(c,Array.from({length:41},(_,i)=>{const a=i/40*6.2832,r=3.5+j*3.4+v*2.4*Math.sin(5*a+j);return[x+Math.cos(a)*r*1.2,y+Math.sin(a)*r]}),col,0,.45)},
+  detail(c,x,y,v,col){T(c,Array.from({length:49},(_,i)=>[x-16+32*i/48,y+7*Math.sin(i/48*(1+v*5)*6.2832)]),col,0,.5)},
+  chaos(c,x,y,v,col){T(c,Array.from({length:17},(_,i)=>[x-16+i*2,y+(gR(i+11)-.5)*20*v]),col,0,.5)},
+  hold(c,x,y,v,col){for(let i=0;i<6;i++)bulb(c,x-14+i*5.6,y,col,Math.max(0,1-i/(1+v*6)),2.3)},
+  marble(c,x,y,v,col){fr(c,x,y,col);[0,1].forEach(j=>T(c,Array.from({length:13},(_,i)=>[x-15+i*2.5,y-4+j*8+Math.sin(i*.9+j*2)*3]),col,v<.02,.3+.5*v))},
+  bleed(c,x,y,v,col){[2,1].forEach(j=>T(c,rrPts(x-8-j*v*4,y-6-j*v*3,16+j*v*8,12+j*v*6,3+j*v*2),col,v<.02,.5-j*.12));T(c,rrPts(x-8,y-6,16,12,3),col)},
+  grain(c,x,y,v,col){for(let j=0;j<3;j++)for(let i=0;i<5;i++)bulb(c,x-12+i*6,y-7+j*7,col,.9,.7+v*1.7)},
+  sharp(c,x,y,v,col){T(c,Array.from({length:33},(_,i)=>{const t=i/16-1;return[x+t*16,y+9-18*Math.exp(-Math.pow(t/(.75-.62*v),2))]}),col)},
+  scatter(c,x,y,v,col){for(let i=0;i<9;i++)bulb(c,x-14+i*3.5,y+(gR(i+20)-.5)*20*v,col,.9,1.4)},
+  change(c,x,y,v,col){T(c,rrPts(x-16,y-5,10,10,1),col,0,.45);T(c,el(x+11,y,5,5),col,0,.45);const ex=x-3+2+v*6;T(c,seg(x-3,y,ex,y),col,v<.02,.45);T(c,[[ex-3,y-3],[ex,y],[ex-3,y+3]],col,v<.02,.45)},
+  shiver(c,x,y,v,col){for(let j=0;j<3;j++)T(c,Array.from({length:13},(_,i)=>[x-9+j*9+(i%2?1:-1)*v*3,y-11+22*i/12]),col,0,.45)},
+  grow(c,x,y,v,col){const l=8+v*22,px=t=>x-15+l*t,py=t=>y+8-l*.5*t;T(c,seg(px(0),py(0),px(1),py(1)),col);[.4,.75].forEach((t,j)=>{const q=l*.28;T(c,seg(px(t),py(t),px(t)+(j?q*.2:q*.9),py(t)+(j?-q:q*.5)-q*.2),col,0,.45)})},
+  cover(c,x,y,v,col){fr(c,x,y,col);const n=Math.round(v*5);for(let i=0;i<n;i++)T(c,seg(x-14,y+9-i*4.5,x+14,y+9-i*4.5),col,0,.6)},
+  seeds(c,x,y,v,col){const n=1+Math.round(v*9);for(let i=0;i<n;i++)bulb(c,x-14+gR(i+80)*28,y-9+gR(i+90)*18,col,1,1.6)},
+  rings(c,x,y,v,col){const n=v<.02?0:1+Math.round(v*2);bulb(c,x,y,col,1,1.6);for(let j=0;j<3;j++)T(c,el(x,y,(3.5+j*3.8)*1.2,3.5+j*3.8),col,j>=n,.5)},
+  shatter(c,x,y,v,col){T(c,Array.from({length:9},(_,i)=>[x-16+i*4,y+(i%2?-1:1)*(1+v*9)*(.5+.5*gR(i+33))]),col)},
+  lead(c,x,y,v,col){T(c,rrPts(x-15,y-9,13,18,2),col,true);T(c,rrPts(x+2,y-9,13,18,2),col,true);T(c,seg(x,y-11,x,y+11),col,v<.02,.3+v*.9)},
+  twist(c,x,y,v,col){T(c,Array.from({length:49},(_,i)=>{const a=i/48*(.75+v*3)*6.2832,r=10.5*i/48;return[x+Math.cos(a)*r*1.3,y+Math.sin(a)*r]}),col,0,.5)},
+  bulge(c,x,y,v,col){fr(c,x,y,col);[-9,0,9].forEach(o=>T(c,Array.from({length:13},(_,i)=>[x+o+Math.sign(o)*v*6*Math.sin(i/12*3.1416),y-11+22*i/12]),col,0,.45))},
+  layer(c,x,y,v,col){T(c,rrPts(x-13+3+v*6,y-6-2-v*3,20,14,2),col,v<.02,.45);T(c,rrPts(x-13,y-5,20,14,2),col)},
+  tumble(c,x,y,v,col){const q=a=>Array.from({length:5},(_,i)=>[x+Math.cos(a+.7854+i*1.5708)*10,y+Math.sin(a+.7854+i*1.5708)*10]);T(c,q(0),col,true,.45);T(c,q(v*.7854),col)},
+  light(c,x,y,v,col){bulb(c,x,y,col,.3+.7*v,3.2);for(let i=0;i<8;i++){const a=i*.7854;T(c,seg(x+Math.cos(a)*6,y+Math.sin(a)*6,x+Math.cos(a)*(7+v*5),y+Math.sin(a)*(7+v*5)),col,v<.02,.4)}},
+  frost(c,x,y,v,col){fr(c,x,y,col);dots(c,x,y,Math.round(v*20),'#d8dae0',1)},
+  lfo(c,x,y,v,col){T(c,Array.from({length:33},(_,i)=>[x-16+i,y+(1+v*9)*Math.sin(i/32*2*6.2832)]),col,v<.02,.5)},
+  sway(c,x,y,v,col){const a=v*.9;T(c,seg(x,y-10,x,y+8),col,true,.4);[-1,1].forEach(d=>{const ex=x+Math.sin(a*d)*18,ey=y-10+Math.cos(a*d)*18;T(c,seg(x,y-10,ex,ey),col,0,.45);bulb(c,ex,ey,col,1,2.2)})},
+  point(c,x,y,v,col){[-1,1].forEach(d=>T(c,Array.from({length:25},(_,i)=>{const t=i/24;return[x+d*9*Math.pow(Math.sin(t*3.1416),.6+v*1.8),y+10-20*t]}),col))},
+  open(c,x,y,v,col){for(let j=0;j<5;j++){const a=(j-2)*(.08+v*.38);T(c,seg(x,y+10,x+Math.sin(a)*20,y+10-Math.cos(a)*20),col,0,.5)}},
+  zoom(c,x,y,v,col){const n=Math.round(v*2);[1,.62,.3].forEach((k,j)=>T(c,rrPts(x-15*k,y-10*k,30*k,20*k,2),col,j>n,.5))},
+  offset(c,x,y,v,col){T(c,seg(x,y-11,x,y+11),col,true,.4);T(c,rrPts(x-6+(v-.5)*18,y-6,12,12,2),col)},
+  vis(c,x,y,v,col){fr(c,x,y,col);T(c,[[x-13,y+7],[x-5,y-4],[x,y+2],[x+6,y-6],[x+13,y+7]],col,v<.02,.25+.5*v)},
+  haze(c,x,y,v,col){for(let j=0;j<3;j++)T(c,Array.from({length:17},(_,i)=>[x-16+i*2,y-7+j*7+v*3*Math.sin(i*.9+j*1.7)]),col,0,.45)},
+  smoke(c,x,y,v,col){const n=1+Math.round(v*3);for(let k=0;k<n;k++){const xk=x-11+22*(k+.5)/n;T(c,Array.from({length:9},(_,i)=>[xk+2.5*Math.sin(i*.9+k),y+10-20*i/8]),col,0,.45)}},
+  ash(c,x,y,v,col){const m=Math.round(16*(1-.8*v)),f=i=>[x-16+i*2,y+4*Math.sin(i*.8)];T(c,Array.from({length:m+1},(_,i)=>f(i)),col,0,.5);if(m<16)T(c,Array.from({length:17-m},(_,i)=>f(m+i)),'#8d8f96',0,.4)},
+  rise(c,x,y,v,col){const ey=y+10-(6+v*14);T(c,seg(x,y+10,x,ey),col);T(c,[[x-4,ey+4],[x,ey],[x+4,ey+4]],col)},
+  wisp(c,x,y,v,col){const n=1+Math.round(v*4);for(let k=0;k<n;k++){const d=(k-(n-1)/2)*5;T(c,Array.from({length:9},(_,i)=>[x+d*i/8+1.5*Math.sin(i+k),y+10-20*i/8]),col,0,.3)}},
+  reach(c,x,y,v,col){T(c,rrPts(x-5,y-4,10,8,2),col);T(c,el(x,y,7+v*9,6+v*5),col,v<.02,.3)}}})();
+Object.entries({spin:'spin lspin sspin bspin kspin zspin pspin pidle',trip:'trip',detail:'idetail scomp kprate zprate pprate',chaos:'chaos',drops:'drops ldrops',hold:'fade bfresh phang',vsize:'lsize psize ksize',
+  wob:'lwob',flow:'lflow pwind',swell:'lswell kswell kbreathe',spark:'lshim kspark',grain:'sgrain',sharp:'ssharp',scatter:'sscatter',change:'schange',shiver:'sres',grow:'bspeed',cover:'bcover',seeds:'bseeds',
+  rings:'brings kripple zlunge ppuff kwash zwash vwash',shatter:'kjag',lead:'klead zlead',twist:'ktwist ztwist pswirl',bulge:'kbulge',layer:'klayer pdent',tumble:'ktumble',light:'klight zlight',frost:'kfrost zfrost',
+  lfo:'kplfo zplfo pplfo',sway:'kpsway zpsway ppsway',point:'zpoint',open:'zopen',zoom:'zspeed',offset:'poff',vis:'pvis',haze:'phaze',smoke:'pamt psmoke pfeed',ash:'pash',rise:'prise',wisp:'pwisp',reach:'preach'}).forEach(([g,ks])=>ks.split(' ').forEach(k=>{TVG[k]=TVG[g]}));
+function gfader(c,k,x,y,w,col,kind){const f=TVG[k];if(!f||w<120){sfader(c,k,x,y,w,col,kind);return}f(c,x+17,y-11,S.v[k],col||'#ffffff');sfader(c,k,x+42,y,w-42,col,kind)}
 /* picture buttons for a choice: a small frame for each option with a drawing of it, and its name underneath */
 const TVP={
   vfig:[(x,y)=>[Array.from({length:61},(_,i)=>{const s=i/60*6.2832;return[x+11*Math.sin(2*s+.7),y+8*Math.sin(3*s)]})],
@@ -1551,6 +1598,13 @@ const TVP={
 function picRow(c,label,key,x,y,bw,opts){const cc=nc();let x0=x;if(label)x0=x+word(c,label,x,y+4,15,cc,false)+12;
   opts.forEach((name,i)=>{const on=S.w[key]===i,bx=x0+i*bw,fw=bw-6,fy=y-17,fh=34;if(on)tube(c,rrPts(bx,fy,fw,fh,7),cc,{w:.6});else{c.save();c.fillStyle='rgba(10,10,12,.45)';c.strokeStyle='#3a3c42';c.lineWidth=1;rr(c,bx,fy,fw,fh,7);c.fill();c.stroke();c.restore()}
     TVP[key][i](bx+fw/2,y).forEach(p=>tube(c,p,cc,{w:.6,off:!on}));word(c,name,bx+fw/2,y+31,12.5,cc,on,'center');hits.push({x:bx,y:fy,w:fw,h:fh+16,kind:'opt',i,key})})}
+TVP.kcut=[(x,y)=>[[[x-11,y+7],[x-4,y-8],[x+1,y+7],[x-11,y+7]],[[x+3,y+7],[x+11,y-5],[x-1,y-8],[x+3,y+7]]],
+  (x,y)=>[-6,6].map(o=>[[x+o,y-8],[x+o+6,y],[x+o,y+8],[x+o-6,y],[x+o,y-8]]),
+  (x,y)=>[[-8,-4],[0,-4],[8,-4],[-4,2],[4,2]].map(([ox,oy])=>Array.from({length:11},(_,i)=>[x+ox+Math.cos(i/10*3.1416)*4.6,y+oy+Math.sin(i/10*3.1416)*4.6])),
+  (x,y)=>[Array.from({length:81},(_,i)=>{const a=i/80*6.2832,r=9.5*Math.cos(2*a);return[x+r*Math.cos(a)*1.2,y+r*Math.sin(a)]})]];
+TVP.psrc=[(x,y)=>[ring(x,y,a=>7.5+1.6*Math.sin(3*a),24)],
+  (x,y)=>[0,1,2,3,4,5].map(j=>Array.from({length:4},(_,i)=>{const a=(j+i/3*.55)/6*6.2832,r=7.5+1.6*Math.sin(3*a);return[x+Math.cos(a)*r,y+Math.sin(a)*r]})),
+  (x,y)=>[[-7,3],[1,-5],[8,4]].map(([ox,oy])=>ring(x+ox,y+oy,()=>2.3,10))];
 function tvTab(c,tab,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;
   const row=(lbl,key,lx,yy)=>{const cc=nc(),kw=word(c,lbl,lx,yy,15,cc,false);words(c,WORDS.tv.find(o=>o.key===key).opts,lx+kw+12,yy,17,cc,S.w[key],'opt',11,key)};
   if(tab==='shape'&&S.w.vform===5){/* vhs: the tape's own controls take the shape card */
@@ -1583,63 +1637,62 @@ function tvTab(c,tab,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;
 const ZCAP=[['each hit sends a ring of new','colour out through the petals'],['each hit, petals trade','to their next colour'],['colours drift round, faster','when the music is louder'],['lows, mids and highs each','shift their own petals']];
 function lotusTab(c,tab,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;
   const row=(lbl,key,lx,yy)=>{const cc=nc(),kw=word(c,lbl,lx,yy,15,cc,false);words(c,WORDS.lotus.find(o=>o.key===key).opts,lx+kw+12,yy,17,cc,S.w[key],'opt',11,key)};
-  if(tab==='shape'){bulbCount(c,'zpetals',9,x,y+22,w,nc(),4);sfader(c,'ztwist',x,y+84,hw,nc(),'wave');cap(c,'winds the rings into a spiral',x,y+106);sfader(c,'zpoint',x2,y+84,hw,nc(),'jag');cap(c,'from round to pointed',x2,y+106);
-    sfader(c,'zopen',x,y+158,w,nc(),'rings');cap(c,'how far each ring of petals opens; lows open them wider',x,y+180)}
+  if(tab==='shape'){bulbCount(c,'zpetals',9,x,y+22,w,nc(),4);gfader(c,'ztwist',x,y+84,hw,nc(),'wave');cap(c,'winds the rings into a spiral',x,y+106);gfader(c,'zpoint',x2,y+84,hw,nc(),'jag');cap(c,'from round to pointed',x2,y+106);
+    gfader(c,'zopen',x,y+158,w,nc(),'rings');cap(c,'how far each ring of petals opens; lows open them wider',x,y+180)}
   else if(tab==='colour'){wrow('tones',x,nc());hueWheel(c,x+56,y+98,48);cap(c,'round for hue,',x+12,y+172);cap(c,'in and out for tint',x+12,y+186);
     const bx=x+140,cw=218,cx=x+w-cw,bw=cx-26-bx;
-    sfader(c,'zpsy',bx,y+56,bw,null,'rainbow');sfader(c,'zplfo',bx,y+110,bw,nc(),'wave');sfader(c,'zprate',bx,y+164,bw,nc(),'');cap(c,'a triangle, round the fader',bx,y+186);
+    gfader(c,'zpsy',bx,y+56,bw,null,'rainbow');gfader(c,'zplfo',bx,y+110,bw,nc(),'wave');gfader(c,'zprate',bx,y+164,bw,nc(),'');cap(c,'a triangle, round the fader',bx,y+186);
     /* a small ring rides the psychedelic fader to show where the LFO and sway have it right now */
     dyn.push(cx2=>{if(Math.abs(KZ.pe-S.v.zpsy)<.004)return;cx2.save();cx2.strokeStyle='rgba(255,255,255,.8)';cx2.lineWidth=1.3;cx2.beginPath();cx2.arc(bx+Math.min(1,Math.abs(KZ.pe))*bw,y+56,6,0,6.2832);cx2.stroke();cx2.restore()});
-    sfader(c,'zpsway',cx,y+56,cw,nc(),'wave');row('with','zpsyon',cx,y+84);
-    row('colours','zcolour',cx,y+122);sfader(c,'zwash',cx,y+164,cw,nc(),'rings');ZCAP[S.w.zcolour].forEach((t,i)=>cap(c,t,cx,y+186+i*14))}
-  else if(tab==='motion'){wheel(c,'zidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;sfader(c,'zspin',rx,y+24,rw,nc(),'');sfader(c,'zspeed',rx,y+80,rw,nc(),'');cap(c,'how fast you fall inward',rx,y+102);
-    sfader(c,'zlunge',x,y+164,w,nc(),'rings');cap(c,'each hit pushes you deeper for a moment',x,y+186)}
-  else{words(c,TRL,x,y,17,nc(),S.w.ztrails,'opt',12,'ztrails');sfader(c,'ztrails',x,y+52,w,nc(),'comet')}}
+    gfader(c,'zpsway',cx,y+56,cw,nc(),'wave');row('with','zpsyon',cx,y+84);
+    row('colours','zcolour',cx,y+122);gfader(c,'zwash',cx,y+164,cw,nc(),'rings');ZCAP[S.w.zcolour].forEach((t,i)=>cap(c,t,cx,y+186+i*14))}
+  else if(tab==='motion'){wheel(c,'zidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;gfader(c,'zspin',rx,y+24,rw,nc(),'');gfader(c,'zspeed',rx,y+80,rw,nc(),'');cap(c,'how fast you fall inward',rx,y+102);
+    gfader(c,'zlunge',x,y+164,w,nc(),'rings');cap(c,'each hit pushes you deeper for a moment',x,y+186)}
+  else{words(c,TRL,x,y,17,nc(),S.w.ztrails,'opt',12,'ztrails');gfader(c,'ztrails',x,y+52,w,nc(),'comet')}}
 const PCAP=[['smoke takes the colours of the','picture, wherever it leaves it'],['smoke takes its colours from','the hue ring and tones here']];
 /* what the shape does to the smoke, and what Smoke and Feed mean for each */
 const PACT=[['smoke pours out from behind the 3D shape','how much pours','lows pour more'],['a puff of cloud sits on the shape, and every beat punches it in','how thick the puff is','lows make it throb'],['one stream of smoke wraps round the 3D shape','how thick the stream','lows feed the stream'],['the picture is 3D smoke, and blows away','how fast it re-forms','lows blow it harder']];
 function picTab(c,tab,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;
   const row=(lbl,key,lx,yy)=>{const cc=nc(),kw=word(c,lbl,lx,yy,15,cc,false);words(c,WORDS.picture.find(o=>o.key===key).opts,lx+kw+12,yy,17,cc,S.w[key],'opt',11,key)};
-  if(tab==='shape'){wrow('mirror',x,nc());row('smoke from','psrc',x,y+34);
-    sfader(c,'psize',x,y+84,hw,nc(),'');cap(c,'how big the picture sits',x,y+106);sfader(c,'poff',x2,y+84,hw,nc(),'');cap(c,'slides it off the mirror fold',x2,y+106);
-    sfader(c,'pvis',x,y+146,hw,nc(),'');cap(c,'how clearly the picture shows',x,y+168);sfader(c,'phaze',x2,y+146,hw,nc(),'wave');cap(c,'smoke bends it like heat',x2,y+168);
-    sfader(c,'pamt',x,y+208,hw,nc(),'rings');cap(c,'how much of it smokes',x,y+230);sfader(c,'pdent',x2,y+208,hw,nc(),'rings');cap(c,'how far the shape stands out',x2,y+230)}
+  if(tab==='shape'){const SH=L.shH||244,sp=Math.min(62,(SH-150)/2.4);wrow('mirror',x,nc());picRow(c,'smoke from','psrc',x,y+56,(w-92)/3,['shape','edges','lights']);
+    [['psize','','how big the picture sits','poff','','slides it off the mirror fold'],['pvis','','how clearly the picture shows','phaze','wave','smoke bends it like heat'],['pamt','rings','how much of it smokes','pdent','rings','how far the shape stands out']]
+      .forEach(([a,ka,ta,b,kb,tb],i)=>{const yy=y+132+i*sp;gfader(c,a,x,yy,hw,nc(),ka);gfader(c,b,x2,yy,hw,nc(),kb);if(sp>=50){cap(c,ta,x,yy+22);cap(c,tb,x2,yy+22)}})}
   else if(tab==='colour'){wrow('tones',x,nc());hueWheel(c,x+56,y+98,48);cap(c,'round for hue,',x+12,y+172);cap(c,'in and out for tint',x+12,y+186);
     const bx=x+140,cw=218,cx=x+w-cw,bw=cx-26-bx;
-    sfader(c,'ppsy',bx,y+56,bw,null,'rainbow');sfader(c,'pplfo',bx,y+110,bw,nc(),'wave');sfader(c,'pprate',bx,y+164,bw,nc(),'');cap(c,'a triangle, round the fader',bx,y+186);
+    gfader(c,'ppsy',bx,y+56,bw,null,'rainbow');gfader(c,'pplfo',bx,y+110,bw,nc(),'wave');gfader(c,'pprate',bx,y+164,bw,nc(),'');cap(c,'a triangle, round the fader',bx,y+186);
     dyn.push(cx2=>{if(Math.abs(KP.pe-S.v.ppsy)<.004)return;cx2.save();cx2.strokeStyle='rgba(255,255,255,.8)';cx2.lineWidth=1.3;cx2.beginPath();cx2.arc(bx+Math.min(1,Math.abs(KP.pe))*bw,y+56,6,0,6.2832);cx2.stroke();cx2.restore()});
-    sfader(c,'ppsway',cx,y+56,cw,nc(),'wave');row('with','ppsyon',cx,y+84);
-    row('smoke','pcolour',cx,y+122);sfader(c,'pash',cx,y+164,cw,nc(),'');cap(c,S.w.pcolour?PCAP[1][0]:PCAP[0][0],cx,y+186);cap(c,S.w.pcolour?PCAP[1][1]:PCAP[0][1],cx,y+200);cap(c,'Ash: thin smoke fades to grey.',cx,y+214)}
+    gfader(c,'ppsway',cx,y+56,cw,nc(),'wave');row('with','ppsyon',cx,y+84);
+    row('smoke','pcolour',cx,y+122);gfader(c,'pash',cx,y+164,cw,nc(),'');cap(c,S.w.pcolour?PCAP[1][0]:PCAP[0][0],cx,y+186);cap(c,S.w.pcolour?PCAP[1][1]:PCAP[0][1],cx,y+200);cap(c,'Ash: thin smoke fades to grey.',cx,y+214)}
   else if(tab==='motion'){const tw=(w-40)/3,xa=x+tw+20,xb=x+2*(tw+20);row('smoke will','pdir',x,y);
-    sfader(c,'prise',x,y+52,tw,nc(),'');cap(c,'how fast it travels',x,y+74);sfader(c,'pswirl',xa,y+52,tw,nc(),'wave');cap(c,'mids curl it more',xa,y+74);sfader(c,'pwisp',xb,y+52,tw,nc(),'jag');cap(c,'highs add threads',xb,y+74);
-    sfader(c,'pwind',x,y+116,tw,nc(),'wave');cap(c,'a slow side breeze',x,y+138);sfader(c,'pspin',xa,y+116,tw,nc(),'');cap(c,'hits turn it',xa,y+138);sfader(c,'pidle',xb,y+116,tw,nc(),'');cap(c,'a steady turn',xb,y+138);
-    sfader(c,'ppuff',x,y+180,w,nc(),'rings');cap(c,'each hit puffs smoke off the shape, or sends a ring through the puff',x,y+202)}
-  else{words(c,TRL,x,y,17,nc(),S.w.ptrails,'opt',12,'ptrails');sfader(c,'ptrails',x,y+52,w,nc(),'comet');sfader(c,'phang',x,y+122,w,nc(),'');cap(c,'how long smoke',x,y+144);cap(c,'hangs in the air',x,y+158)}}
+    gfader(c,'prise',x,y+52,tw,nc(),'');cap(c,'how fast it travels',x,y+74);gfader(c,'pswirl',xa,y+52,tw,nc(),'wave');cap(c,'mids curl it more',xa,y+74);gfader(c,'pwisp',xb,y+52,tw,nc(),'jag');cap(c,'highs add threads',xb,y+74);
+    gfader(c,'pwind',x,y+116,tw,nc(),'wave');cap(c,'a slow side breeze',x,y+138);gfader(c,'pspin',xa,y+116,tw,nc(),'');cap(c,'hits turn it',xa,y+138);gfader(c,'pidle',xb,y+116,tw,nc(),'');cap(c,'a steady turn',xb,y+138);
+    gfader(c,'ppuff',x,y+180,w,nc(),'rings');cap(c,'each hit puffs smoke off the shape, or sends a ring through the puff',x,y+202)}
+  else{words(c,TRL,x,y,17,nc(),S.w.ptrails,'opt',12,'ptrails');gfader(c,'ptrails',x,y+52,w,nc(),'comet');gfader(c,'phang',x,y+122,w,nc(),'');cap(c,'how long smoke',x,y+144);cap(c,'hangs in the air',x,y+158)}}
 const KCAP=[['each hit sends a ring of new','colour out through the glass'],['each hit, pieces trade','to their next colour'],['colours drift round, faster','when the music is louder'],['lows, mids and highs each','shift their own pieces']];
 function kalTab(c,tab,x,y,w,wrow){const hw=(w-28)/2;
   const row=(lbl,key,lx,yy)=>{const cc=nc(),kw=word(c,lbl,lx,yy,15,cc,false);words(c,WORDS.kaleido.find(o=>o.key===key).opts,lx+kw+12,yy,17,cc,S.w[key],'opt',11,key)};
-  if(tab==='shape'){const tw=(w-48)/3,x2=x+tw+24,x3=x+2*(tw+24);bulbCount(c,'kseg',10,x,y+22,w,nc(),3);row('cut','kcut',x,y+84);
-    sfader(c,'ksize',x,y+128,tw,nc(),'');sfader(c,'kjag',x2,y+128,tw,nc(),'jag');sfader(c,'klead',x3,y+128,tw,nc(),'');
-    sfader(c,'ktwist',x,y+182,tw,nc(),'wave');cap(c,'the mirrors wind into a spiral',x,y+204);sfader(c,'kbulge',x2,y+182,tw,nc(),'rings');cap(c,'a lens over the middle',x2,y+204);sfader(c,'klayer',x3,y+182,tw,nc(),'');cap(c,'a second sheet of glass',x3,y+204)}
+  if(tab==='shape'){const x2=x+hw+28,SH=L.shH||244,sp=Math.min(62,(SH-176)/2.4);bulbCount(c,'kseg',10,x,y+22,w,nc(),3);picRow(c,'cut','kcut',x,y+88,(w-36)/4,['shards','diamonds','scales','rose']);
+    [['ksize','kjag'],['klead','ktwist'],['kbulge','klayer']].forEach(([a,b],i)=>{const yy=y+160+i*sp;gfader(c,a,x,yy,hw,nc(),a==='kbulge'?'rings':'');gfader(c,b,x2,yy,hw,nc(),b==='kjag'?'jag':b==='ktwist'?'wave':'')});
+    if(sp>=50){cap(c,'the mirrors wind into a spiral',x2,y+182+sp);cap(c,'a lens over the middle',x,y+182+2*sp);cap(c,'a second sheet of glass',x2,y+182+2*sp)}}
   else if(tab==='colour'){wrow('tones',x,nc());hueWheel(c,x+56,y+98,48);cap(c,'round for hue,',x+12,y+172);cap(c,'in and out for tint',x+12,y+186);
     const bx=x+140,cw=218,cx=x+w-cw,bw=cx-26-bx;
-    sfader(c,'kpsy',bx,y+56,bw,null,'rainbow');sfader(c,'kplfo',bx,y+110,bw,nc(),'wave');sfader(c,'kprate',bx,y+164,bw,nc(),'');cap(c,'a triangle, round the fader',bx,y+186);
+    gfader(c,'kpsy',bx,y+56,bw,null,'rainbow');gfader(c,'kplfo',bx,y+110,bw,nc(),'wave');gfader(c,'kprate',bx,y+164,bw,nc(),'');cap(c,'a triangle, round the fader',bx,y+186);
     /* a small ring rides the psychedelic fader to show where the LFO and sway have it right now */
     dyn.push(cx=>{if(Math.abs(KT.pe-S.v.kpsy)<.004)return;cx.save();cx.strokeStyle='rgba(255,255,255,.8)';cx.lineWidth=1.3;cx.beginPath();cx.arc(bx+Math.min(1,Math.abs(KT.pe))*bw,y+56,6,0,6.2832);cx.stroke();cx.restore()});
-    sfader(c,'kpsway',cx,y+56,cw,nc(),'wave');row('with','kpsyon',cx,y+84);
-    row('colours','kcolour',cx,y+122);sfader(c,'kwash',cx,y+164,cw,nc(),'rings');KCAP[S.w.kcolour].forEach((t,i)=>cap(c,t,cx,y+186+i*14))}
-  else if(tab==='motion'){wheel(c,'kidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;sfader(c,'kspin',rx,y+24,rw,nc(),'');sfader(c,'ktumble',rx,y+80,rw,nc(),'wave');sfader(c,'kswell',x,y+164,hw,nc(),'');sfader(c,'kripple',x+hw+28,y+164,hw,nc(),'rings');cap(c,'lows swell the shards',x,y+186);cap(c,'each hit bends the glass',x+hw+28,y+186)}
-  else{words(c,TRL,x,y,17,nc(),S.w.ktrails,'opt',12,'ktrails');sfader(c,'ktrails',x,y+52,w,nc(),'comet')}}
+    gfader(c,'kpsway',cx,y+56,cw,nc(),'wave');row('with','kpsyon',cx,y+84);
+    row('colours','kcolour',cx,y+122);gfader(c,'kwash',cx,y+164,cw,nc(),'rings');KCAP[S.w.kcolour].forEach((t,i)=>cap(c,t,cx,y+186+i*14))}
+  else if(tab==='motion'){wheel(c,'kidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;gfader(c,'kspin',rx,y+24,rw,nc(),'');gfader(c,'ktumble',rx,y+80,rw,nc(),'wave');gfader(c,'kswell',x,y+164,hw,nc(),'');gfader(c,'kripple',x+hw+28,y+164,hw,nc(),'rings');cap(c,'lows swell the shards',x,y+186);cap(c,'each hit bends the glass',x+hw+28,y+186)}
+  else{words(c,TRL,x,y,17,nc(),S.w.ktrails,'opt',12,'ktrails');gfader(c,'ktrails',x,y+52,w,nc(),'comet')}}
 function sandTab(c,tab,x,y,w,wrow){const hw=(w-28)/2;
-  if(tab==='shape'){sfader(c,'sgrain',x,y+22,hw,nc(),'jag');sfader(c,'scomp',x+hw+28,y+22,hw,nc(),'wave');sfader(c,'ssharp',x,y+80,hw,nc(),'');sfader(c,'sscatter',x+hw+28,y+80,hw,nc(),'jag');sfader(c,'schange',x,y+138,w,nc(),'comet')}
+  if(tab==='shape'){gfader(c,'sgrain',x,y+22,hw,nc(),'jag');gfader(c,'scomp',x+hw+28,y+22,hw,nc(),'wave');gfader(c,'ssharp',x,y+80,hw,nc(),'');gfader(c,'sscatter',x+hw+28,y+80,hw,nc(),'jag');gfader(c,'schange',x,y+138,w,nc(),'comet')}
   else if(tab==='colour')COLTAB(c,x,y,w,wrow);
-  else if(tab==='motion'){wheel(c,'sidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;sfader(c,'sspin',rx,y+40,rw,nc(),'')}
-  else{wrow('trails',x,nc());sfader(c,'strails',x,y+52,w,nc(),'comet')}}
+  else if(tab==='motion'){wheel(c,'sidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;gfader(c,'sspin',rx,y+40,rw,nc(),'')}
+  else{wrow('trails',x,nc());gfader(c,'strails',x,y+52,w,nc(),'comet')}}
 function bloomTab(c,tab,x,y,w,wrow){const hw=(w-28)/2;
-  if(tab==='shape'){wrow('mirror',x,nc());sfader(c,'bspeed',x,y+56,hw,nc(),'comet');sfader(c,'bcover',x+hw+28,y+56,hw,nc(),'wave');sfader(c,'bseeds',x,y+114,hw,nc(),'jag');sfader(c,'bfresh',x+hw+28,y+114,hw,nc(),'')}
+  if(tab==='shape'){wrow('mirror',x,nc());gfader(c,'bspeed',x,y+56,hw,nc(),'comet');gfader(c,'bcover',x+hw+28,y+56,hw,nc(),'wave');gfader(c,'bseeds',x,y+114,hw,nc(),'jag');gfader(c,'bfresh',x+hw+28,y+114,hw,nc(),'')}
   else if(tab==='colour')COLTAB(c,x,y,w,wrow);
-  else if(tab==='motion'){wheel(c,'bidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;sfader(c,'bspin',rx,y+40,rw,nc(),'')}
-  else{wrow('trails',x,nc());sfader(c,'btrails',x,y+52,w,nc(),'comet')}}
+  else if(tab==='motion'){wheel(c,'bidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;gfader(c,'bspin',rx,y+40,rw,nc(),'')}
+  else{wrow('trails',x,nc());gfader(c,'btrails',x,y+52,w,nc(),'comet')}}
 /* tunnel: the same four sections as ink */
 function tunTab(c,tab,x,y,w,wrow){const hw=(w-28)/2;
   if(tab==='shape'){wrow('sides',x,nc());y+=48;sfader(c,'spacing',x,y,w,nc(),'rings');y+=56;sfader(c,'bend',x,y,hw,nc(),'wave');sfader(c,'ttrip',x+hw+28,y,hw,nc(),'jag');y+=58;const cd=nc();layersPic(c,x,y-16,cd,'tdepth');sfader(c,'tdepth',x+86,y,w-86,cd,'')}
@@ -1649,12 +1702,12 @@ function tunTab(c,tab,x,y,w,wrow){const hw=(w-28)/2;
     sfader(c,'stars',x,y+166,w,nc(),'comet')}
   else{wrow('trails',x,nc());y+=52;sfader(c,'ttrails',x,y,w,nc(),'comet')}}
 function inkTab(c,tab,x,y,w,wrow){
-  if(tab==='shape'){wrow('mirror',x,nc());y+=46;bulbCount(c,'seg',10,x,y,w,nc(),3);y+=54;sfader(c,'trip',x,y,w,nc(),'wave');y+=58;const cd=nc();layersPic(c,x,y-16,cd);sfader(c,'depth',x+86,y,w-86,cd,'')}
-  else if(tab==='colour'){wrow('tones',x,nc());hueWheel(c,x+74,y+98,62);const rx=x+172,rw=w-172;sfader(c,'psy',rx,y+70,rw,null,'rainbow');
+  if(tab==='shape'){wrow('mirror',x,nc());y+=46;bulbCount(c,'seg',10,x,y,w,nc(),3);y+=54;gfader(c,'trip',x,y,w,nc(),'wave');y+=58;const cd=nc();layersPic(c,x,y-16,cd);gfader(c,'depth',x+86,y,w-86,cd,'')}
+  else if(tab==='colour'){wrow('tones',x,nc());hueWheel(c,x+74,y+98,62);const rx=x+172,rw=w-172;gfader(c,'psy',rx,y+70,rw,null,'rainbow');
     c.save();c.font=`11px ${SANS}`;c.fillStyle='#6d7078';['Drag the lamp in the ring:','round for hue,','in and out for tint.'].forEach((t,i)=>c.fillText(t,rx,y+108+i*15));c.restore()}
-  else if(tab==='motion'){wheel(c,'idle',x+58,y+50,44,nc(),()=>-theta,'idle spin');sfader(c,'spin',x,y+166,132,nc(),'');sfader(c,'idetail',x,y+218,132,nc(),'');
-    const rx=x+172,rw=w-172;xyPad(c,'scale','swirl',rx,y,rw,82,nc());sfader(c,'chaos',rx,y+166,rw,nc(),'jag');bulbCount(c,'vort',7,rx,y+218,rw,nc(),0)}
-  else{wrow('trails',x,nc());y+=52;sfader(c,'trails',x,y,w,nc(),'comet');y+=56;const hw=(w-28)/2;sfader(c,'drops',x,y,hw,nc(),'');sfader(c,'fade',x+hw+28,y,hw,nc(),'')}}
+  else if(tab==='motion'){wheel(c,'idle',x+58,y+50,44,nc(),()=>-theta,'idle spin');gfader(c,'spin',x,y+166,132,nc(),'');gfader(c,'idetail',x,y+218,132,nc(),'');
+    const rx=x+172,rw=w-172;xyPad(c,'scale','swirl',rx,y,rw,82,nc());gfader(c,'chaos',rx,y+166,rw,nc(),'jag');bulbCount(c,'vort',7,rx,y+218,rw,nc(),0)}
+  else{wrow('trails',x,nc());y+=52;gfader(c,'trails',x,y,w,nc(),'comet');y+=56;const hw=(w-28)/2;gfader(c,'drops',x,y,hw,nc(),'');gfader(c,'fade',x+hw+28,y,hw,nc(),'')}}
 /* ---------- new controls, one of a kind per mode ---------- */
 const cap=(c,t,x,y,al='left')=>{c.save();c.font=`11px ${SANS}`;c.fillStyle='#6d7078';c.textAlign=al;c.fillText(t,x,y);c.restore()};
 /* breathe: a ring that swells and shrinks; drag up for more */
@@ -1686,22 +1739,22 @@ function branchW(c,k,x,y,w,col){const v=S.v[k],n=9;word(c,P[k][1],x,y-26,16,col,
   for(let i=0;i<n;i++){const t=(i+.6)/n,px=x+w*t,up=i%2?1:-1,len=7+10*((i*7)%4)/3,on=t<v;tube(c,[[px,y],[px+len*.7,y+up*len],[px+len*1.25,y+up*len*(on?1.5:1)]],col,{w:.6,off:!on})}
   bulb(c,x+w*v,y,col,1,5.5);hits.push({x:x-10,y:y-24,w:w+20,h:50,kind:'drag',set:px=>setV(k,(px-x)/w)})}
 const SPECIAL={
-  ink(c,x,y,w,wrow){breatheW(c,'breathe',x+58,y+50,44,nc());const rx=x+150,rw=w-150;sfader(c,'marble',rx,y+24,rw,nc(),'wave');cap(c,'veins run through the ink',rx,y+46);sfader(c,'bleed',rx,y+96,rw,nc(),'rings');cap(c,'colour soaks out past the edges',rx,y+118);
+  ink(c,x,y,w,wrow){breatheW(c,'breathe',x+58,y+50,44,nc());const rx=x+150,rw=w-150;gfader(c,'marble',rx,y+24,rw,nc(),'wave');cap(c,'veins run through the ink',rx,y+46);gfader(c,'bleed',rx,y+96,rw,nc(),'rings');cap(c,'colour soaks out past the edges',rx,y+118);
     cap(c,'Breathe: the whole blot slowly swells and shrinks.',x,y+170);cap(c,'Mirror now goes to 6 and 8, in the shape section.',x,y+188)},
-  liquid(c,x,y,w,wrow){wrow('mirror',x,nc());thermo(c,'lheat',x+26,y+40,92,nc());const rx=x+84,rw=w-84;mergeW(c,'lmerge',rx,y+74,rw,nc());sfader(c,'lshim',rx,y+156,rw,nc(),'jag');cap(c,'light rippling through the oil, brighter on highs',rx,y+178)},
-  sand(c,x,y,w,wrow){wrow('mirror',x,nc());const gw=w-130;grainW(c,'sdens',x,y+46,gw,72,nc());wheel(c,'sdrift',x+w-50,y+76,38,nc(),()=>T*S.v.sdrift*2,'drift');sfader(c,'sres',x,y+176,w,nc(),'jag');cap(c,'hats and highs make the grains shiver',x,y+198)},
+  liquid(c,x,y,w,wrow){wrow('mirror',x,nc());thermo(c,'lheat',x+26,y+40,92,nc());const rx=x+84,rw=w-84;mergeW(c,'lmerge',rx,y+74,rw,nc());gfader(c,'lshim',rx,y+156,rw,nc(),'jag');cap(c,'light rippling through the oil, brighter on highs',rx,y+178)},
+  sand(c,x,y,w,wrow){wrow('mirror',x,nc());const gw=w-130;grainW(c,'sdens',x,y+46,gw,72,nc());wheel(c,'sdrift',x+w-50,y+76,38,nc(),()=>T*S.v.sdrift*2,'drift');gfader(c,'sres',x,y+176,w,nc(),'jag');cap(c,'hats and highs make the grains shiver',x,y+198)},
   picture(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28,ts=104,col=nc(),pa=PACT[S.w.pform];
     /* the picture in use; click it, or the words beside it, to choose another */
     c.save();rr(c,x,y-6,ts,ts,8);c.fillStyle='#0a0a0c';c.fill();c.clip();if(PIC.cv){const a=PIC.asp,dw=a>=1?ts:ts*a,dh=a>=1?ts/a:ts;c.drawImage(PIC.cv,x+(ts-dw)/2,y-6+(ts-dh)/2,dw,dh)}c.restore();tube(c,rrPts(x,y-6,ts,ts,8),col,{w:.6});hits.push({x,y:y-6,w:ts,h:ts,kind:'picpick'});
     const rx=x+ts+22,cw=word(c,'choose picture',rx,y+14,20,col,true);hits.push({x:rx-4,y:y-8,w:cw+8,h:28,kind:'picpick'});cap(c,'or drop one anywhere on this page',rx,y+34);
     const tw0=word(c,'try',rx,y+66,15,col,false);words(c,PICS,rx+tw0+12,y+66,17,col,PIC.sample,'picsample',11);cap(c,PIC.plain?'plain ground found: the shape is cut out':'fills its frame: what stands out is the shape',rx,y+86);
     cap(c,'Now: '+pa[0]+'.',x,y+124);
-    const tw=(w-40)/3,xa=x+tw+20,xb=x+2*(tw+20);sfader(c,'psmoke',x,y+166,tw,nc(),'');cap(c,pa[1],x,y+188);sfader(c,'pfeed',xa,y+166,tw,nc(),'rings');cap(c,pa[2],xa,y+188);sfader(c,'preach',xb,y+166,tw,nc(),'');cap(c,'how far smoke strays',xb,y+188)},
+    const tw=(w-40)/3,xa=x+tw+20,xb=x+2*(tw+20);gfader(c,'psmoke',x,y+166,tw,nc(),'');cap(c,pa[1],x,y+188);gfader(c,'pfeed',xa,y+166,tw,nc(),'rings');cap(c,pa[2],xa,y+188);gfader(c,'preach',xb,y+166,tw,nc(),'');cap(c,'how far smoke strays',xb,y+188)},
   tv(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28,F2=[['vcurve','bulge of the glass'],['vscan','dark gaps between lines'],['vmask','phosphor dots or stripes'],['vglow','light spreads, brights bloom'],['vlace','two fields: flicker and combing']],F3=[['vglass','window sheen, dark corners'],['vbleed','colour smears sideways'],['vghost','a faint echo to the right'],['vsnow','static on the signal'],['vring','echoes after sharp edges']];
     F2.forEach(([k,t],i)=>gfader(c,k,x,y+22+i*48,hw,nc(),i===1?'jag':''));F3.forEach(([k,t],i)=>gfader(c,k,x2,y+22+i*48,hw,nc(),i===3?'jag':i===1?'wave':''))},
-  lotus(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;cap(c,'These three shape the glass look.',x,y+10);sfader(c,'zlight',x,y+50,hw,nc(),'');cap(c,'a steady lamp',x,y+72);sfader(c,'zfrost',x2,y+50,hw,nc(),'wave');cap(c,'clear to seedy glass',x2,y+72);sfader(c,'zlead',x,y+124,hw,nc(),'');cap(c,'the lines between petals',x,y+146)},
-  kaleido(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;sfader(c,'klight',x,y+24,hw,nc(),'');cap(c,'a steady lamp',x,y+46);sfader(c,'kbreathe',x2,y+24,hw,nc(),'wave');cap(c,'a slow swell with the sound',x2,y+46);sfader(c,'kfrost',x,y+98,hw,nc(),'wave');cap(c,'clear to seedy glass',x,y+120);sfader(c,'kspark',x2,y+98,hw,nc(),'jag');cap(c,'slow glints',x2,y+120);},
-  bloom(c,x,y,w,wrow){branchW(c,'bbranch',x,y+34,w,nc());cap(c,'from round spots to long branches',x,y+72);const rw=w-124;sfader(c,'brings',x,y+124,rw,nc(),'rings');cap(c,'each hit sends a ring of light',x,y+146);cap(c,'through the growth',x,y+160);wheel(c,'bhalo',x+w-48,y+130,36,nc(),()=>T*.4,'halo');
+  lotus(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;cap(c,'These three shape the glass look.',x,y+10);gfader(c,'zlight',x,y+50,hw,nc(),'');cap(c,'a steady lamp',x,y+72);gfader(c,'zfrost',x2,y+50,hw,nc(),'wave');cap(c,'clear to seedy glass',x2,y+72);gfader(c,'zlead',x,y+124,hw,nc(),'');cap(c,'the lines between petals',x,y+146)},
+  kaleido(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;gfader(c,'klight',x,y+24,hw,nc(),'');cap(c,'a steady lamp',x,y+46);gfader(c,'kbreathe',x2,y+24,hw,nc(),'wave');cap(c,'a slow swell with the sound',x2,y+46);gfader(c,'kfrost',x,y+98,hw,nc(),'wave');cap(c,'clear to seedy glass',x,y+120);gfader(c,'kspark',x2,y+98,hw,nc(),'jag');cap(c,'slow glints',x2,y+120);},
+  bloom(c,x,y,w,wrow){branchW(c,'bbranch',x,y+34,w,nc());cap(c,'from round spots to long branches',x,y+72);const rw=w-124;gfader(c,'brings',x,y+124,rw,nc(),'rings');cap(c,'each hit sends a ring of light',x,y+146);cap(c,'through the growth',x,y+160);wheel(c,'bhalo',x+w-48,y+130,36,nc(),()=>T*.4,'halo');
     cap(c,'Mirror now goes to 6 and 8, in the shape section.',x,y+206)}};
 /* ---------- the cards of the persistent UI ---------- */
 const CARDH={head:356,pics:250,shape:306,colour:306,motion:306,trails:306,special:306,scenes:128,route:556};Object.assign(CARDH,{top:118,head:326,follow:306,signal:306});
