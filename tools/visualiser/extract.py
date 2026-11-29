@@ -7,7 +7,7 @@ root = pathlib.Path(__file__).resolve().parents[2]
 html = (root / 'tools/visualiser/mockup.html').read_text()
 out = root / 'Source/UI'
 
-names = ['VS', 'HEAD', 'INK_STEP', 'INK_SHOW', 'TRAIL', 'COPY', 'LIQ', 'SAND', 'BL_STEP', 'BL_SHOW', 'KAL', 'LOTUS', 'PIC_STEP', 'PIC_SHOW']
+names = ['VS', 'HEAD', 'INK_STEP', 'INK_SHOW', 'TRAIL', 'COPY', 'LIQ', 'SAND', 'BL_STEP', 'BL_SHOW', 'KAL', 'LOTUS', 'PIC_STEP', 'PIC_SHOW', 'TV_SRC', 'TV_SHOW']
 src = {}
 for n in ['PICLIB'] + names:
     # a shader may start with shared pieces: HEAD, then (for the picture mode) PICLIB
@@ -58,14 +58,15 @@ order = [[['smoke', 'oil', 'neon'], ['blot', 'petals', 'rays', 'tiles']],
          [['b_glow', 'b_lines', 'b_relief'], ['b_coral', 'b_cells', 'b_maze']],
          [['k_glass', 'k_jewels', 'k_neon'], ['k_wheel', 'k_tiles', 'k_facets']],
          [['z_soft', 'z_glass', 'z_neon'], ['z_petals', 'z_scales', 'z_spikes']],
-         [['p_smoke', 'p_oil', 'p_neon'], ['p_pours', 'p_beats', 'p_parts', 'p_melts']]]
+         [['p_smoke', 'p_oil', 'p_neon'], ['p_pours', 'p_beats', 'p_parts', 'p_melts']],
+         [['v_tube', 'v_grille', 'v_mono'], ['v_scope', 'v_glitch', 'v_synth', 'v_feedback', 'v_scan', 'v_vhs']]]
 js = '\n'.join(helpers) + '\n' + icon + '\nconst order=%s;\nconsole.log(JSON.stringify(order.map(m=>m.map(r=>r.map(n=>ICON[n](0,0))))));' % json.dumps(order)
 with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as f:
     f.write(js)
 icons = json.loads(subprocess.run(['node', f.name], capture_output=True, text=True, check=True).stdout)
 lines = ['// Made by tools/visualiser/extract.py from the mockup. Do not edit by hand.',
          '// icons[mode][0 look, 1 form][choice]: lines around (0, 0), about 34 units across.',
-         'static const std::vector<std::vector<juce::Point<float>>> icons[%d][2][4] = {' % len(order)]
+         'static const std::vector<std::vector<juce::Point<float>>> icons[%d][2][6] = {' % len(order)]
 for mode in icons:
     lines.append('  {')
     for row in mode:

@@ -50,7 +50,7 @@ private:
     void usePicture (const std::shared_ptr<const Picture>&);
     void clearSim();
 
-    Program inkStep, inkShow, trail, liquidProg, sandProg, bloomStep, bloomShow, kalProg, lotusProg, picStep, picShow, out;
+    Program inkStep, inkShow, trail, liquidProg, sandProg, bloomStep, bloomShow, kalProg, lotusProg, picStep, picShow, tvSrc, tvShow, out;
     Target sim[2], trails[2], fresh;
     int simIndex = 0, trailIndex = 0;
     unsigned int vao = 0, vbo = 0;
@@ -86,6 +86,38 @@ private:
     struct { Slow s; float turn = 0.0f, turnTo = 0.0f, phase = 0.0f, dir = 1.0f, flash = 0.0f; int count = 0; } kal;
     struct { Slow s; float push = 0.0f, speed = 0.0f, depth = 0.0f, wind = 0.0f, ring = 0.0f, colour = 0.0f; } lot;
     struct { Slow s; float puff = 0.0f, angle = 0.0f, lastTheta = 0.0f, beat = 0.0f, beatSpeed = 0.0f, dragX = 0.0f, dragY = 0.0f; double lastTime = -9.0; bool dragging = false; } pic;
+    // TV: an analog set. Its picture is worked out small (one texel is one visible pixel) and kept between
+    // frames for the afterglow and the feedback channel; a second pass puts it through tape, aerial, set and tube.
+    struct Tv
+    {
+        Slow s;
+        float rollTo = 0.0f, roll = 0.0f, rollCount = 0.0f;         // whole frames the picture has rolled (target, eased); hits count towards the next
+        float scope = 0.0f, nudge = 0.0f, nudgeEased = 0.0f;        // the scope's slow phase, and the hits that push it round
+        float drift = 0.0f, feedback = 0.0f, glitchTime = 0.0f, glitchKick = 0.0f;
+        int form = -1, frames = 0;
+        float clog = 0.0f;                                          // builds as the tape runs; a hit knocks it clear
+        struct { float hue = 0.0f, dir = 1.0f, lost = 0.0f; } colour;                              // the colour reference drifts, snaps back, and drops out
+        struct { double from = -9.0; float length = 0.0f, pos = 0.0f, speed = 0.0f, count = 2.0f, seed = 0.0f; } shuttle;
+        struct { float knock = 0.0f, tension = 0.0f, tracking = 0.0f, y = 0.3f; } tape;         // the transport: tracking error and tension
+        struct { float skew = 0.0f, skewSpeed = 0.0f, hold = 0.0f, y = 0.0f, ySpeed = 0.0f; } sync;   // the set's lock on the picture
+        struct Streak { float y; double time; float x, size; };
+        struct Event { int type; double time; float length, y, height, push, slant, seed; };
+        std::vector<Streak> streaks;                                // vhs: bright streaks that hits add
+        std::vector<Event> events;                                  // disturbances: melt, hooks, bars, shear
+        std::vector<float> trace;                                   // the scope's beam, as points
+        float traceLength = 0.0f;
+    } tv;
+    Target tvPicture[2], tvBeam;
+    int tvIndex = 0;
+    unsigned int beamProgram = 0, beamVao = 0, beamVbo = 0;
+    int beamEnergy = -1;
+    void ensureTv (int w, int h);
+    void tvStreak (float size);
+    void tvEvent (float strength, const Settings&);
+    void tvUnlock (float strength);
+    void tvFigure (const Settings&, float pictureAspect, int gw, int gh);
+    void drawTv (const Settings&, float dt, int W, int H, float aspect, const Out&, Readout&);
+
     std::shared_ptr<const Picture> picture;     // the one whose textures are on the card
     unsigned int picTex = 0, picDistTex = 0;
 };

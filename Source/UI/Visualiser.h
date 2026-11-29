@@ -7,8 +7,8 @@
 #include "VisualiserParams.inc"
 #include "VisualiserPicture.h"
 
-// The visualiser: a moving picture that follows the song. Seven modes (ink, liquid, sand, bloom,
-// kaleidoscope, lotus and picture, which works on a picture you drop in),
+// The visualiser: a moving picture that follows the song. Eight modes (ink, liquid, sand, bloom,
+// kaleidoscope, lotus, picture, which works on a picture you drop in, and tv, an analog set),
 // drawn on the graphics card, shown full window or behind the whole interface. It listens to the
 // master output or one channel, and a routing page wires sounds (kick, snare, levels and so on)
 // to reactions (pulse, flash, spin and so on). The look was settled in a mockup first:
@@ -28,7 +28,7 @@ namespace Vis
        #undef Y
         count }; };
 
-    enum Style { ink, liquid, sand, bloom, kaleido, lotus, pictureStyle, numStyles };
+    enum Style { ink, liquid, sand, bloom, kaleido, lotus, pictureStyle, tvStyle, numStyles };
     enum Source { sKick, sSnare, sHat, sBig, sTrans, sLow, sMid, sHigh, sLevel, numSources };
     enum Dest { dPulse, dFlash, dSpin, dStir, dBurst, dHue, numDests };
     enum View { off, full, behind };
@@ -75,6 +75,7 @@ namespace Vis
         int numLevels = 0;
         std::atomic<double> clock { 0.0 };
         std::atomic<float> turn { 0.0f }, flow { 0.0f };      // how far the picture has turned and flowed, for the dials
+        std::atomic<float> roll { 0.0f };                     // how far the tv picture has rolled, for its dial
         std::atomic<float> psyNow { 0.0f };                   // where the LFO and sway have psychedelic right now (kaleidoscope, lotus, picture)
         juce::String error;                    // a shader that would not build (guarded by lock)
     };
@@ -156,11 +157,12 @@ private:
 
     // The cards of the panel. Each keeps its steady art as a picture of its own, so moving one control
     // only draws its own card again.
-    enum Card { cHead, cPics, cScenes, cShape, cColour, cMotion, cTrails, cSpecial, cBands, cGates, cRoute, cChrome, numPieces };
+    enum Card { cTop, cFollow, cShape, cColour, cMotion, cSignal, cTrails, cSpecial, cBands, cGates, cRoute, cChrome, numPieces };
     struct Piece
     {
         juce::Rectangle<float> box;             // where it sits
         float designWidth = 392.0f;             // how wide its contents were drawn for (the wider cards of some modes are more)
+        float designHeight = 306.0f;            // and how tall (the card beside the screen is as tall as the screen)
         juce::Rectangle<int> area;              // what its art covers (the box and the glow round it)
         juce::Image art;
         std::unique_ptr<Neon::GlowLayer> glow;
@@ -174,7 +176,7 @@ private:
         juce::Rectangle<float> screen;
         std::array<juce::Rectangle<float>, numPieces> box;
         std::array<bool, numPieces> shown {};
-        std::array<float, numPieces> designWidth {};
+        std::array<float, numPieces> designWidth {}, designHeight {};
     };
     Layout layout() const;
     void rebuild (int piece, const Layout&, float scale);
