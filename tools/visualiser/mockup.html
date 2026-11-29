@@ -1470,35 +1470,116 @@ function liqTab(c,tab,x,y,w,wrow){const hw=(w-28)/2;
   else{wrow('trails',x,nc());sfader(c,'ltrails',x,y+52,w,nc(),'comet')}}
 const VCAP=[['each hit sends a ring of new','colour out across the screen'],['each hit, parts of the picture','trade to their next colour'],['colours drift round, faster','when the music is louder'],['lows, mids and highs each','shift their own colours']];
 const VDET=['how many loops the trace makes','how busy the patterns are','how many bands of colour','how many loops the trace makes','how many lines in the raster','how many bands of colour'];
+/* small drawings that show what a tv control does: each gets the middle of a 34 x 24 box, the control's value and its colour */
+const gR=i=>{const q=Math.sin(i*127.1+311.7)*43758.5453;return q-Math.floor(q)};
+const TVG=(()=>{const T=(c,p,col,off,w=.55)=>tube(c,p,col,{w,off:!!off}),fr=(c,x,y,col)=>T(c,rrPts(x-17,y-12,34,24,4),col,true),
+  seg=(x0,y0,x1,y1)=>[[x0,y0],[x1,y1]],el=(x,y,rx,ry,a=0)=>Array.from({length:33},(_,i)=>{const t=i/32*6.2832,px=Math.cos(t)*rx,py=Math.sin(t)*ry;return[x+px*Math.cos(a)-py*Math.sin(a),y+px*Math.sin(a)+py*Math.cos(a)]}),
+  dots=(c,x,y,n,col,r=1.2)=>{for(let i=0;i<n;i++)bulb(c,x-14+gR(i)*28,y-9+gR(i+40)*18,col,.9,r)},RD='#ff6a6a',BL='#6aa8ff',PK='#ff5fae';
+  return{
+  vpix(c,x,y,v,col){const n=2+Math.round(v*5),m=Math.max(1,Math.round(n*.7));fr(c,x,y,col);for(let i=1;i<n;i++)T(c,seg(x-17+34*i/n,y-11,x-17+34*i/n,y+11),col,0,.4);for(let i=1;i<=m;i++)T(c,seg(x-16,y-12+24*i/(m+1),x+16,y-12+24*i/(m+1)),col,0,.4)},
+  vsize(c,x,y,v,col){fr(c,x,y,col);const s=.3+.7*v;T(c,rrPts(x-15*s,y-10*s,30*s,20*s,3),col)},
+  vdet(c,x,y,v,col){const[a,b]=TVR[Math.round(v*5)];T(c,Array.from({length:81},(_,i)=>{const s=i/80*6.2832;return[x+15*Math.sin(a*s+.7),y+11*Math.sin(b*s)]}),col)},
+  vbend(c,x,y,v,col){T(c,seg(x-16,y,x+16,y),col,true);[-1,1].forEach(d=>T(c,Array.from({length:17},(_,i)=>[x-16+i*2,y+d*(1.5+v*9)*Math.sin(i/16*3.1416)]),col))},
+  vevo(c,x,y,v,col){T(c,el(x,y,15,6),col,true);T(c,el(x,y,15-4*v,6+4*v,v*1.2),col)},
+  vdetune(c,x,y,v,col){const n=1+Math.round(v*3);for(let i=0;i<n;i++)T(c,el(x,y,15,7,(i-(n-1)/2)*.32),col,0,.45)},
+  vdwell(c,x,y,v,col){T(c,[[x-13,y+6],[x-4,y-7],[x+5,y+6],[x+13,y-7]],col,0,.45);[[x-13,y+6],[x-4,y-7],[x+5,y+6],[x+13,y-7]].forEach(q=>bulb(c,q[0],q[1],col,.25+.75*v,1.5+3*v))},
+  vslew(c,x,y,v,col){const k=1-Math.exp(-1/(.2+v*v*7)),p=[];let f=8;for(let i=0;i<=32;i++){const t=i/32,tg=t<.25||t>=.75?8:-8;f+=(tg-f)*k;p.push([x-16+32*t,y+f])}T(c,p,col)},
+  vgrid(c,x,y,v,col){fr(c,x,y,col);const o=v<.02;[-8.5,0,8.5].forEach(d=>T(c,seg(x+d,y-11,x+d,y+11),col,o,.3+.3*v));[-6,0,6].forEach(d=>T(c,seg(x-16,y+d,x+16,y+d),col,o,.3+.3*v))},
+  vtear(c,x,y,v,col){for(let i=0;i<5;i++){const d=v*9*(i%2?1:-1)*(.3+.7*gR(i));T(c,seg(x-12+d,y-10+i*5,x+12+d,y-10+i*5),col)}},
+  vfold(c,x,y,v,col){const n=1+Math.round(v*5);T(c,Array.from({length:n*2+1},(_,i)=>[x-16+32*i/(n*2),y+(i%2?-9:9)]),col)},
+  vsteps(c,x,y,v,col){const n=2+Math.round(v*6),p=[];for(let i=0;i<n;i++){p.push([x-16+32*i/n,y+10-20*i/(n-1)]);p.push([x-16+32*(i+1)/n,y+10-20*i/(n-1)])}T(c,p,col)},
+  vtrack(c,x,y,v,col){fr(c,x,y,col);const n=1+Math.round(v*2);for(let j=0;j<n;j++)T(c,Array.from({length:17},(_,i)=>[x-16+i*2,y+5-j*4+(i%2?1:-1)*(.6+v*2.4)]),col,0,.45)},
+  vsmear(c,x,y,v,col){T(c,rrPts(x-16,y-8,10,16,2),col);[-5,0,5].forEach((d,i)=>{if(v>.02)T(c,seg(x-4,y+d,x-4+v*20*(.6+.4*gR(i)),y+d),col,0,.5)})},
+  vpink(c,x,y,v,col){T(c,rrPts(x+6,y-8,10,16,2),col);[-5,0,5].forEach((d,i)=>{if(v>.02)T(c,seg(x+4,y+d,x+4-v*20*(.6+.4*gR(i)),y+d),i===1?BL:PK,0,.5)})},
+  vstk(c,x,y,v,col){const n=1+Math.round(v*4);for(let i=0;i<n;i++){const yy=y-9+18*(i+.5)/n,x0=x-15+gR(i)*12,l=8+gR(i+9)*14;T(c,seg(x0,yy,Math.min(x+16,x0+l),yy),col,0,.45);bulb(c,x0,yy,col,1,1.8)}},
+  vrain(c,x,y,v,col){const l=8+v*24,n=6;for(let i=0;i<n;i++)T(c,seg(x-16+l*i/n+.8,y,x-16+l*(i+1)/n-.8,y),hsl(i/n*300,.9,.6));bulb(c,x-16,y,'#ffffff',1,2)},
+  vnoise(c,x,y,v,col){fr(c,x,y,col);dots(c,x,y,Math.round(v*22),col)},
+  vjit(c,x,y,v,col){for(let i=0;i<5;i++){const d=v*7*(gR(i+3)-.5)*2;T(c,seg(x-13+d,y-10+i*5,x+13+d,y-10+i*5),col,0,.45)}},
+  vhead(c,x,y,v,col){T(c,[[x-17,y+4],[x-17,y-12],[x+17,y-12],[x+17,y+4]],col,true);T(c,seg(x-17,y+4,x+17,y+4),col,true);[0,1].forEach(j=>{const d=v*10*(j?1:.5);T(c,seg(x-17+d,y+7+j*4,x+17+d,y+7+j*4),col,0,.5)})},
+  vflag(c,x,y,v,col){[-13,13].forEach(o=>T(c,Array.from({length:13},(_,i)=>{const t=i/12;return[x+o+v*13*Math.pow(1-t,2.2),y-11+22*t]}),col));T(c,seg(x-13,y+11,x+13,y+11),col)},
+  vzone(c,x,y,v,col){const n=1+Math.round(v*3);fr(c,x,y,col);for(let i=0;i<n;i++){const y0=y-12+24*i/n,d=(gR(i+5)-.5)*14*(n>1?1:0);if(i)T(c,seg(x-17,y0,x+17,y0),col,0,.4);T(c,seg(x-8+d,y0+12/n,x+8+d,y0+12/n),col,0,.5)}},
+  vvary(c,x,y,v,col){for(let i=0;i<4;i++){const l=14*(1-v)+ (4+24*gR(i+2))*v;T(c,seg(x-l/2-(gR(i)-.5)*10*v,y-9+i*6,x+l/2-(gR(i)-.5)*10*v,y-9+i*6),col,0,.5)}},
+  vdrift(c,x,y,v,col){const l=10+v*22;T(c,Array.from({length:17},(_,i)=>[x-16+l*i/16,y+4*Math.sin(i*.8)]),col);const ex=x-16+l,ey=y+4*Math.sin(12.8);T(c,[[ex-4,ey-4],[ex,ey],[ex-4,ey+4]],col)},
+  vhold(c,x,y,v,col){fr(c,x,y,col);const d=v*14;T(c,seg(x-16,y+8-d,x+16,y+8-d),col,0,.7);T(c,[[x-9,y+8-d-3],[x-9,y+8-d-9>y-11?y+8-d-9:y-11]],col,0,.45);T(c,[[x+3,y-2],[x+3,y-8],[x,y-5],[x+3,y-8],[x+6,y-5]],col,v<.02,.45)},
+  vsync(c,x,y,v,col){[-8,0,8].forEach((o,j)=>T(c,Array.from({length:13},(_,i)=>[x+o+v*5*Math.sin(i*.9+j),y-11+22*i/12]),col,0,.5))},
+  vmelt(c,x,y,v,col){T(c,seg(x-16,y-9,x+16,y-9),col,0,.5);for(let i=0;i<7;i++){const xx=x-14+i*4.6;T(c,seg(xx,y-9,xx,y-9+2+v*19*(.35+.65*gR(i+1))),col,v<.02,.45)}},
+  vhook(c,x,y,v,col){for(let i=0;i<3;i++){const yy=y-8+i*8,q=v*7;T(c,[[x-15,yy],[x+6,yy],[x+11,yy+q*.35],[x+13,yy+q],[x+9,yy+q*1.35]],col,0,.5)}},
+  vbars(c,x,y,v,col){fr(c,x,y,col);const n=Math.round(v*4);for(let i=0;i<n;i++){const yy=y-9+18*(i+.5)/n;T(c,seg(x-15,yy,x+15,yy),'#b8bac0',0,.9)}},
+  voften(c,x,y,v,col){const n=Math.round(v*5);for(let i=0;i<5;i++)bulb(c,x-13+i*6.5,y+(i%2?4:-4),col,i<n?1:0,2.6)},
+  vchroma(c,x,y,v,col){const d=v*6;T(c,rrPts(x-9-d,y-7,18,14,2),RD,0,.45);T(c,rrPts(x-9+d,y-7,18,14,2),BL,0,.45);T(c,rrPts(x-9,y-7,18,14,2),col,0,.45)},
+  vage(c,x,y,v,col){fr(c,x,y,col);const n=Math.round(v*9);for(let i=0;i<n;i++){const xx=x-14+gR(i+2)*22,yy=y-9+gR(i+30)*18;T(c,seg(xx,yy,xx+3+gR(i)*5,yy),'#d8dae0',0,.45)}},
+  vsig(c,x,y,v,col){T(c,Array.from({length:25},(_,i)=>[x-16+32*i/24,y+9*(1-.75*v)*Math.sin(i*.7)+(gR(i)-.5)*9*v]),col,0,.5)},
+  vclog(c,x,y,v,col){for(let j=0;j<3;j++){const yy=y-7+j*7,n=6;for(let i=0;i<n;i++){const x0=x-16+32*i/n,l=32/n*(1-.75*v*(.5+.5*gR(i+j*7)));T(c,seg(x0,yy,x0+Math.max(.5,l-1.5),yy),col,0,.5)}}},
+  vhum(c,x,y,v,col){fr(c,x,y,col);[-5,5].forEach(d=>T(c,Array.from({length:17},(_,i)=>[x-16+i*2,y+d+1.2*Math.sin(i*.8)]),'#d8dae0',v<.02,.3+v*.9))},
+  vlock(c,x,y,v,col){const d=v*11;T(c,[[x-13+d,y-11],[x+13+d,y-11],[x+13-d,y+11],[x-13-d,y+11],[x-13+d,y-11]],col)},
+  vpull(c,x,y,v,col){[-13,13].forEach(o=>T(c,Array.from({length:13},(_,i)=>{const t=i/12;return[x+o+v*12*Math.exp(-t*7),y-11+22*t]}),col));T(c,seg(x-13,y+11,x+13,y+11),col);T(c,seg(x-13+v*12,y-11,x+13+v*12,y-11),col)},
+  vclock(c,x,y,v,col){for(let i=0;i<4;i++)bulb(c,x-12+i*8,y,hsl((i*70+20+v*300)%360,.9,.6),1,3)},
+  vshut(c,x,y,v,col){fr(c,x,y,col);const n=v<.02?0:1+Math.round(v*2);for(let j=0;j<n;j++){const yy=y-8+16*(j+.5)/n;T(c,Array.from({length:15},(_,i)=>[x-14+i*2,yy+(i%2?1.6:-1.6)]),'#d8dae0',0,.45)}T(c,[[x+10,y-3],[x+14,y],[x+10,y+3]],col,v<.02,.45)},
+  vcurve(c,x,y,v,col){const b=v*5,S2=(x0,y0,x1,y1,nx,ny)=>Array.from({length:9},(_,i)=>{const t=i/8,k=Math.sin(t*3.1416)*b;return[x0+(x1-x0)*t+nx*k,y0+(y1-y0)*t+ny*k]});
+    T(c,[...S2(x-14,y-9,x+14,y-9,0,-1),...S2(x+14,y-9,x+14,y+9,1,0),...S2(x+14,y+9,x-14,y+9,0,1),...S2(x-14,y+9,x-14,y-9,-1,0)],col)},
+  vscan(c,x,y,v,col){for(let i=0;i<7;i++)T(c,seg(x-15,y-10.5+i*3.5,x+15,y-10.5+i*3.5),col,i%2===1&&v>.12,i%2?.5*(1-v)+.15:.55)},
+  vmask(c,x,y,v,col){for(let j=0;j<3;j++)for(let i=0;i<6;i++)bulb(c,x-13+i*5.2+(j%2?2.6:0),y-7+j*7,[RD,'#6dff9a',BL][i%3],.15+.85*v,1.7)},
+  vglow(c,x,y,v,col){bulb(c,x,y,col,1,3);T(c,el(x,y,5+v*5,5+v*5),col,v<.02,.35);T(c,el(x,y,7+v*9,7+v*4.5),col,v<.3,.25)},
+  vlace(c,x,y,v,col){for(let i=0;i<6;i++){const d=i%2?v*7:0;T(c,seg(x-13+d,y-10+i*4,x+7+d,y-10+i*4),col,0,.5)}},
+  vglass(c,x,y,v,col){fr(c,x,y,col);T(c,seg(x-12,y+2,x-12+v*14+2,y+2-(v*14+2)*.75),'#ffffff',v<.02,.4);T(c,seg(x-6,y+6,x-6+v*10+2,y+6-(v*10+2)*.75),'#ffffff',v<.02,.3)},
+  vbleed(c,x,y,v,col){T(c,rrPts(x-14,y-8,10,16,2),col);[1,2,3].forEach(j=>T(c,seg(x-4+j*v*6.5,y-7,x-4+j*v*6.5,y+7),col,v<.02,.6-j*.13))},
+  vghost(c,x,y,v,col){const d=4+v*12;T(c,rrPts(x-15+d,y-8,12,16,2),col,v<.02,.3+.3*v);T(c,rrPts(x-15,y-8,12,16,2),col)},
+  vsnow(c,x,y,v,col){fr(c,x,y,col);dots(c,x,y,Math.round(v*24),'#d8dae0',1)},
+  vring(c,x,y,v,col){const p=[[x-16,y+7],[x-7,y+7],[x-7,y-7]];for(let i=1;i<=24;i++)p.push([x-7+i*.95,y-7+v*9*Math.sin(i*.9)*Math.exp(-i*.13)]);T(c,p,col)},
+  vsplit(c,x,y,v,col){const d=v*8;T(c,el(x-d,y,8,8),RD,0,.45);T(c,el(x+d,y,8,8),BL,0,.45);T(c,el(x,y,8,8),col,0,.45)},
+  vscram(c,x,y,v,col){for(let i=0;i<5;i++)bulb(c,x-13+i*6.5,y,hsl((i*72+v*300+140)%360,.9,.6),1,2.6)},
+  vburn(c,x,y,v,col){T(c,el(x,y,10,10),col,v>.02);const k=v;T(c,Array.from({length:17},(_,i)=>{const t=-1.5708+i/16*3.1416;return[x+Math.cos(t)*10,y+Math.sin(t)*10]}),col,v<.02);T(c,seg(x,y-10,x,y+10),col,v<.02,.45);if(v>.02)bulb(c,x+4,y,col,k,3)},
+  vstreak(c,x,y,v,col){bulb(c,x-12,y,'#ffffff',1,2.4);T(c,seg(x-12,y,x-12+4+v*26,y),col,0,.6);[-5,5].forEach(d=>T(c,seg(x-12,y+d,x-12+3+v*14,y+d),col,v<.02,.35))},
+  vkey(c,x,y,v,col){fr(c,x,y,col);T(c,el(x,y,2+v*9,2+v*8),col,v<.02);[-8,-3,2,7].forEach(d=>T(c,seg(x-14,y+d,x-2-v*9,y+d),col,0,.3))}}})();
+function gfader(c,k,x,y,w,col,kind){const f=TVG[k];if(!f||w<96){sfader(c,k,x,y,w,col,kind);return}f(c,x+17,y-11,S.v[k],col||'#ffffff');sfader(c,k,x+42,y,w-42,col,kind)}
+/* picture buttons for a choice: a small frame for each option with a drawing of it, and its name underneath */
+const TVP={
+  vfig:[(x,y)=>[Array.from({length:61},(_,i)=>{const s=i/60*6.2832;return[x+11*Math.sin(2*s+.7),y+8*Math.sin(3*s)]})],
+        (x,y)=>[Array.from({length:121},(_,i)=>{const s=i/120*6.2832;return[x+6*Math.cos(s)+4*Math.cos(9*s),y+6*Math.sin(s)+4*Math.sin(9*s)]})],
+        (x,y)=>[1,.62,.34,.14].map(k=>rrPts(x-12*k,y-9*k,24*k,18*k,1)),
+        (x,y)=>[-5,0,5].map(o=>[[x-8+o,y+7-o*.5],[x-1+o,y-8-o*.5],[x+5+o,y+7-o*.5],[x+9+o,y-1-o*.5]]),
+        (x,y)=>[Array.from({length:97},(_,i)=>{const s=i/96*6.2832,cq=Math.cos(s),sq=Math.sin(s),m=Math.max(Math.abs(cq),Math.abs(sq));return[x+cq/m*8+2.6*Math.cos(12*s),y+sq/m*6.5+2.6*Math.sin(12*s)]})]],
+  vpat:[(x,y)=>[-9,-3,3,9].map(o=>[[x+o,y-8],[x+o,y+8]]),
+        (x,y)=>[ring(x-5,y-2,a=>5+1.2*Math.sin(a*3),20),ring(x+6,y+3,a=>4+Math.sin(a*2),20)],
+        (x,y)=>[-6,0,6].map((o,j)=>Array.from({length:13},(_,i)=>[x-12+i*2,y+o+(gR(i+j*13)-.5)*5])),
+        (x,y)=>[9,5.5,2.2].map(r=>ring(x,y,()=>r,20)),
+        (x,y)=>[-7,-2,3,8].map(o=>[[x-12,y+o],[x+12,y+o-4]])],
+  vtape:[(x,y)=>[-8,0,8].map(o=>rrPts(x+o-3.2,y-8,6.4,16,1.5)),
+         (x,y)=>[[-6,-10,14],[0,-4,16],[6,-12,9]].map(([o,a,l])=>[[x+a,y+o],[x+a+l,y+o]]),
+         (x,y)=>[-6,-2,2,6].map((o,j)=>Array.from({length:13},(_,i)=>[x-12+i*2,y+o+(i%2?1.4:-1.4)*(.5+gR(i+j*5))]))],
+  vaspect:[(x,y)=>[rrPts(x-13,y-7.5,26,15,2)],(x,y)=>[rrPts(x-9.5,y-7.5,19,15,2)]]};
+function picRow(c,label,key,x,y,bw,opts){const cc=nc();let x0=x;if(label)x0=x+word(c,label,x,y+4,15,cc,false)+12;
+  opts.forEach((name,i)=>{const on=S.w[key]===i,bx=x0+i*bw,fw=bw-6,fy=y-17,fh=34;if(on)tube(c,rrPts(bx,fy,fw,fh,7),cc,{w:.6});else{c.save();c.fillStyle='rgba(10,10,12,.45)';c.strokeStyle='#3a3c42';c.lineWidth=1;rr(c,bx,fy,fw,fh,7);c.fill();c.stroke();c.restore()}
+    TVP[key][i](bx+fw/2,y).forEach(p=>tube(c,p,cc,{w:.6,off:!on}));word(c,name,bx+fw/2,y+31,12.5,cc,on,'center');hits.push({x:bx,y:fy,w:fw,h:fh+16,kind:'opt',i,key})})}
 function tvTab(c,tab,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;
   const row=(lbl,key,lx,yy)=>{const cc=nc(),kw=word(c,lbl,lx,yy,15,cc,false);words(c,WORDS.tv.find(o=>o.key===key).opts,lx+kw+12,yy,17,cc,S.w[key],'opt',11,key)};
   if(tab==='shape'&&S.w.vform===5){/* vhs: the tape's own controls take the shape card */
-    const SH=L.shH||244,rg=Math.min(40,26+(SH-244)/9),fy=y+4*rg+26,sp=Math.min(66,(SH-4*rg-34)/4);row('tape','vtape',x,y+2);row('fields','vfshape',x,y+2+rg);row('lines','vlshape',x,y+2+rg*2);row('mirror','vmirror',x,y+2+rg*3);
+    const SH=L.shH||244,rg=Math.min(40,26+(SH-244)/9),fy=y+3*rg+90,sp=Math.min(66,(SH-3*rg-98)/4);picRow(c,'','vtape',x,y+12,(w+6)/5,['fields','streaks','static']);row('fields','vfshape',x,y+57+rg*.5);row('lines','vlshape',x,y+57+rg*1.5);row('mirror','vmirror',x,y+57+rg*2.5);
     const tw=(w-40)/3,G3=[['vpix','vtrack','vdet'],['vstk','vrain','vnoise'],['vjit','vhead','vflag'],['vzone','vvary'],['vsmear','vpink']],K3=[['jag','',''],['rings','','jag'],['wave','','wave'],['jag','wave'],['','']];
-    G3.forEach((rw,i)=>rw.forEach((k,j)=>sfader(c,k,x+j*(tw+20),fy+i*sp,tw,nc(),K3[i][j])));}
+    G3.forEach((rw,i)=>rw.forEach((k,j)=>rw.length===2?gfader(c,k,x+j*(hw+28),fy+i*sp,hw,nc(),K3[i][j]):sfader(c,k,x+j*(tw+20),fy+i*sp,tw,nc(),K3[i][j])));}
   else if(tab==='shape'&&S.w.vform===1){/* glitch: the circuit's own controls take the shape card */
-    const SH=L.shH||244,rg=Math.min(48,32+(SH-244)/8),sp=Math.min(74,(SH-2*rg-32)/4);row('pattern','vpat',x,y+4);row('mirror','vmirror',x,y+4+rg);
+    const SH=L.shH||244,rg=Math.min(48,32+(SH-244)/8),sp=Math.min(74,(SH-rg-92)/4);picRow(c,'','vpat',x,y+12,(w+6)/5,['bars','blobs','texture','rings','lines']);row('mirror','vmirror',x,y+70);
     const G2=[['vpix','vsize'],['vdet','vtear'],['vfold','vsteps'],['vtrack','vsmear'],['vpink']],K2=[['jag',''],['wave','jag'],['rings','jag'],['',''],['']];
-    G2.forEach(([a,b],i)=>{const yy=y+2*rg+24+i*sp;sfader(c,a,x,yy,hw,nc(),K2[i][0]);if(b)sfader(c,b,x2,yy,hw,nc(),K2[i][1])})}
+    G2.forEach(([a,b],i)=>{const yy=y+84+rg+i*sp;gfader(c,a,x,yy,hw,nc(),K2[i][0]);if(b)gfader(c,b,x2,yy,hw,nc(),K2[i][1])})}
   else if(tab==='shape'&&S.w.vform===0){/* scope: the figure the beam draws, and how the beam behaves */
-    const SH=L.shH||244,sp=Math.min(74,(SH-70)/4.4);row('figure','vfig',x,y+4);[['vpix','vsize'],['vdet','vbend'],['vevo','vdetune'],['vdwell','vslew'],['vgrid']].forEach(([a,b],i)=>{const yy=y+62+i*sp;sfader(c,a,x,yy,hw,nc(),i===0?'jag':i===1?'wave':i===2?'rings':'');if(b)sfader(c,b,x2,yy,hw,nc(),i===1?'rings':i>1?'wave':'')});
-    cap(c,'evolve: the figure morphs and tumbles',x2,y+62+4*sp-8);cap(c,'detune: the line opens into a ribbon',x2,y+62+4*sp+6)}
-  else if(tab==='shape'){const f=Math.min(1.45,(L.shH||244)/244),y2=y+24+78*f,y3=y+24+152*f;sfader(c,'vpix',x,y+24,w,nc(),'jag');cap(c,'how many lines the picture is made of: '+Math.round(48+S.v.vpix*232)+' now',x,y+46);
-    sfader(c,'vdet',x,y2,hw,nc(),'wave');cap(c,VDET[S.w.vform],x,y2+22);sfader(c,'vsize',x2,y2,hw,nc(),'');cap(c,'how much of the screen it fills',x2,y2+22);
-    sfader(c,'vbend',x,y3,w,nc(),'rings');cap(c,'how far the lows bend and swell the picture',x,y3+22)}
+    const SH=L.shH||244,sp=Math.min(74,(SH-100)/4.4);picRow(c,'','vfig',x,y+12,(w+6)/5,['lissajous','rose','tunnel','stack','loops']);[['vpix','vsize'],['vdet','vbend'],['vevo','vdetune'],['vdwell','vslew'],['vgrid']].forEach(([a,b],i)=>{const yy=y+92+i*sp;gfader(c,a,x,yy,hw,nc(),i===0?'jag':i===1?'wave':i===2?'rings':'');if(b)gfader(c,b,x2,yy,hw,nc(),i===1?'rings':i>1?'wave':'')});
+    cap(c,'evolve: the figure morphs and tumbles',x2,y+92+4*sp-8);cap(c,'detune: the line opens into a ribbon',x2,y+92+4*sp+6)}
+  else if(tab==='shape'){const f=Math.min(1.45,(L.shH||244)/244),y2=y+24+78*f,y3=y+24+152*f;gfader(c,'vpix',x,y+24,w,nc(),'jag');cap(c,'how many lines the picture is made of: '+Math.round(48+S.v.vpix*232)+' now',x,y+46);
+    gfader(c,'vdet',x,y2,hw,nc(),'wave');cap(c,VDET[S.w.vform],x,y2+22);gfader(c,'vsize',x2,y2,hw,nc(),'');cap(c,'how much of the screen it fills',x2,y2+22);
+    gfader(c,'vbend',x,y3,w,nc(),'rings');cap(c,'how far the lows bend and swell the picture',x,y3+22)}
   else if(tab==='colour'){wrow('tones',x,nc());hueWheel(c,x+56,y+98,48);cap(c,'round for hue,',x+12,y+172);cap(c,'in and out for tint',x+12,y+186);
-    const bx=x+140,cw=218,cx=x+w-cw,bw=cx-26-bx;
-    sfader(c,'vpsy',bx,y+50,bw,null,'rainbow');sfader(c,'vsplit',bx,y+98,bw,nc(),'');sfader(c,'vscram',bx,y+146,bw,nc(),'jag');sfader(c,'vburn',bx,y+194,bw,nc(),'wave');
-    sfader(c,'vstreak',cx,y+50,cw,nc(),'');sfader(c,'vkey',cx,y+98,cw,nc(),'');
-    row('colours','vcolour',cx,y+136);sfader(c,'vwash',cx,y+176,cw,nc(),'rings');VCAP[S.w.vcolour].forEach((t,i)=>cap(c,t,cx,y+198+i*14))}
+    const bx=x+136,cw=200,cx=x+w-cw,bw=cx-22-bx;
+    gfader(c,'vpsy',bx,y+50,bw,null,'rainbow');gfader(c,'vsplit',bx,y+98,bw,nc(),'');gfader(c,'vscram',bx,y+146,bw,nc(),'jag');gfader(c,'vburn',bx,y+194,bw,nc(),'wave');
+    gfader(c,'vstreak',cx,y+50,cw,nc(),'');gfader(c,'vkey',cx,y+98,cw,nc(),'');
+    row('colours','vcolour',cx,y+136);gfader(c,'vwash',cx,y+176,cw,nc(),'rings');VCAP[S.w.vcolour].forEach((t,i)=>cap(c,t,cx,y+198+i*14))}
   else if(tab==='motion'&&(S.w.vform===1||S.w.vform===5)){/* glitch and vhs: disturbances join the motion card */
-    wheel(c,'vroll',x+50,y+44,38,nc(),()=>KV.ro*6.2832,'roll');const rx=x+150,rw=w-150;sfader(c,'vdrift',rx,y+18,rw,nc(),'');sfader(c,'vhold',rx,y+60,rw,nc(),'');sfader(c,'vsync',rx,y+102,rw,nc(),'wave');
-    const hw2=(w-28)/2;sfader(c,'vmelt',x,y+150,hw2,nc(),'');sfader(c,'vhook',x+hw2+28,y+150,hw2,nc(),'wave');sfader(c,'vbars',x,y+194,hw2,nc(),'jag');sfader(c,'voften',x+hw2+28,y+194,hw2,nc(),'rings');
+    wheel(c,'vroll',x+50,y+44,38,nc(),()=>KV.ro*6.2832,'roll');const rx=x+150,rw=w-150;gfader(c,'vdrift',rx,y+18,rw,nc(),'');gfader(c,'vhold',rx,y+60,rw,nc(),'');gfader(c,'vsync',rx,y+102,rw,nc(),'wave');
+    const hw2=(w-28)/2;gfader(c,'vmelt',x,y+150,hw2,nc(),'');gfader(c,'vhook',x+hw2+28,y+150,hw2,nc(),'wave');gfader(c,'vbars',x,y+194,hw2,nc(),'jag');gfader(c,'voften',x+hw2+28,y+194,hw2,nc(),'rings');
     cap(c,'disturbances: each one lands in its own place, size and length',x,y+218)}
   else if(tab==='motion'){wheel(c,'vroll',x+58,y+50,44,nc(),()=>KV.ro*6.2832,'roll');cap(c,'hits roll it a frame, slowly',x,y+140);
-    const rx=x+172,rw=w-172;sfader(c,'vdrift',rx,y+24,rw,nc(),'');cap(c,'how fast it moves on its own',rx,y+46);sfader(c,'vhold',rx,y+92,rw,nc(),'');cap(c,'a loose hold: the picture creeps up',rx,y+114);
-    sfader(c,'vsync',x,y+184,w,nc(),'wave');cap(c,'lows wobble the lines sideways; hits tear the top a little',x,y+206)}
-  else{words(c,TRL,x,y,17,nc(),S.w.vtrails,'opt',12,'vtrails');sfader(c,'vtrails',x,y+52,w,nc(),'comet');cap(c,'phosphor glowing on',x,y+74);cap(c,'after the beam',x,y+88)}}
+    const rx=x+172,rw=w-172;gfader(c,'vdrift',rx,y+24,rw,nc(),'');cap(c,'how fast it moves on its own',rx,y+46);gfader(c,'vhold',rx,y+92,rw,nc(),'');cap(c,'a loose hold: the picture creeps up',rx,y+114);
+    gfader(c,'vsync',x,y+184,w,nc(),'wave');cap(c,'lows wobble the lines sideways; hits tear the top a little',x,y+206)}
+  else{words(c,TRL,x,y,17,nc(),S.w.vtrails,'opt',12,'vtrails');gfader(c,'vtrails',x,y+52,w,nc(),'comet');cap(c,'phosphor glowing on',x,y+74);cap(c,'after the beam',x,y+88)}}
 const ZCAP=[['each hit sends a ring of new','colour out through the petals'],['each hit, petals trade','to their next colour'],['colours drift round, faster','when the music is louder'],['lows, mids and highs each','shift their own petals']];
 function lotusTab(c,tab,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;
   const row=(lbl,key,lx,yy)=>{const cc=nc(),kw=word(c,lbl,lx,yy,15,cc,false);words(c,WORDS.lotus.find(o=>o.key===key).opts,lx+kw+12,yy,17,cc,S.w[key],'opt',11,key)};
@@ -1617,7 +1698,7 @@ const SPECIAL={
     cap(c,'Now: '+pa[0]+'.',x,y+124);
     const tw=(w-40)/3,xa=x+tw+20,xb=x+2*(tw+20);sfader(c,'psmoke',x,y+166,tw,nc(),'');cap(c,pa[1],x,y+188);sfader(c,'pfeed',xa,y+166,tw,nc(),'rings');cap(c,pa[2],xa,y+188);sfader(c,'preach',xb,y+166,tw,nc(),'');cap(c,'how far smoke strays',xb,y+188)},
   tv(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28,F2=[['vcurve','bulge of the glass'],['vscan','dark gaps between lines'],['vmask','phosphor dots or stripes'],['vglow','light spreads, brights bloom'],['vlace','two fields: flicker and combing']],F3=[['vglass','window sheen, dark corners'],['vbleed','colour smears sideways'],['vghost','a faint echo to the right'],['vsnow','static on the signal'],['vring','echoes after sharp edges']];
-    F2.forEach(([k,t],i)=>sfader(c,k,x,y+22+i*48,hw,nc(),i===1?'jag':''));F3.forEach(([k,t],i)=>sfader(c,k,x2,y+22+i*48,hw,nc(),i===3?'jag':i===1?'wave':''))},
+    F2.forEach(([k,t],i)=>gfader(c,k,x,y+22+i*48,hw,nc(),i===1?'jag':''));F3.forEach(([k,t],i)=>gfader(c,k,x2,y+22+i*48,hw,nc(),i===3?'jag':i===1?'wave':''))},
   lotus(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;cap(c,'These three shape the glass look.',x,y+10);sfader(c,'zlight',x,y+50,hw,nc(),'');cap(c,'a steady lamp',x,y+72);sfader(c,'zfrost',x2,y+50,hw,nc(),'wave');cap(c,'clear to seedy glass',x2,y+72);sfader(c,'zlead',x,y+124,hw,nc(),'');cap(c,'the lines between petals',x,y+146)},
   kaleido(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;sfader(c,'klight',x,y+24,hw,nc(),'');cap(c,'a steady lamp',x,y+46);sfader(c,'kbreathe',x2,y+24,hw,nc(),'wave');cap(c,'a slow swell with the sound',x2,y+46);sfader(c,'kfrost',x,y+98,hw,nc(),'wave');cap(c,'clear to seedy glass',x,y+120);sfader(c,'kspark',x2,y+98,hw,nc(),'jag');cap(c,'slow glints',x2,y+120);},
   bloom(c,x,y,w,wrow){branchW(c,'bbranch',x,y+34,w,nc());cap(c,'from round spots to long branches',x,y+72);const rw=w-124;sfader(c,'brings',x,y+124,rw,nc(),'rings');cap(c,'each hit sends a ring of light',x,y+146);cap(c,'through the growth',x,y+160);wheel(c,'bhalo',x+w-48,y+130,36,nc(),()=>T*.4,'halo');
@@ -1635,17 +1716,18 @@ const CARD={
   top(c,x,y0,w){words(c,STYLES,x,y0+42,18,nc(),STYLES.indexOf(S.style),'style',8);words(c,['controls','routing'],x,y0+82,20,nc(),S.page==='routing'?1:0,'page',20);
     const yb=y0-10,x1=x+420,nl=WORDS[S.style].find(o=>o.key===KK('surface')).opts.length,nf=WORDS[S.style].find(o=>o.key===KK('form')).opts.length,bw=Math.min(112,(w-520)/(nl+nf+2.2)),x2=x1+nl*bw+40,x3=x2+nf*bw+44;
     hd(c,'look',x1,yb+28);iconRow(c,'surface',x1,yb+66,bw,nc(),true);hd(c,S.style==='bloom'?'kind':S.style==='sand'?'plate':S.style==='kaleido'?'mirrors':S.style==='lotus'?'petals':S.style==='picture'?'the shape':S.style==='tv'?'channel':'form',x2,yb+28);iconRow(c,'form',x2,yb+66,bw,nc(),true);
-    if(S.style==='tv'){hd(c,'screen',x3,yb+28);words(c,['wide','4:3'],x3,y0+62,19,nc(),S.w.vaspect,'opt',14,'vaspect')}
+    if(S.style==='tv'){hd(c,'screen',x3,yb+28);picRow(c,'','vaspect',x3,y0+52,52,['wide','4:3'])}
     if(S.last){c.save();c.font=`11.5px ${SANS}`;c.fillStyle='#b8bac0';c.fillText(S.last,x,y0+106);c.restore()}CARD.scenes(c,x+w-340,y0-10,340)},
   /* routing page: what the music is doing (low, mid, high) and how hard the picture follows it */
   follow(c,x,y0,w){const col=S.rainbow?'#bfeaff':S.theme;hd(c,'music follow',x,y0+28);let y=y0+62;L.meters={x,y,w};['low','mid','high'].forEach((b,i)=>{word(c,b,x,y+i*26+5,15,col,false)});dyn.push(cx=>drawMeters(cx));y+=3*26+10;
     const th2=84,ty=y+22,g=Math.min(64,(w-120)/4+8);vtube(c,'pulse',x+18,ty,th2,nc(),()=>M.pulse);vtube(c,'flash',x+18+g,ty,th2,nc(),()=>M.flash);vtube(c,'stir',x+18+g*2,ty,th2,nc(),()=>M.stir*.6);vtube(c,'react',x+18+g*3,ty,th2,nc(),()=>F.lvl,'gain');
     wheel(c,'speed',x+w-46,ty+th2*.46,38,nc(),()=>ph*1.3)},
   /* tv: what the signal has been through on its way to the tube */
-  signal(c,x,y0,w){hd(c,'signal',x,y0+28,'new');const y=y0+62,hw=(w-28)/2,x2=x+hw+28;
-    [['vchroma',''],['vage','jag'],['vsig','jag'],['vclog','jag'],['vhum','wave']].forEach(([k,kd],i)=>sfader(c,k,x,y+18+i*46,hw,nc(),kd));
-    [['vlock','wave'],['vpull','rings'],['vclock','rainbow'],['vshut','jag']].forEach(([k,kd],i)=>sfader(c,k,x2,y+18+i*46,hw,nc(),kd));
-    cap(c,'clog, colour lock and shuttle',x2,y+18+4*46-10);cap(c,'are set off or cleared by hits',x2,y+18+4*46+4)},
+  signal(c,x,y0,w){hd(c,'signal',x,y0+28);const y=y0+62,hw=(w-28)/2,x2=x+hw+28,st=(t,xx,yy)=>{c.save();c.font=`500 10.5px 'Cormorant Garamond',serif`;c.letterSpacing='2.5px';c.fillStyle='#8d8f96';c.fillText(t.toUpperCase(),xx,yy);c.restore()};
+    st('on the tape',x,y-4);[['vage','jag'],['vclog','jag'],['vshut','jag']].forEach(([k,kd],i)=>gfader(c,k,x,y+30+i*42,hw,nc(),kd));
+    st('in the air',x,y+140);[['vsig','jag'],['vhum','wave']].forEach(([k,kd],i)=>gfader(c,k,x,y+174+i*42,hw,nc(),kd));
+    st('in the set',x2,y-4);[['vchroma',''],['vlock','wave'],['vpull','rings'],['vclock','rainbow']].forEach(([k,kd],i)=>gfader(c,k,x2,y+30+i*42,hw,k==='vclock'?null:nc(),kd));
+    cap(c,'clog, colour lock and shuttle',x2,y+30+4*42-12);cap(c,'are set off or cleared by hits',x2,y+30+4*42+2)},
   pics(c,x,y,w){hd(c,'look',x,y+28);iconRow(c,'surface',x,y+66,Math.min(w/4,124),nc(),true);hd(c,S.style==='bloom'?'kind':S.style==='sand'?'plate':S.style==='kaleido'?'mirrors':S.style==='lotus'?'petals':S.style==='picture'?'the shape':S.style==='tv'?'channel':'form',x,y+146);iconRow(c,'form',x,y+184,Math.min(w/(S.style==='tv'?6:4),124),nc(),true)},
   shape:sec('shape'),colour:sec('colour'),motion:sec('motion'),trails:sec('trails'),
   special(c,x,y,w){hd(c,'only in '+S.style,x,y+28,'new');SPECIAL[S.style](c,x,y+62,w,wrowAt(c,y+62))},
