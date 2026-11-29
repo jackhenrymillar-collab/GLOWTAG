@@ -40,7 +40,7 @@ static const char* const choiceNames[] = {
     VIS_CHOICES (Y)
    #undef Y
 };
-static const char* const styleNames[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture" };
+static const char* const styleNames[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv" };
 
 const char* faderLabel (int fader) { return faderLabels[fader]; }
 
@@ -118,7 +118,7 @@ void Settings::fromVar (const juce::var& var)
     for (int i = 0; i < F::count; ++i)
         if (var["faders"].hasProperty (faderNames[i])) v[(size_t) i] = clamp01 ((float) var["faders"][faderNames[i]]);
     for (int i = 0; i < C::count; ++i)
-        if (var["choices"].hasProperty (choiceNames[i])) w[(size_t) i] = juce::jlimit (0, 4, (int) var["choices"][choiceNames[i]]);
+        if (var["choices"].hasProperty (choiceNames[i])) w[(size_t) i] = juce::jlimit (0, 5, (int) var["choices"][choiceNames[i]]);
     if (auto* wires = var["wires"].getArray())
     {
         for (auto& row : route) row.fill (0.0f);
@@ -139,18 +139,19 @@ void Settings::fromVar (const juce::var& var)
         }
 }
 
-// Kaleidoscope and lotus have no mirror of their own (their mirrors are their form), so they answer with ink's
-int Settings::hueKey() const       { static const int k[] = { F::hue, F::lhue, F::shue, F::bhue, F::khue, F::zhue, F::phue };                         return k[style]; }
-int Settings::tintKey() const      { static const int k[] = { F::tint, F::ltint, F::stint, F::btint, F::ktint, F::ztint, F::ptint };                  return k[style]; }
-int Settings::psyKey() const       { static const int k[] = { F::psy, F::lpsy, F::spsy, F::bpsy, F::kpsy, F::zpsy, F::ppsy };                         return k[style]; }
-int Settings::trailsKey() const    { static const int k[] = { F::trails, F::ltrails, F::strails, F::btrails, F::ktrails, F::ztrails, F::ptrails };    return k[style]; }
-int Settings::spinKey() const      { static const int k[] = { F::spin, F::lspin, F::sspin, F::bspin, F::kspin, F::zspin, F::pspin };                  return k[style]; }
-int Settings::idleKey() const      { static const int k[] = { F::idle, F::lidle, F::sidle, F::bidle, F::kidle, F::zidle, F::pidle };                  return k[style]; }
-int Settings::tonesKey() const     { static const int k[] = { C::tones, C::ltones, C::stones, C::btones, C::ktones, C::ztones, C::ptones };           return k[style]; }
-int Settings::trailModeKey() const { static const int k[] = { C::trails, C::ltrails, C::strails, C::btrails, C::ktrails, C::ztrails, C::ptrails };    return k[style]; }
-int Settings::surfaceKey() const   { static const int k[] = { C::surface, C::lsurface, C::ssurface, C::bsurface, C::ksurface, C::zsurface, C::psurface }; return k[style]; }
-int Settings::mirrorKey() const    { static const int k[] = { C::mirror, C::lmirror, C::smirror, C::bmirror, C::mirror, C::mirror, C::pmirror };      return k[style]; }
-int Settings::formKey() const      { static const int k[] = { C::form, C::lform, C::sform, C::btype, C::kform, C::zform, C::pform };                  return k[style]; }
+// Kaleidoscope and lotus have no mirror of their own (their mirrors are their form), so they answer with ink's.
+// TV does not spin: it answers with ink's spin and idle, which are not used while it is on show
+int Settings::hueKey() const       { static const int k[] = { F::hue, F::lhue, F::shue, F::bhue, F::khue, F::zhue, F::phue, F::vhue };                         return k[style]; }
+int Settings::tintKey() const      { static const int k[] = { F::tint, F::ltint, F::stint, F::btint, F::ktint, F::ztint, F::ptint, F::vtint };                  return k[style]; }
+int Settings::psyKey() const       { static const int k[] = { F::psy, F::lpsy, F::spsy, F::bpsy, F::kpsy, F::zpsy, F::ppsy, F::vpsy };                         return k[style]; }
+int Settings::trailsKey() const    { static const int k[] = { F::trails, F::ltrails, F::strails, F::btrails, F::ktrails, F::ztrails, F::ptrails, F::vtrails };    return k[style]; }
+int Settings::spinKey() const      { static const int k[] = { F::spin, F::lspin, F::sspin, F::bspin, F::kspin, F::zspin, F::pspin, F::spin };                  return k[style]; }
+int Settings::idleKey() const      { static const int k[] = { F::idle, F::lidle, F::sidle, F::bidle, F::kidle, F::zidle, F::pidle, F::idle };                  return k[style]; }
+int Settings::tonesKey() const     { static const int k[] = { C::tones, C::ltones, C::stones, C::btones, C::ktones, C::ztones, C::ptones, C::vtones };           return k[style]; }
+int Settings::trailModeKey() const { static const int k[] = { C::trails, C::ltrails, C::strails, C::btrails, C::ktrails, C::ztrails, C::ptrails, C::vtrails };    return k[style]; }
+int Settings::surfaceKey() const   { static const int k[] = { C::surface, C::lsurface, C::ssurface, C::bsurface, C::ksurface, C::zsurface, C::psurface, C::vsurface }; return k[style]; }
+int Settings::mirrorKey() const    { static const int k[] = { C::mirror, C::lmirror, C::smirror, C::bmirror, C::mirror, C::mirror, C::pmirror, C::vmirror };      return k[style]; }
+int Settings::formKey() const      { static const int k[] = { C::form, C::lform, C::sform, C::btype, C::kform, C::zform, C::pform, C::vform };                  return k[style]; }
 
 static juce::Colour hsl (float h, float s, float l)
 {
@@ -249,6 +250,46 @@ void Renderer::Target::release()
     tex = fbo = 0; w = h = 0;
 }
 
+// The scope's beam: a tiny program that draws points and lines, each adding a little light
+static bool buildBeam (GLuint& program, GLuint& vao, GLuint& vbo, GLint& energy, juce::String& error)
+{
+    auto compile = [&] (GLenum type, const char* source)
+    {
+        const GLuint sh = glCreateShader (type);
+        glShaderSource (sh, 1, &source, nullptr);
+        glCompileShader (sh);
+        GLint built = 0;
+        glGetShaderiv (sh, GL_COMPILE_STATUS, &built);
+        if (! built)
+        {
+            char log[1024] = {};
+            glGetShaderInfoLog (sh, sizeof (log) - 1, nullptr, log);
+            error << log << "\n";
+        }
+        return sh;
+    };
+    const GLuint vs = compile (GL_VERTEX_SHADER, "#version 330 core\nlayout(location=0) in vec2 p;void main(){gl_Position=vec4(p,0.,1.);gl_PointSize=1.;}");
+    const GLuint fs = compile (GL_FRAGMENT_SHADER, "#version 330 core\nuniform float e;out vec4 o;void main(){o=vec4(e,e,e,0.);}");
+    program = glCreateProgram();
+    glAttachShader (program, vs);
+    glAttachShader (program, fs);
+    glBindAttribLocation (program, 0, "p");
+    glLinkProgram (program);
+    GLint linked = 0;
+    glGetProgramiv (program, GL_LINK_STATUS, &linked);
+    glDeleteShader (vs);
+    glDeleteShader (fs);
+    energy = glGetUniformLocation (program, "e");
+    glGenVertexArrays (1, &vao);
+    glBindVertexArray (vao);
+    glGenBuffers (1, &vbo);
+    glBindBuffer (GL_ARRAY_BUFFER, vbo);
+    glEnableVertexAttribArray (0);
+    glVertexAttribPointer (0, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
+    glBindVertexArray (0);
+    return linked != 0;
+}
+
 void Renderer::create (juce::String& error)
 {
     glGenVertexArrays (1, &vao);
@@ -271,6 +312,10 @@ void Renderer::create (juce::String& error)
     ok = lotusProg.build (VisShaders::LOTUS, error) && ok;
     ok = picStep.build (VisShaders::PIC_STEP, error) && ok;
     ok = picShow.build (VisShaders::PIC_SHOW, error) && ok;
+    ok = tvSrc.build (VisShaders::TV_SRC, error) && ok;
+    ok = tvShow.build (VisShaders::TV_SHOW, error) && ok;
+    ok = buildBeam (beamProgram, beamVao, beamVbo, beamEnergy, error) && ok;
+    glBindVertexArray (vao);
     ok = out.build (outShader, error) && ok;
     lastTime = juce::Time::getMillisecondCounterHiRes() * 0.001;
     seed = true;
@@ -278,9 +323,13 @@ void Renderer::create (juce::String& error)
 
 void Renderer::destroy()
 {
-    for (auto* p : { &inkStep, &inkShow, &trail, &liquidProg, &sandProg, &bloomStep, &bloomShow, &kalProg, &lotusProg, &picStep, &picShow, &out })
+    for (auto* p : { &inkStep, &inkShow, &trail, &liquidProg, &sandProg, &bloomStep, &bloomShow, &kalProg, &lotusProg, &picStep, &picShow, &tvSrc, &tvShow, &out })
         if (p->id != 0) { glDeleteProgram (p->id); p->id = 0; }
-    for (auto* t : { &sim[0], &sim[1], &trails[0], &trails[1], &fresh }) t->release();
+    for (auto* t : { &sim[0], &sim[1], &trails[0], &trails[1], &fresh, &tvPicture[0], &tvPicture[1], &tvBeam }) t->release();
+    if (beamProgram != 0) glDeleteProgram (beamProgram);
+    if (beamVbo != 0) glDeleteBuffers (1, &beamVbo);
+    if (beamVao != 0) glDeleteVertexArrays (1, &beamVao);
+    beamProgram = beamVbo = beamVao = 0;
     if (picTex != 0) glDeleteTextures (1, &picTex);
     if (picDistTex != 0) glDeleteTextures (1, &picDistTex);
     picTex = picDistTex = 0;
@@ -405,6 +454,36 @@ void Renderer::burst (float strength, const Settings& S)
         lot.s.swaps += 1.0f;
         lot.s.hit = juce::jmin (1.0f, lot.s.hit + 0.45f + strength * 0.4f);
     }
+    else if (S.style == tvStyle)
+    {
+        // A hit knocks the set and the tape: it may roll the picture, set off a disturbance, lose sync or colour, start a shuttle, clear a clogged head
+        auto rnd = [this] { return random.nextFloat(); };
+        const int form = S.w[C::vform];
+        tv.s.swaps += 1.0f;
+        tv.s.hit = juce::jmin (1.0f, tv.s.hit + 0.45f + strength * 0.4f);
+        tv.rollCount += strength * S.v[F::vroll] * 1.4f;
+        if (tv.rollCount >= 1.0f) { tv.rollCount = 0.0f; tv.rollTo += 1.0f; }
+        tv.nudge += strength * 0.6f;
+        if ((form == 1 || form == 5) && rnd() < 0.25f + S.v[F::voften] * 0.75f) tvEvent (strength, S);
+        if (form == 5) tvStreak (0.5f + strength * 0.5f);
+        tv.tape.knock += (rnd() - 0.5f) * strength * 1.2f;
+        tv.tape.tension = juce::jmin (1.0f, tv.tape.tension + strength * 0.5f * rnd());
+        if (rnd() < S.v[F::vlock] * (0.08f + 0.22f * strength + (std::abs (tv.tape.knock) > 0.6f ? 0.4f : 0.0f))) tvUnlock (0.4f + strength * 0.6f);
+        if (tv.clog > 0.3f && rnd() < 0.25f + strength * 0.5f) tv.clog = 0.0f;
+        if (rnd() < S.v[F::vclock] * (0.06f + 0.2f * strength)) tv.colour.lost = 0.25f + rnd() * 0.9f;
+        if (T - tv.shuttle.from > (double) tv.shuttle.length && rnd() < S.v[F::vshut] * (0.05f + 0.25f * strength))
+        {
+            auto& h = tv.shuttle;
+            h.from = T;
+            h.length = 0.35f + rnd() * 1.3f;
+            h.pos = rnd();
+            h.speed = rnd() < 0.4f ? 0.0f : (rnd() < 0.5f ? -1.0f : 1.0f) * (0.6f + rnd() * 1.4f);
+            h.count = 1.0f + std::floor (rnd() * 3.0f);
+            h.seed = rnd() * 50.0f;
+        }
+        tv.glitchKick = juce::jmin (1.0f, tv.glitchKick + 0.4f + strength * 0.5f);
+        if (strength > 0.5f) tv.glitchTime = std::floor (tv.glitchTime) + 1.0f;
+    }
     else if (S.style == pictureStyle)
     {
         pic.s.hit = juce::jmin (1.0f, pic.s.hit + 0.45f + strength * 0.4f);
@@ -434,7 +513,7 @@ void Renderer::hitSignal (int source, float strength, const Settings& S)
     {
         const float amount = S.route[(size_t) source][(size_t) d];
         if (amount <= 0.0f) continue;
-        if (d == dSpin) omega += S.v[(size_t) S.spinKey()] * (0.4f + strength) * 2.6f * amount;
+        if (d == dSpin && S.style != tvStyle) omega += S.v[(size_t) S.spinKey()] * (0.4f + strength) * 2.6f * amount;
         if (d == dBurst) burst (strength * amount, S);
     }
 }
@@ -538,7 +617,7 @@ void Renderer::analyse (float dt, const Settings& S, VisListener& ear, double la
             const float v = signal[(size_t) s] * amount;
             reaction[(size_t) d] += v;
             if (s <= sTrans) continue;                                   // hits already acted when they landed
-            if (d == dSpin) omega += S.v[(size_t) S.spinKey()] * v * dt * 5.0f;
+            if (d == dSpin && S.style != tvStyle) omega += S.v[(size_t) S.spinKey()] * v * dt * 5.0f;
             if (d == dBurst)
             {
                 auto& e = edges[(size_t) s];
@@ -551,7 +630,7 @@ void Renderer::analyse (float dt, const Settings& S, VisListener& ear, double la
 
     // The beat turns the whole picture; the far past of the turn lags behind and reads as a twist
     omega *= std::exp (-dt * 5.0f);
-    const float idle = S.v[(size_t) S.idleKey()];
+    const float idle = S.style == tvStyle ? 0.0f : S.v[(size_t) S.idleKey()];
     spinRate = omega + idle * idle * 1.6f + idle * 0.08f;
     theta += spinRate * dt;
     fluidRate += (spinRate - fluidRate) * (1.0f - std::exp (-dt / 2.5f));
@@ -1095,6 +1174,7 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         trailOut (W, H, dt, aspect, trailAmount, echo, std::abs (ppsy), 1.0f, o);
         glActiveTexture (GL_TEXTURE2); glBindTexture (GL_TEXTURE_2D, 0);
     }
+    else if (S.style == tvStyle) drawTv (S, dt, W, H, aspect, o, readout);
     else if (S.style == bloom)
     {
         // Bloom: growth that forms, glows, dims and dissolves. Big hits plant new growth.
@@ -1182,5 +1262,430 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
     glActiveTexture (GL_TEXTURE0); glBindTexture (GL_TEXTURE_2D, 0);
     glUseProgram (0);
     glBindVertexArray ((GLuint) oldVao);
+}
+
+//==============================================================================
+// TV
+
+void Renderer::ensureTv (int w, int h)
+{
+    if (tvPicture[0].w == w && tvPicture[0].h == h) return;
+    tvPicture[0].make (w, h);
+    tvPicture[1].make (w, h);
+    tvBeam.make (w, h);
+    tvIndex = 0;
+    tv.form = -1;
+}
+
+// VHS streaks: hits add them, and a few arrive on their own
+void Renderer::tvStreak (float size)
+{
+    tv.streaks.insert (tv.streaks.begin(), { 0.08f + random.nextFloat() * 0.84f, T, random.nextFloat() * 0.45f, juce::jmin (1.0f, size * (0.4f + random.nextFloat() * 0.6f)) });
+    if (tv.streaks.size() > 6) tv.streaks.resize (6);
+}
+
+// Sync: a knock makes the set lose lock. The picture slants and jumps at once, holds there a moment, then
+// the set pulls it back in and overshoots
+void Renderer::tvUnlock (float strength)
+{
+    auto rnd = [this] { return random.nextFloat(); };
+    auto& y = tv.sync;
+    y.skew = (rnd() < 0.5f ? -1.0f : 1.0f) * (0.06f + rnd() * 0.3f) * strength;
+    y.skewSpeed = 0.0f;
+    y.hold = 0.1f + rnd() * 0.4f;
+    y.ySpeed += (rnd() - 0.5f) * 5.0f * strength;
+}
+
+// Disturbances: a kind picked by the Melt / Hooks / Bars weights (shear rides along with hooks), then a
+// random place, size, length, push and seed
+void Renderer::tvEvent (float strength, const Settings& S)
+{
+    auto rnd = [this] { return random.nextFloat(); };
+    const float w[4] = { S.v[F::vmelt], S.v[F::vhook] * 0.7f, S.v[F::vbars], S.v[F::vhook] * 0.4f }, total = w[0] + w[1] + w[2] + w[3];
+    if (total < 0.01f) return;
+    float u = rnd() * total;
+    int type = 0;
+    while (type < 3 && u > w[type]) { u -= w[type]; ++type; }
+    const float sign = rnd() < 0.5f ? -1.0f : 1.0f;
+    float y = 0.15f + rnd() * 0.8f, slant = (rnd() - 0.5f) * 0.8f;
+    // Melt keeps to the edges: a shallow strip along the top or bottom, or (more often) a slanted tear that
+    // cuts off a corner or runs up one side
+    if (type == 0)
+    {
+        const float base = sign > 0.0f ? 0.0f : 1.0f;
+        if (rnd() < 0.6f)
+        {
+            const float dir = rnd() < 0.5f ? -1.0f : 1.0f, xc = 0.2f + rnd() * 0.6f, depth = 0.18f + rnd() * 0.42f;
+            slant = dir * sign * depth / (dir > 0.0f ? 1.0f - xc : xc);
+            y = base - slant * (xc - 0.5f) + sign * 0.03f;
+        }
+        else
+        {
+            slant = (rnd() - 0.5f) * 0.25f;
+            y = base + sign * (0.07f + rnd() * 0.2f);
+        }
+    }
+    Tv::Event e;
+    e.type = type + 1;
+    e.time = T;
+    e.length = (0.5f + rnd() * 2.2f) * (type == 2 ? 0.6f : 1.0f);
+    e.y = y;
+    e.height = type == 2 ? 0.04f + rnd() * 0.14f : 0.12f + rnd() * 0.45f;
+    e.push = sign * (0.04f + rnd() * 0.22f) * (0.6f + strength * 0.6f);
+    e.slant = slant;
+    e.seed = rnd() * 100.0f;
+    tv.events.insert (tv.events.begin(), e);
+    if (tv.events.size() > 4) tv.events.resize (4);
+    if (rnd() < S.v[F::vlock] * 0.5f) tvUnlock (0.5f + strength * 0.5f);
+}
+
+// The figure the scope's beam draws, as oscilloscope artists make them: two or more signals played against
+// each other on X and Y. Lissajous: two sines. Rose: a small circle carried round a big one many times.
+// Tunnel: a square whose size zigzags between frames that recede. Stack: the beam jumps between the corners
+// of a shape, copy after copy. Loops: a square with a fast small circle riding on it.
+// Lows swell the figure, mids deepen its modulation, highs make it shiver, hits nudge its phase.
+// Nothing on a scope holds still, because no two oscillators stay in step: Evolve sets how far the parts of
+// each figure breathe and how far the whole figure (a solid thing, seen in perspective) tumbles; Detune pulls
+// the oscillators off their ratio so the line opens into a ribbon. Slew is the circuit's slowness: each jump
+// becomes a curve that eases into its target (X slower than Y, so the curves hook).
+void Renderer::tvFigure (const Settings& S, float pictureAspect, int gw, int gh)
+{
+    static const float ratios[6][2] = { { 1, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 3, 5 }, { 4, 5 } };
+    constexpr int N = 8192;
+    constexpr float TAU = juce::MathConstants<float>::twoPi;
+    auto& o = tv.trace;
+    o.resize ((size_t) N * 2);
+    const int n = juce::jlimit (0, 5, juce::roundToInt (S.v[F::vdet] * 5.0f)), fig = S.w[C::vfig];
+    const float lo = tv.s.sb[0], mi = tv.s.sb[1], hi = tv.s.sb[2], A = 0.42f + 0.5f * S.v[F::vsize] * (0.65f + 0.6f * lo), bd = S.v[F::vbend], turn = tv.scope + tv.nudgeEased;
+    const float E = S.v[F::vevo], dt2 = S.v[F::vdetune], te = turn * 6.0f * (0.3f + 1.4f * E);
+    auto sn = [te] (float f, float p = 0.0f) { return std::sin (te * f + p); };
+    const float M = 1.0f + (float) juce::roundToInt (dt2 * 5.0f), eps = dt2 * (0.004f + 0.012f * (0.5f + 0.5f * sn (0.21f)));
+    auto square = [] (float th, float& x, float& y) { const float c = std::cos (th), s = std::sin (th), m = juce::jmax (std::abs (c), std::abs (s)); x = c / m; y = s / m; };
+    const float ry = E * 0.75f * sn (0.11f), rx = E * 0.5f * sn (0.083f, 1.0f), cay = std::cos (ry), say = std::sin (ry), cax = std::cos (rx), sax = std::sin (rx);
+    const float t = (float) std::fmod (T, 3600.0);
+    for (int i = 0; i < N; ++i)
+    {
+        const float s = (float) i / (float) N;
+        float x = 0.0f, y = 0.0f, z = 0.0f;
+        if (fig == 1)
+        {
+            const float k = 8.0f + 4.0f * (float) n, th = s * TAU * M, Rr = A * 0.72f * (1.0f + E * 0.12f * sn (0.19f)), r = A * (0.3f + 0.35f * bd + 0.25f * mi + E * 0.22f * sn (0.13f));
+            const float q = sn (0.09f), r2 = E * A * 0.22f * q * q, w = (k + 1.0f) * (1.0f + eps);
+            x = Rr * std::cos (th + turn * 0.15f) + r * std::cos (w * th - turn * 0.6f) + r2 * std::cos ((k / 2.0f + 1.0f) * th + te * 0.4f);
+            y = Rr * std::sin (th + turn * 0.15f) + r * std::sin (w * th - turn * 0.6f) + r2 * std::sin ((k / 2.0f + 1.0f) * th + te * 0.4f);
+            z = r * std::sin (w * th - turn * 0.6f) * 0.9f;
+        }
+        else if (fig == 2)
+        {
+            const float Fn = 4.0f + (float) n, w = s * Fn, j = std::floor (w), u = w - j;
+            float dp = std::fmod (turn * 0.25f, 1.0f); if (dp < 0.0f) dp += 1.0f;
+            const float H = 40.0f + 16.0f * (float) n, zt = 1.0f - std::abs (2.0f * std::fmod (u * H, 1.0f) - 1.0f), d = j + 1.0f - dp + zt, zz = A * 2.6f / (0.3f + d);
+            const float tw = E * 0.5f * sn (0.1f) * d * 0.35f + dt2 * 0.25f * d, k = 1.0f - juce::jmin (1.0f, zz / (A * 2.2f));
+            float cx, cy; square (u * TAU, cx, cy);
+            const float asq = 1.3f + E * 0.25f * sn (0.17f), qx = cx * asq * zz, qy = cy * zz * (1.0f + E * 0.15f * sn (0.23f, 2.0f)), ct = std::cos (tw), st = std::sin (tw);
+            x = ((bd * 0.5f + E * 0.35f) * std::sin (turn * 0.13f) + mi * 0.2f) * k + qx * ct - qy * st;
+            y = (0.25f * bd + E * 0.25f) * std::cos (turn * 0.17f) * k + qx * st + qy * ct;
+        }
+        else if (fig == 3)
+        {
+            const int K = 3 + n;
+            const float w = s * (float) K * 4.0f;
+            const int j = (int) std::floor (w / 4.0f), v = ((int) std::floor (w)) % 4;
+            const float c = (float) j - (float) (K - 1) / 2.0f, sc = A * (0.7f + 0.45f * mi) * (1.0f + E * 0.12f * c * sn (0.15f));
+            const float V[4][2] = { { -0.55f - E * 0.2f * sn (0.12f, 1.0f), -0.6f }, { -0.05f + (0.25f + E * 0.4f) * std::sin (turn * 0.3f), 0.75f + E * 0.15f * sn (0.2f) },
+                                    { 0.5f + E * 0.15f * sn (0.14f), -0.6f }, { 0.82f, -0.15f + (0.2f + E * 0.35f) * std::cos (turn * 0.23f) } };
+            const float fan = c * (E * 0.16f * sn (0.2f) + dt2 * 0.12f), cf = std::cos (fan), sf = std::sin (fan), vx = sc * V[v][0], vy = sc * V[v][1];
+            x = c * A * 0.2f * (0.6f + bd) * (1.0f + E * 0.5f * sn (0.1f, 2.0f)) + vx * cf - vy * sf;
+            y = -c * A * 0.2f * (1.0f + E * 0.5f * sn (0.13f)) + vx * sf + vy * cf;
+            z = c * A * 0.3f;
+        }
+        else if (fig == 4)
+        {
+            const float th = s * TAU * 2.0f;
+            const bool second = s >= 0.5f;
+            const float sc = second ? 0.55f + E * 0.15f * sn (0.16f) : 1.0f, ro = second ? turn * 0.2f + E * sn (0.07f) * 1.2f : 0.0f;
+            float qx, qy; square (th, qx, qy);
+            const float rd = 0.5f + 0.5f * sn (0.15f), mx = qx + (std::cos (th) - qx) * E * rd, my = qy + (std::sin (th) - qy) * E * rd;
+            const float K = (30.0f + 14.0f * (float) n) * (1.0f + eps * 0.3f), r = A * (0.05f + 0.3f * bd * (0.4f + mi) + E * 0.08f * (1.0f + sn (0.27f)));
+            const float px = mx * A * 1.05f * sc, py = my * A * 0.95f * sc, cr = std::cos (ro), sr = std::sin (ro);
+            x = px * cr - py * sr + r * std::cos (K * th + turn + te * 0.5f);
+            y = px * sr + py * cr + r * std::sin (K * th * (1.01f + dt2 * 0.02f) + turn + te * 0.5f);
+            z = r * std::cos (K * th + turn) * 1.5f + (second ? -A * 0.3f : A * 0.2f);
+        }
+        else
+        {
+            const float ra = ratios[n][0], rb = ratios[n][1], th = s * TAU * M, m = 0.6f * mi + E * 0.35f * (0.5f + 0.5f * sn (0.17f)), rb2 = rb * (1.0f + eps);
+            x = (A * std::sin (ra * th + turn) + A * 0.3f * m * std::sin ((ra * 3.0f + 1.0f) * th + turn * 1.7f + te * 0.2f)) * 1.2f;
+            y = A * std::sin (rb2 * th + E * sn (0.06f) * 1.5f) + A * 0.3f * m * std::sin ((rb * 2.0f + 1.0f) * th - turn * 1.3f);
+            z = A * 0.7f * std::sin ((ra + rb) * th + te * 0.3f);
+        }
+        if (fig != 2)
+        {
+            const float x1 = x * cay + z * say, z1 = -x * say + z * cay, y1 = y * cax - z1 * sax, z2 = y * sax + z1 * cax, pp = 1.0f / (1.0f - z2 * 0.28f);
+            x = x1 * pp; y = y1 * pp;
+        }
+        o[(size_t) i * 2]     = x + hi * 0.012f * std::sin (s * TAU * 11.0f + t * 1.3f);
+        o[(size_t) i * 2 + 1] = y + hi * 0.012f * std::sin (s * TAU * 9.0f + t * 1.1f);
+    }
+    const float slew = S.v[F::vslew], tc = 1.0f + slew * slew * (float) N * 0.006f * (fig == 2 ? 0.3f : 1.0f), ay = 1.0f - std::exp (-1.0f / tc), ax = 1.0f - std::exp (-1.0f / (tc * 1.8f));
+    float fx = o[(size_t) N * 2 - 2], fy = o[(size_t) N * 2 - 1];
+    for (int pass = 0; pass < 2; ++pass)
+        for (size_t i = 0; i < (size_t) N; ++i)
+        {
+            fx += (o[i * 2] - fx) * ax;
+            fy += (o[i * 2 + 1] - fy) * ay;
+            if (pass == 1) { o[i * 2] = fx / pictureAspect; o[i * 2 + 1] = fy; }
+        }
+    float length = 0.0f;
+    for (size_t i = 1; i < (size_t) N; ++i) length += std::hypot ((o[i * 2] - o[i * 2 - 2]) * (float) gw * 0.5f, (o[i * 2 + 1] - o[i * 2 - 1]) * (float) gh * 0.5f);
+    tv.traceLength = length;
+}
+
+void Renderer::drawTv (const Settings& S, float dt, int W, int H, float aspect, const Out& o, Readout& readout)
+{
+    auto rnd = [this] { return random.nextFloat(); };
+    auto& k = tv;
+    const int form = S.w[C::vform];
+    const bool taped = form == 1 || form == 5;          // glitch and vhs: the channels with tape faults
+    const float t = (float) std::fmod (T, 3600.0);
+    ensureTrail (W, H);
+
+    // The sound is slowed right down before it touches the set: about half a second to rise, over a second to fall
+    k.s.follow (dt, band, level);
+    k.s.colours (dt, S.v[F::vwash]);
+    const float vpsy = S.v[F::vpsy];
+    k.s.psyNow = vpsy;
+    k.s.psyPhase += dt * 0.5f * vpsy;
+
+    // Motion: the picture drifts on its own, faster with the mids; hits nudge the scope round and, now and then,
+    // roll the picture a whole frame
+    const float drift = (0.05f + S.v[F::vdrift] * 0.9f) * (0.4f + S.v[F::speed] * 1.2f) * (1.0f + k.s.sb[1] * 0.8f + reaction[dStir] * S.v[F::stir] * 0.4f);
+    k.scope += dt * drift * 0.6f;
+    k.drift += dt * drift;
+    k.nudgeEased += (k.nudge - k.nudgeEased) * (1.0f - std::exp (-dt * 2.5f));
+    k.rollTo += dt * S.v[F::vhold] * 0.12f;
+    k.roll += (k.rollTo - k.roll) * (1.0f - std::exp (-dt * 1.6f));
+    if (k.roll > 64.0f) { k.roll -= 64.0f; k.rollTo -= 64.0f; }         // only the part of a frame matters, so it can run for hours
+
+    // The tape transport (tracking error and tension) and the set's sync, both knocked by hits
+    {
+        auto& tp = k.tape;
+        auto& y = k.sync;
+        const float ds = juce::jmin (dt, 0.03f);
+        tp.knock *= std::exp (-dt * 0.5f);
+        tp.tension *= std::exp (-dt * 0.8f);
+        tp.tracking = juce::jlimit (-1.0f, 1.0f, (std::sin (t * 0.11f) + 0.6f * std::sin (t * 0.043f + 1.3f)) * 0.4f + tp.knock);
+        tp.y = std::fmod (std::fmod (tp.y + dt * tp.tracking * 0.3f, 1.0f) + 1.0f, 1.0f);
+        if (y.hold > 0.0f) y.hold -= dt;
+        else { y.skewSpeed += (-y.skew * 200.0f - y.skewSpeed * 9.0f) * ds; y.skew += y.skewSpeed * ds; }
+        y.ySpeed += (-y.y * 70.0f - y.ySpeed * 6.0f) * ds;
+        y.y += y.ySpeed * ds;
+        if (rnd() < dt * S.v[F::vsig] * S.v[F::vlock] * 1.5f) tvUnlock (0.5f);
+        ++k.frames;
+        // Head clog builds up as the tape runs and a hit knocks it clear; the colour reference drifts one way
+        // and snaps back when it has gone too far
+        const float clog = S.v[F::vclog], lock = S.v[F::vclock];
+        k.clog = clog > 0.0f ? juce::jmin (1.0f, k.clog + dt * clog * 0.14f * (0.4f + k.s.level)) : 0.0f;
+        auto& q = k.colour;
+        q.hue += dt * q.dir * lock * 0.35f * (0.5f + k.s.sb[1] * 2.0f);
+        if (std::abs (q.hue) > 0.2f + 1.9f * lock || lock <= 0.0f) { q.hue = 0.0f; q.dir = rnd() < 0.5f ? -1.0f : 1.0f; }
+        if (q.lost > 0.0f) q.lost -= dt;
+        k.shuttle.pos += dt * k.shuttle.speed;
+    }
+
+    // Its own low resolution picture: Pixels is how many lines it has (the scope is worked out twice as fine)
+    const float pasp = S.w[C::vaspect] != 0 ? juce::jmin (aspect, 4.0f / 3.0f) : aspect;
+    const int gh = juce::roundToInt ((48.0f + S.v[F::vpix] * 232.0f) * (form == 0 ? 2.0f : 1.0f)), gw = juce::jmax (8, juce::roundToInt ((float) gh * pasp));
+    ensureTv (gw, gh);
+    auto& ta = tvPicture[tvIndex];
+    auto& tb = tvPicture[1 - tvIndex];
+    if (k.form != form)
+    {
+        // The fourth channel of the picture carries the pink trail, so a fresh picture starts with none
+        k.form = form;
+        glClearColor (0, 0, 0, 0);
+        for (auto* x : { &ta, &tb }) { glBindFramebuffer (GL_FRAMEBUFFER, x->fbo); glClear (GL_COLOR_BUFFER_BIT); }
+        glClearColor (0, 0, 0, 1);
+    }
+
+    if (form == 0)
+    {
+        // Scope: lines carry the trace, points add the dwell (they pile up wherever the beam is slow)
+        tvFigure (S, pasp, gw, gh);
+        const int N = (int) k.trace.size() / 2;
+        const float length = juce::jmax (k.traceLength, 1.0f), base = juce::jmin (0.8f, 9.0f * (float) gh / length);
+        glBindFramebuffer (GL_FRAMEBUFFER, tvBeam.fbo);
+        glViewport (0, 0, gw, gh);
+        glClearColor (0, 0, 0, 0);
+        glClear (GL_COLOR_BUFFER_BIT);
+        glClearColor (0, 0, 0, 1);
+        glUseProgram (beamProgram);
+        glBindVertexArray (beamVao);
+        glBindBuffer (GL_ARRAY_BUFFER, beamVbo);
+        glBufferData (GL_ARRAY_BUFFER, (GLsizeiptr) (k.trace.size() * sizeof (float)), k.trace.data(), GL_DYNAMIC_DRAW);
+        glEnable (GL_BLEND);
+        glBlendFunc (GL_ONE, GL_ONE);
+        glUniform1f (beamEnergy, base);
+        glDrawArrays (GL_LINE_STRIP, 0, N);
+        glUniform1f (beamEnergy, base * S.v[F::vdwell] * 1.1f * length / (float) N);
+        glDrawArrays (GL_POINTS, 0, N);
+        glDisable (GL_BLEND);
+        glBindBuffer (GL_ARRAY_BUFFER, vbo);
+        glBindVertexArray (vao);
+    }
+
+    float ages[6] = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
+    for (size_t i = 0; i < onsets.size() && i < 6; ++i) ages[i] = (float) (T - onsets[i].time);
+    {
+        auto& p = tvSrc;
+        common (p, S, aspect);
+        glBindFramebuffer (GL_FRAMEBUFFER, tb.fbo);
+        glViewport (0, 0, gw, gh);
+        glActiveTexture (GL_TEXTURE2); glBindTexture (GL_TEXTURE_2D, tvBeam.tex); glUniform1i (p.u ("bm"), 2);
+        glActiveTexture (GL_TEXTURE0); glBindTexture (GL_TEXTURE_2D, ta.tex);     glUniform1i (p.u ("prev"), 0);
+        glUniform1f (p.u ("grid"), S.v[F::vgrid]);
+        glUniform1f (p.u ("asp"), (float) gw / (float) gh);
+        const bool feedbackChannel = form == 3;
+        const float glow = S.v[F::vtrails];
+        glUniform2f (p.u ("res"), (float) gw, (float) gh);
+        glUniform1i (p.u ("form"), form);
+        glUniform1i (p.u ("colm"), S.w[C::vcolour]);
+        glUniform1i (p.u ("npt"), 96);
+        {
+            // The XY trace the other channels use: two slow sine waves against each other, with a second harmonic
+            // for the mids and a fine shiver for the highs
+            static const float ratios[6][2] = { { 1, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 3, 5 }, { 4, 5 } };
+            constexpr int N = 96;
+            float a[N * 2];
+            const auto& r = ratios[juce::jlimit (0, 5, juce::roundToInt (S.v[F::vdet] * 5.0f))];
+            const float A = 0.32f + 0.42f * S.v[F::vsize] * (0.65f + 0.6f * k.s.sb[0]) + 0.06f * S.v[F::vbend] * k.s.sb[0], m = 0.6f * k.s.sb[1], hi = k.s.sb[2], turn = k.scope + k.nudgeEased;
+            for (int i = 0; i < N; ++i)
+            {
+                const float s = (float) i / (float) (N - 1) * juce::MathConstants<float>::twoPi;
+                a[i * 2]     = (A * std::sin (r[0] * s + turn) + A * 0.3f * m * std::sin ((r[0] * 3.0f + 1.0f) * s + turn * 1.7f)) * 1.2f + hi * 0.012f * std::sin (s * 11.0f + t * 1.3f);
+                a[i * 2 + 1] = A * std::sin (r[1] * s) + A * 0.3f * m * std::sin ((r[1] * 2.0f + 1.0f) * s - turn * 1.3f) + hi * 0.012f * std::sin (s * 9.0f + t * 1.1f);
+            }
+            glUniform2fv (p.u ("pts"), N, a);
+        }
+        glUniform1f (p.u ("det"), S.v[F::vdet]);
+        glUniform1f (p.u ("size"), S.v[F::vsize]);
+        glUniform1f (p.u ("bend"), S.v[F::vbend]);
+        glUniform1f (p.u ("dec"), glow < 0.02f ? 0.0f : std::pow (feedbackChannel ? 0.6f + 0.25f * glow : 0.72f + 0.27f * glow, dt * 60.0f));
+        k.feedback += dt * drift * (0.35f + 1.2f * k.s.sb[0]);
+        k.glitchKick *= std::exp (-dt * 2.2f);
+        k.glitchTime += dt * (0.25f + drift * 0.8f);
+        glUniform1f (p.u ("gt"), k.glitchTime);
+        glUniform1f (p.u ("gk"), k.glitchKick);
+        glUniform1f (p.u ("tear"), S.v[F::vtear]);
+        glUniform1f (p.u ("fold"), S.v[F::vfold]);
+        glUniform1f (p.u ("smear"), S.v[F::vsmear]);
+        glUniform1f (p.u ("pink"), S.v[F::vpink]);
+        glUniform1f (p.u ("track"), S.v[F::vtrack]);
+        glUniform1f (p.u ("steps"), S.v[F::vsteps]);
+        glUniform1i (p.u ("pat"), S.w[C::vpat]);
+        glUniform1i (p.u ("tape"), S.w[C::vtape]);
+        glUniform1i (p.u ("fsh"), S.w[C::vfshape]);
+        glUniform1i (p.u ("lsh"), S.w[C::vlshape]);
+        glUniform1f (p.u ("zones"), S.v[F::vzone]);
+        glUniform1f (p.u ("vary"), S.v[F::vvary]);
+        glUniform1f (p.u ("stk"), S.v[F::vstk]);
+        glUniform1f (p.u ("rain"), S.v[F::vrain]);
+        glUniform1f (p.u ("vnz"), S.v[F::vnoise]);
+        glUniform1f (p.u ("jit"), S.v[F::vjit]);
+        glUniform1f (p.u ("head"), S.v[F::vhead]);
+        glUniform1f (p.u ("tpy"), k.tape.y);
+        glUniform1f (p.u ("tpk"), juce::jmin (1.0f, 0.3f + std::abs (k.tape.tracking) * 1.2f));
+        glUniform1f (p.u ("ten"), juce::jmin (1.0f, k.tape.tension + 0.12f * (1.0f + std::sin (t * 0.3f))));
+        glUniform1f (p.u ("flag"), S.v[F::vflag]);
+        if (form == 5 && rnd() < dt * (0.15f + 0.5f * S.v[F::vstk]) * (S.w[C::vtape] == 1 ? 2.0f : 1.0f)) tvStreak (0.25f + rnd() * 0.4f);
+        {
+            float a[24] = {};
+            for (size_t i = 0; i < 6; ++i)
+            {
+                if (i < k.streaks.size()) { const auto& q = k.streaks[i]; a[i * 4] = q.y; a[i * 4 + 1] = (float) (T - q.time); a[i * 4 + 2] = q.x; a[i * 4 + 3] = q.size; }
+                else a[i * 4 + 1] = -1.0f;
+            }
+            glUniform4fv (p.u ("strk"), 6, a);
+        }
+        glUniform1i (p.u ("mir"), S.w[C::vmirror]);
+        glUniform1f (p.u ("fz"), k.feedback);
+        glUniform1f (p.u ("fr"), 0.12f + 0.3f * S.v[F::vbend] + 0.35f * k.s.sb[1]);
+        glUniform1f (p.u ("fh"), 0.04f + S.v[F::vwash] * 0.25f);
+        glUniform1f (p.u ("wash"), S.v[F::vwash]);
+        glUniform1f (p.u ("cstep"), k.s.swapEased);
+        glUniform1f (p.u ("cflow"), k.s.flow);
+        glUniform1f (p.u ("dph"), k.drift);
+        glUniform1f (p.u ("psy"), vpsy);
+        glUniform1f (p.u ("pph"), k.s.psyPhase);
+        glUniform3fv (p.u ("sb"), 1, k.s.sb);
+        glUniform1fv (p.u ("ons"), 6, ages);
+        glDrawArrays (GL_TRIANGLES, 0, 3);
+        tvIndex = 1 - tvIndex;
+    }
+    {
+        auto& p = tvShow;
+        common (p, S, aspect);
+        glBindFramebuffer (GL_FRAMEBUFFER, fresh.fbo);
+        glViewport (0, 0, W, H);
+        glActiveTexture (GL_TEXTURE0); glBindTexture (GL_TEXTURE_2D, tb.tex); glUniform1i (p.u ("src"), 0);
+        glUniform2f (p.u ("res"), (float) gw, (float) gh);
+        glUniform2f (p.u ("scr"), (float) W * pasp / aspect, (float) H);
+        glUniform1i (p.u ("look"), S.w[C::vsurface]);
+        glUniform1f (p.u ("curve"), S.v[F::vcurve]);
+        glUniform1f (p.u ("scan"), S.v[F::vscan]);
+        glUniform1f (p.u ("mask"), S.v[F::vmask]);
+        glUniform1f (p.u ("bloomk"), S.v[F::vglow]);
+        if (taped && rnd() < dt * S.v[F::voften] * 0.5f) tvEvent (0.3f, S);
+        k.events.erase (std::remove_if (k.events.begin(), k.events.end(), [this] (const Tv::Event& e) { return T - e.time >= (double) e.length; }), k.events.end());
+        {
+            float a[16] = {}, b[16] = {};
+            for (size_t i = 0; i < k.events.size() && i < 4; ++i)
+            {
+                const auto& e = k.events[i];
+                a[i * 4] = (float) e.type; a[i * 4 + 1] = (float) (T - e.time) / e.length; a[i * 4 + 2] = e.y; a[i * 4 + 3] = e.height;
+                b[i * 4] = e.push; b[i * 4 + 1] = e.slant; b[i * 4 + 2] = e.seed; b[i * 4 + 3] = e.length;
+            }
+            glUniform4fv (p.u ("ev"), 4, a);
+            glUniform4fv (p.u ("ev2"), 4, b);
+            glUniform1i (p.u ("evon"), taped ? 1 : 0);
+        }
+        glUniform1f (p.u ("glass"), S.v[F::vglass]);
+        glUniform1f (p.u ("bleed"), S.v[F::vbleed]);
+        glUniform1f (p.u ("ghost"), S.v[F::vghost]);
+        glUniform1f (p.u ("snow"), S.v[F::vsnow]);
+        glUniform1f (p.u ("roll"), std::fmod (std::fmod (k.roll + k.sync.y, 1.0f) + 1.0f, 1.0f));
+        glActiveTexture (GL_TEXTURE1); glBindTexture (GL_TEXTURE_2D, ta.tex); glUniform1i (p.u ("old"), 1);
+        glActiveTexture (GL_TEXTURE0);
+        glUniform1f (p.u ("par"), pasp);
+        glUniform1f (p.u ("clog"), juce::jmax (0.0f, (k.clog - 0.15f) / 0.85f) * juce::jmin (1.0f, 0.5f + S.v[F::vclog]));
+        glUniform1f (p.u ("chue"), k.colour.hue);
+        glUniform1f (p.u ("cband"), k.colour.lost > 0.0f ? 1.0f : 0.0f);
+        glUniform1f (p.u ("hum"), S.v[F::vhum]);
+        glUniform4f (p.u ("shut"), T - k.shuttle.from < (double) k.shuttle.length ? 1.0f : 0.0f, k.shuttle.pos, k.shuttle.count, k.shuttle.seed);
+        glUniform1f (p.u ("pink"), taped ? S.v[F::vpink] : 0.0f);
+        glUniform1f (p.u ("chroma"), S.v[F::vchroma]);
+        glUniform1f (p.u ("age"), S.v[F::vage]);
+        glUniform1f (p.u ("sig"), S.v[F::vsig]);
+        glUniform1f (p.u ("skw"), k.sync.skew);
+        glUniform1f (p.u ("pull"), S.v[F::vpull]);
+        glUniform1f (p.u ("lace"), S.v[F::vlace]);
+        glUniform1f (p.u ("ring"), S.v[F::vring]);
+        glUniform1f (p.u ("fld"), (float) (k.frames % 2));
+        glUniform1f (p.u ("wob"), S.v[F::vsync]);
+        glUniform1f (p.u ("split"), S.v[F::vsplit]);
+        glUniform1f (p.u ("streak"), S.v[F::vstreak]);
+        glUniform1f (p.u ("scram"), S.v[F::vscram]);
+        glUniform1f (p.u ("burn"), S.v[F::vburn]);
+        glUniform1f (p.u ("keyk"), S.v[F::vkey]);
+        glUniform1f (p.u ("gt"), k.glitchTime);
+        glUniform1f (p.u ("tear"), S.v[F::vsync] * k.s.hitEased);
+        glUniform3fv (p.u ("sb"), 1, k.s.sb);
+        glDrawArrays (GL_TRIANGLES, 0, 3);
+    }
+    readout.roll.store (k.roll);
+    readout.psyNow.store (vpsy);
+    const bool echo = S.w[C::vtrails] == 1;
+    trailOut (W, H, dt, aspect, echo ? S.v[F::vtrails] * 0.8f : 0.0f, echo, std::abs (vpsy), 0.0f, o);
+    glActiveTexture (GL_TEXTURE2); glBindTexture (GL_TEXTURE_2D, 0);
 }
 }

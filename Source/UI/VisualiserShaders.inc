@@ -490,4 +490,305 @@ void main(){vec2 d=(uv-.5)*vec2(asp,1.)*(1.-pz);float r0=length(d),ca=cos(rot),s
  /* psychedelic turns the hues; pph is the slow drift, counted up outside so moving the control never jumps the colours */
  if(psy!=0.)col=max(hrot(col,psy*(lm*2.+r0*2.+9.)-pph),0.);
  o=vec4(max(col,0.),1.);})GLSL";
+static const char* const TV_SRC = R"GLSL(#version 330 core
+precision highp float;in vec2 uv;out vec4 o;
+uniform float t,asp,glow,flash,low,mid,high,lvl,ph,pz;uniform vec3 c1,c2,c3;
+vec3 pal(float i){i=mod(i,3.);return i<1.?mix(c1,c2,i):i<2.?mix(c2,c3,i-1.):mix(c3,c1,i-2.);}
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+vec3 hrot(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a),sa=sin(a);return c*ca+cross(k,c)*sa+k*dot(k,c)*(1.-ca);}
+/* mirror: off, 2, 4, 6 or 8 matching pieces. 6 and 8 fold the picture round the middle like a kaleidoscope, always matching left to right */
+vec2 kal(vec2 d,int m){if(m==1)d.x=abs(d.x);else if(m==2)d=abs(d);else if(m>2){float sg=6.2831853/(m==3?3.:4.),a=atan(d.x,d.y);a=abs(mod(a+sg*.5,sg)-sg*.5);d=length(d)*vec2(sin(a),cos(a));}return d;}
+float L(float d){float fw=max(fwidth(d),1e-4);return smoothstep(fw*1.5,0.,abs(d))+exp(-abs(d)/(fw*4.+.01))*.32*glow;}
+uniform sampler2D prev,bm;uniform float grid;uniform vec2 res;uniform int form,colm,npt;uniform int pat,mir,tape,fsh,lsh;uniform float zones,vary,stk,rain,vnz,jit,head,tpy,tpk,ten,flag;uniform vec4 strk[6];uniform float pink,tear,fold,smear,track,steps,gt,gk,det,size,bend,dec,fz,fr,fh,wash,cstep,cflow,dph,psy,pph;uniform vec3 sb;uniform float ons[6];uniform vec2 pts[96];
+float lu0(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float key0(vec2 p,vec2 c,float size,float lo){return smoothstep(.02,0.,length(p-c)-(.25+.45*size)*(.8+.4*lo));}
+vec3 spec(float u){return clamp(abs(fract(u+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);}
+float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-9),0.,1.);return length(pa-ba*h);}
+/* how the music changes the colours, the same four ways as kaleido and lotus: ring, swap, flow, bands */
+float csh(float id,float r){float h=h21(vec2(id,7.1)),h2=h21(vec2(id,3.3));
+ if(colm==1)return step(h,wash)*(floor(cstep)+smoothstep(h2*.6,h2*.6+.4,fract(cstep)));
+ if(colm==2)return cflow+.3*sin(h*6.2832+cflow*1.7);
+ if(colm==3){float band=h<.34?sb.x:(h<.67?sb.y:sb.z);return wash*band*2.;}
+ float wave=0.;for(int i=0;i<6;i++){float ag=ons[i];if(ag<0.)continue;wave+=exp(-pow((r-ag*.6)*3.,2.))*exp(-ag*.7)*smoothstep(0.,.3,ag);}return wash*min(wave,1.4)*1.3;}
+vec3 ps(vec3 c,float id,float r){if(psy!=0.)c=max(hrot(c,psy*(h21(vec2(id,1.9))*5.+r*2.+9.)-pph),0.);return c;}
+/* the scope beam: brightest where it moves slowly, faint where it races, as on a real oscilloscope */
+vec4 beam(vec2 q,float sc){float best=0.,bi=0.,pw=2.2/res.y;for(int i=0;i<95;i++){if(i>=npt-1)break;vec2 a=pts[i]*sc,b=pts[i+1]*sc;float l=length(b-a),d=seg(q,a,b);
+  float g=exp(-pow(d/pw,2.))*clamp(.07/(l+.012),.3,1.3);if(g>best){best=g;bi=float(i);}}
+ return vec4(pal(bi/float(npt)*.7+csh(floor(bi/12.),length(q))),best);}
+void main(){vec2 q=(uv-.5)*vec2(asp,1.)*2.;float r=length(q);vec3 col=vec3(0.);
+ if(form==0){/* scope: the beam itself is drawn as thousands of points and lines into bm (see tvFig), adding up where it lingers, so slow parts
+     and corners burn bright and fast parts thin out, as on a real tube. One phosphor colour, whitening where the beam is hottest.
+     The graticule is the grid printed on the glass, with ticks along the two centre lines */
+  float I=texture(bm,uv).r;vec3 bc=pal(csh(floor(r*3.),r));col=ps(mix(bc,vec3(1.),smoothstep(.9,2.4,I)*.65),1.,r)*min(I,1.7);
+  if(grid>0.){vec2 gf=abs(fract(uv*vec2(10.,8.)+.5)-.5)*res/vec2(10.,8.);float g=step(min(gf.x,gf.y),.5)*.6
+    +step(abs(uv.x-.5)*res.x,1.6)*step(abs(fract(uv.y*40.+.5)-.5)*res.y/40.,.5)+step(abs(uv.y-.5)*res.y,1.6)*step(abs(fract(uv.x*50.+.5)-.5)*res.x/50.,.5);
+   col=max(col,c1*grid*.16*min(g,1.));}}
+ else if(form==3){/* feedback: copies of the trace, each a step bigger, turned and further round the colour wheel than the one inside it, drifting outward for ever like a camera filming its own screen */
+  float fp=fract(fz);for(int k=0;k<6;k++){float kk=float(k)+fp,sc=.18*pow(1.6,kk),an=-kk*fr,ca=cos(an),sa=sin(an);vec4 b=beam(mat2(ca,-sa,sa,ca)*q,sc);
+   float w=b.a*pow(.7,kk)*smoothstep(0.,.6,kk);vec3 cc=ps(pal(kk*fh*4.+csh(float(k)-floor(fz),r)),kk,r);col=max(col,cc*w);}}
+ else if(form==1){/* glitch: a small video circuit. Pattern makers (oscillator bars, a ramp, a round key) are mixed into one signal,
+     folded and stepped, coloured by a colouriser, then damaged: lost sync tears bands of lines sideways, a tracking band rolls through,
+     dropouts streak across, and the colour carrier drifts so edges fringe with hues. Hits shuffle the damage; the light stays low */
+  float row=floor(uv.y*res.y),nbd=5.+det*9.,band=floor(uv.y*nbd+.37*floor(gt)),hb=h21(vec2(band,floor(gt)+3.1)),hk=h21(vec2(band,floor(gt*3.)+9.7));
+  float sh=step(1.-tear*.55-gk*.35,hb)*(hk-.5)*(.35+gk*.5)*tear+tear*.006*(h21(vec2(row,floor(t*6.)))-.5)*(1.+sb.z*3.);
+  /* the tracking band: a strip of lost signal that drifts up the screen */
+  float ty=fract(uv.y-gt*.021-.3),tb=track*smoothstep(.0,.03,ty)*smoothstep(.11+track*.06,.06,ty);sh+=tb*(.04+.08*h21(vec2(row,floor(t*12.))));
+  /* faults push the screen position first and the mirror folds the pushed position, so a tear slides the whole mirrored pattern one way, as on a real set */
+  vec2 p=kal(q+vec2(sh*asp*2.,0.),mir);float a=dph;
+  /* pattern makers: the background the circuit damages. bars: oscillator bars times a ramp, with a round key. blobs: dark figures against a busy textured ground.
+     texture: marbled noise that the quantiser turns into false-colour contours. rings: a target that the lows push outward. lines: a field of raster lines, brighter in patches */
+  vec2 kc=vec2(.55*sin(a*.23)*asp,.35*cos(a*.19));float sig;
+  if(pat==1){float tx=fbm(p*vec2(.6,2.2)*(1.+det*1.6)+vec2(a*.12,-a*.09)),b1=length(p-kc)-(.32+.4*size)*(.85+.3*sb.x)*(1.+.35*(fbm(p*1.7+a*.05)-.5)),
+    b2=length(p+kc*vec2(1.3,.7)-vec2(0.,.2))-(.22+.3*size)*(1.+.4*(fbm(p*2.1-a*.04)-.5));sig=(.25+.75*tx)*smoothstep(-.02,.03,min(b1,b2))+.06*smoothstep(.03,-.02,min(b1,b2))*tx;}
+  else if(pat==2){vec2 w=vec2(fbm(p*1.6+a*.07),fbm(p*1.6+vec2(5.2,1.3)-a*.06));sig=fbm(p*vec2(.55,1.7)*(1.+det*1.6)+w*(1.2+bend*1.5+sb.x*1.2)+a*.05);sig=clamp((sig-.25)*1.8,0.,1.);}
+  else if(pat==3){float rr=length(p-kc*.6);sig=(.5+.5*sin(rr*(6.+det*14.)-a*1.4-sb.x*3.*bend))*smoothstep(1.6+size,.2,rr);}
+  else if(pat==4){float ln=pow(.5+.5*cos(p.y*(28.+det*50.)),2.);sig=ln*clamp(fbm(vec2(p.x*1.3-a*.15,p.y*2.2+a*.03))*1.6-.15+key0(p,kc,size,sb.x)*.5,0.,1.);}
+  else{float bars=.5+.5*sin(p.x*(2.+det*7.)+a*.8+sin(p.y*1.3-a*.3)*(.6+bend*2.*sb.x)),ramp=.5+.5*sin(p.y*(1.2+det*2.)-a*.4+.6*sin(p.x*.7+a*.2));
+   sig=bars*ramp*.85+key0(p,kc,size,sb.x)*.4;}
+  /* wavefolder: the lows push the signal past its rails, so it folds back on itself into extra bands */
+  sig=1.-abs(fract(sig*(1.+fold*3.+sb.x*fold*2.5)*.5)*2.-1.);
+  /* stepped into a few flat levels, like a cheap quantiser */
+  float nst=2.+floor((1.-steps)*6.),lv=floor(sig*nst+.5)/nst,ed=abs(sig*nst-floor(sig*nst+.5))/max(fwidth(sig*nst),1e-4);
+  /* colouriser: each level gets a colour; the drifting carrier fringes the edges where the signal changes fast */
+  float car=(fwidth(sig)*res.y*.08)*sin(uv.x*res.x*.9+row*2.1+t*.7)*fold;
+  vec3 pc=pal(lv*1.6+car+csh(lv*7.,r)+.2*sb.y);col=ps(pc,lv*7.,r)*(.012+.16*pow(lv,3.)+.6*min(1.,fwidth(lv)*nst)*smoothstep(.1,.5,lv));
+  /* damage: noise in the tracking band, dropouts on the highs, a desaturated tint where the sync tore */
+  float nz=h21(vec2(floor(uv.x*res.x*.5),row)+fract(t*13.)*vec2(17.,31.));col=mix(col,vec3(nz)*.35*(.5+.5*lu0(pc)),tb*.8);
+  float dr=step(.9975-sb.z*.006*track-gk*.002,h21(vec2(row,floor(t*9.))))*step(h21(vec2(row,floor(t*9.)+1.)),.7);col+=dr*vec3(.2)*smoothstep(.0,.3,fract(uv.x*1.3+h21(vec2(row,7.))));
+  col=mix(col,vec3(lu0(col))*1.2,step(.001,abs(sh))*tear*.35);}
+ else if(form==2){/* synth: two ramp oscillators, one bent by the other, folded, then keyed into bands of colour; only the edges between bands are lit */
+  vec2 s=q*(.8+det*1.6);float a=dph;
+  float v=sin(s.x*2.1+a*.7+bend*(.4+sb.x*2.)*sin(s.y*1.3+a*.4))+sin(s.y*1.7-a*.5+sin(s.x*.9+a*.3)*(1.+sb.y*1.5))+.6*sin(length(s)*1.6-a*.9+sb.z);
+  v=sin(v*(.8+size*1.2));float nb=2.+floor(det*3.),lv=(v*.5+.5)*nb,k=floor(lv),f=fract(lv),e=min(f,1.-f)/max(fwidth(lv),1e-4);
+  col=ps(pal(k*.29+csh(k,r)),k,r)*(.03+.65*exp(-e*e*1.1));}
+ else if(form==5){/* vhs: a worn tape. The picture wobbles row by row (time-base error) and tears at the bottom where the heads switch,
+     colour smears to the right and fringes into rainbows at edges, hits leave bright streaks split into spectra, a tracking band of
+     coloured static drifts through, and dropouts fleck the black */
+  /* two layers. Faults belong to the tape and the machine, so they are worked out on the real screen and never mirror: row wobble, the head-switch
+     tear, the tracking band, zone splits and their seams, static, dropouts, streaks, smear. The picture (fields, their shapes and colours) is what
+     the mirror folds. Faults that push the picture sideways do so first, and the fold is applied to the pushed position: the mirrored picture is torn, not a torn picture mirrored */
+  float row=floor(uv.y*res.y),a=dph,rn=vn(vec2(row*.11,t*2.3))-.5,ty=fract(uv.y-tpy),tb=track*tpk*smoothstep(0.,.025,ty)*smoothstep(.09+track*.08,.05,ty);
+  /* one transport behind the faults: the tracking error (tpy, tpk) decides where the noise band sits and how strong it is, and it crawls as the error
+     drifts; tape tension (ten) loosens the time base, so the rows wobble more and the top of the picture bends sideways (flagging); the head-switch
+     tear always sits in the bottom rows. Hits knock the transport, and the faults follow */
+  float push=jit*(.006+.025*sb.x)*rn*(1.+ten*2.5)+jit*.12*pow(max(0.,1.-uv.y/.06),2.)*(h21(vec2(row,floor(t*15.)))-.3)*head*(1.+tpk)+tb*.05*(h21(vec2(row,floor(t*10.)))-.5)
+   +flag*(.02+.2*ten)*pow(max(0.,(uv.y-.76)/.24),2.)*(.65+.35*sin(t*2.1+uv.y*7.));
+  vec3 pic=vec3(0.);
+  /* zones: the screen splits into horizontal bands, as when a tape is spliced or the tracking slips. Each band has its own offset, field count,
+     colour, brightness and even its own field shape (with Vary up); strong hits move the splits */
+  float zs=floor(gt*.5),nzn=1.+floor(zones*4.+.5),zy=uv.y+.12*zones*(h21(vec2(zs,2.))-.5),zi=floor(zy*nzn),zh=h21(vec2(zi,zs+11.)),zh2=h21(vec2(zi,zs+23.)),zf=fract(zy*nzn);
+  float zon=nzn>1.?1.:0.;push+=zon*(zh-.5)*.35*zones;int fs=vary>.6&&zon>0.?int(mod(float(fsh)+floor(zh2*4.),4.)):fsh;
+  float zb=mix(1.,.35+1.1*zh2,zon*vary),zhue=zon*vary*zh*.8;
+  vec2 md=kal((vec2(uv.x+push,uv.y)-.5)*vec2(asp,1.),mir),mu=md/vec2(asp,1.)+.5;float x=mu.x;
+  if(tape==0||tape==2){/* fields: soft vertical bands of colour, bright at their left edge and smeared off to the right, some left black.
+     static: the same bands as a faded test card under heavy snow. Shapes: bars, waves (edges bend down the screen), blocks (each band broken
+     into stacked pieces), ramps (bands that brighten towards their right edge). Vary makes widths, brightness and timing uneven */
+   float N=(tape==2?7.:3.+floor(det*5.))*mix(1.,.5+zh*1.3,zon*vary),xw=x+vary*.075*sin(x*8.3+zs*1.7+zi*2.1),
+    xf=xw*N+.18*sin(mu.y*2.6+a*.4)+.05*sin(mu.y*17.+a)*sb.x;
+   if(fs==1)xf+=(.55+.3*sb.x)*sin(mu.y*(3.+det*6.)+a*.6+floor(xf)*.9)+.15*sin(mu.y*21.-a*1.3);
+   float i=floor(xf),f=fract(xf),on=tape==2?1.:step(.3,h21(vec2(i,floor(gt*.5)+1.)));
+   if(fs==2){float nb=3.+floor(det*6.),yb=floor(mu.y*nb+h21(vec2(i,5.))),hb=h21(vec2(i,yb+zs));on*=step(.3,hb);f=fract(f+(hb-.5)*.5*vary);}
+   /* colour smears to the right of the real screen, also in the mirrored half, where the picture runs backwards */
+   if(dFdx(mu.x)<0.)f=1.-f;
+   vec3 pc=mix(pal(i*.37+csh(i,r)+zhue+(fs==3?f*.35:0.)),spec(h21(vec2(i,3.))+zhue),rain*.55);float lvl=(tape==2?.16:.12+.3*h21(vec2(i,7.))*(.6+.6*sb.y))*(1.+size*.6)*zb*(1.+vary*(h21(vec2(i,9.))-.5));
+   float prof=fs==3?mix(1.,pow(f,1.6)*1.3,.85):mix(1.,exp(-f*2.6),.85);
+   pic=pc*on*lvl*(tape==2?1.:prof);
+   /* rainbow fringe where a field starts: the colour carrier lags the picture, so edges split into spectra (at the bright end for ramps) */
+   float fe=fs==3?1.-f:f;pic+=spec(fe*6.-.2)*rain*on*.5*exp(-fe*9.)*(tape==2?.6:1.)*zb;}
+  /* a thin torn seam where two zones meet */
+  if(zon>0.){float sd=min(zf,1.-zf)*res.y/nzn;pic+=(spec(zh+.2)*rain*.5+vec3(.25))*exp(-sd*sd*.5)*zones*smoothstep(.2,.6,h21(vec2(floor(uv.x*9.),zi)));}
+  /* streaks: each hit leaves a bright line, white at its core and split into a spectrum above and below, fading to the right and over time.
+     Shapes: thin, wide (thick soft bands of colour), broken (torn into dashes), bent (curving across the screen) */
+  /* streaks are faults laid over the finished picture, so they ignore the mirror, the zones and the fields' warping: straight across the real screen */
+  float kx=uv.x;
+  for(int k=0;k<6;k++){vec4 s4=strk[k];if(s4.y<0.)continue;float fk=float(k),sw=s4.w*(1.+vary*(h21(vec2(fk,s4.x))-.5));
+   float yo=lsh==3?(.025+.03*sb.x)*sin(kx*(4.+fk)+fk*2.+a*.3):0.,dy=(uv.y-s4.x-yo)*res.y,th=(.9+sw*1.8)*(lsh==1?3.2:1.),
+    hx=smoothstep(s4.z-.03,s4.z+.04,kx)*exp(-(kx-s4.z)/(.15+sw*.8)),fa=exp(-s4.y*(.25+.35*(1.-stk)))*min(1.,stk*1.4);
+   if(lsh==2)hx*=step(.4,h21(vec2(floor(kx*(6.+sw*18.)+fk*3.),fk+floor(s4.y*3.))));
+   float core=lsh==1?.35:.9;
+   pic+=(spec(.55+dy/(th*4.))*exp(-dy*dy/(th*th*5.))*.75*rain*1.4*(lsh==1?1.3:1.)+mix(vec3(.75,.9,1.),vec3(1.),.5)*exp(-dy*dy/(th*th*.6))*core)*hx*fa;}
+  /* noise: dropouts are short white flecks; static fills the tracking band and, on the static tape, the whole screen */
+  /* static is coarser sideways than up and down: the beam smears each speck along its row */
+  float sx=floor(uv.x*res.x/(2.+3.5*h21(vec2(row,floor(t*11.))))),nz=h21(vec2(sx,row)+fract(t*11.)*vec2(13.,29.)),nc2=h21(vec2(sx+5.,row)+fract(t*11.)*vec2(7.,3.));
+  float stc=tape==2?.35+.4*vnz:tb;pic=mix(pic,pic*.6+spec(nc2)*nz*nz*.35+vec3(nz)*.08,clamp(stc,0.,1.)*step(.25,nz));
+  /* dropouts, where the tape has lost its oxide: a short dash that starts sharply and trails off to the right like a comet. Most are patched by the
+     deck with the row above (so that row repeats), some flash white, a few go black. More of them in the tracking band */
+  {float slot=floor(t*9.),dh=h21(vec2(row,slot));if(dh<.01+vnz*.03+sb.z*.015+tb*.25){float x0=h21(vec2(row,slot+3.)),ln=.02+.1*h21(vec2(row,slot+5.)),dx=uv.x-x0;
+    if(dx>0.){float kind=h21(vec2(row,slot+7.)),tl=exp(-dx/ln)*step(dx,ln*4.);
+     if(kind<.45){if(dx<ln*1.5)pic=texture(prev,uv+vec2(0.,1./res.y)).rgb;}else if(kind<.82)pic+=vec3(.55)*tl;else pic*=1.-tl;}}}
+  col=ps(pic,1.,r);}
+ else{/* scan: rows of a raster, each lifted by a hidden landscape that the lows raise and the highs ripple. No hidden lines, like the real thing */
+  float nl=14.+floor(det*40.),I=0.,id=0.,hh=0.;
+  for(int j=0;j<54;j++){if(float(j)>=nl)break;float y0=-.86+(float(j)+.5)/nl*1.72,h=(fbm(vec2(q.x*1.2+dph*.12,y0*1.6-dph*.08))-.42)*(.25+size*.8)*(.45+sb.x*1.1+bend*.3)+.035*sb.z*sin(q.x*15.+dph*2.+float(j));
+   float g=exp(-pow(abs(q.y-y0-h)*res.y*.5/.85,2.));if(g>I){I=g;id=float(j);hh=h;}}
+  col=ps(pal(id/nl*.8+csh(id,r)),id,r)*I*(.35+hh*2.);}
+ vec3 pv=texture(prev,uv).rgb*dec;
+ /* glitch smear: slow circuits drag bright parts to the right */
+ float pa=0.;
+ if(form==1||form==5){/* the fader's lower half is the old range; the upper half lets the drag run most of the way across the screen.
+     No two rows drag alike: each has its own reach and its own strength, re-dealt now and then, so the smear is a comb of lines of different
+     lengths and brightness, not a flat wash */
+  float rw=floor(uv.y*res.y),sl=floor(gt*.7),hr=mix(h21(vec2(rw,sl)),h21(vec2(floor(rw/3.),sl+7.)),.5),hb=h21(vec2(rw,sl+3.));
+  float sk=smear<.5?smear*1.64:mix(.82,.965,(smear-.5)*2.);sk*=mix(1.,.62+.38*hr*hr+.06*hr,min(1.,smear*1.6));
+  pv=max(pv,texture(prev,uv-vec2(1.5/res.x,0.)).rgb*sk*mix(1.,.55+.6*hb,min(1.,smear*1.5)));
+  /* pink: worn tape bleeds a hot pink cast off to the left of bright parts, again row by row. It rides in the spare channel so it never feeds
+     back into the picture; the set adds it on top */
+  if(pink>0.){vec4 nb=texture(prev,uv+vec2(1.5/res.x,0.));float hp=mix(h21(vec2(rw,sl+11.)),h21(vec2(floor(rw/4.),sl+13.)),.5);
+   pa=min(1.,max(nb.a*mix(.86,.985,pink)*(.8+.2*hp),smoothstep(.03,.3,dot(nb.rgb,vec3(.299,.587,.114)))*(.5+.5*hp)));}}
+ o=vec4(min(max(pv,col),vec3(1.2)),pa);})GLSL";
+static const char* const TV_SHOW = R"GLSL(#version 330 core
+precision highp float;in vec2 uv;out vec4 o;
+uniform float t,asp,glow,flash,low,mid,high,lvl,ph,pz;uniform vec3 c1,c2,c3;
+vec3 pal(float i){i=mod(i,3.);return i<1.?mix(c1,c2,i):i<2.?mix(c2,c3,i-1.):mix(c3,c1,i-2.);}
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+vec3 hrot(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a),sa=sin(a);return c*ca+cross(k,c)*sa+k*dot(k,c)*(1.-ca);}
+/* mirror: off, 2, 4, 6 or 8 matching pieces. 6 and 8 fold the picture round the middle like a kaleidoscope, always matching left to right */
+vec2 kal(vec2 d,int m){if(m==1)d.x=abs(d.x);else if(m==2)d=abs(d);else if(m>2){float sg=6.2831853/(m==3?3.:4.),a=atan(d.x,d.y);a=abs(mod(a+sg*.5,sg)-sg*.5);d=length(d)*vec2(sin(a),cos(a));}return d;}
+float L(float d){float fw=max(fwidth(d),1e-4);return smoothstep(fw*1.5,0.,abs(d))+exp(-abs(d)/(fw*4.+.01))*.32*glow;}
+uniform sampler2D src;uniform vec2 res,scr;uniform int look;uniform int evon;uniform vec4 ev[4],ev2[4];uniform sampler2D old;uniform vec4 shut;uniform float clog,chue,cband,hum;uniform float pink,par,chroma,age,sig,skw,pull,lace,ring,fld;uniform float split,streak,scram,burn,keyk,gt,curve,scan,mask,bloomk,glass,bleed,ghost,snow,roll,wob,tear;uniform vec3 sb;
+const float FR=1.08;/* one frame plus the black bar between frames, seen only while the picture rolls */
+/* the pink cast arrives in the spare channel and goes over the picture, strongest on the dark parts */
+float lu(vec3 c){return dot(c,vec3(.299,.587,.114));}
+/* the processor: colour tools that belong to the picture itself, so they are applied as it is read and every fault after them lands on top.
+   scramble: each brightness level gets its own hue, reshuffled by strong hits. burn: bright parts turn to their negative. key: dark parts cut to black */
+vec3 proc(vec3 c,vec2 p){float l=lu(c);
+ if(scram>0.){float lv=floor(l*14.),hh=h21(vec2(lv,floor(gt)+.5))+.2*h21(vec2(floor(p.y/3.),floor(gt)+2.));c=max(hrot(c,hh*6.2832*min(1.,scram*1.3)),0.);c=max(mix(vec3(lu(c)),c,1.+scram*.5),0.);}
+ if(burn>0.)c=mix(c,(vec3(.85)-c)*l*1.3,smoothstep(.22,.55,l)*burn);
+ if(keyk>0.)c*=smoothstep(keyk*.3,keyk*.3+.04,l);return c;}
+/* pink is laid on last, after the other colour tools, so they cannot turn it into another colour. Far from its source the cast is a deep blue
+   violet, nearer it is hot pink, and at its strongest it burns towards white. Lit parts of the picture turn pink too. The cast takes the
+   place of the picture under it, so it stays pink and does not wash out to white */
+vec3 pinkOn(vec3 c,vec2 p){float y=mod(p.y,res.y*FR);if(pink<=0.||y>=res.y)return c;float a=texture(src,vec2(clamp(p.x,0.,res.x-1.),y)/res).a,l=min(1.,dot(c,vec3(.299,.587,.114)));
+ float rw=floor(p.y),sl=floor(gt*.7),hr=h21(vec2(rw,sl+31.)),hs=h21(vec2(floor(rw/2.),sl+37.));
+ /* the flipside: where pink runs off to the left of lit parts, a deep blue runs off to their right and settles in the dark, line by line,
+    and the edge between light and dark glints cyan */
+ float rch=res.x*(.06+.3*hr)*pink,b=0.,lp=dot(texelFetch(src,ivec2(clamp(p.x-1.,0.,res.x-1.),y),0).rgb,vec3(.299,.587,.114));
+ for(int k=1;k<6;k++){float lk=dot(texelFetch(src,ivec2(clamp(p.x-rch*float(k)/5.,0.,res.x-1.),y),0).rgb,vec3(.299,.587,.114));b=max(b,smoothstep(.03,.3,lk)*(1.-float(k)/6.5));}
+ float dark=1.-smoothstep(.06,.3,l);
+ c=mix(c,vec3(.06,.1,.95)*(.14+.75*b)*(.65+.5*hr),min(1.,pink*1.3)*dark*(.35+.65*b));
+ c+=vec3(.25,.95,1.)*smoothstep(.06,.3,abs(l-lp))*pink*.7*step(.5,hs);
+ vec3 pc=mix(vec3(.3,.1,.95),vec3(1.,.08,.62),smoothstep(.05,.4,a))+vec3(.1,.5,.3)*smoothstep(.8,1.,a);
+ c=mix(c,vec3(1.,.12,.66)*(l*1.5+.08)*(.7+.6*hr)+vec3(.25,.4,.3)*smoothstep(.6,1.,l),min(1.,pink*1.15)*smoothstep(.05,.3,l));
+ c=mix(c,pc*(.3+.9*a)*(.7+.6*hr),min(1.,a*pink*2.)*(1.-.5*smoothstep(.3,.9,l)));
+ /* streaks of brightness: on some rows the pink burns through to a pale hot line, for as far as the cast or the lit part runs */
+ float sk=step(.8,hs)*(.5+.5*h21(vec2(rw,sl+41.)));c+=vec3(1.,.72,.92)*sk*pink*max(a*.9,smoothstep(.1,.4,l)*.7);
+ return c;}
+vec3 fet(vec2 p){p.x=clamp(p.x,0.,res.x-1.);float y=mod(p.y,res.y*FR);if(y>=res.y)return vec3(0.);return proc(texelFetch(src,ivec2(floor(vec2(p.x,y))),0).rgb,p);}
+vec3 soft(vec2 p){float y=mod(p.y,res.y*FR);if(y>=res.y)return vec3(0.);return proc(texture(src,vec2(p.x,y)/res).rgb,p);}
+vec3 spec2(float u){return clamp(abs(fract(u+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);}
+vec3 feto(vec2 p){p.x=clamp(p.x,0.,res.x-1.);float y=mod(p.y,res.y*FR);if(y>=res.y)return vec3(0.);return proc(texelFetch(old,ivec2(floor(vec2(p.x,y))),0).rgb,p);}
+/* interlace: the picture arrives as two fields, every other row each time. The rows of the other field are a frame old and a little dimmer, so
+   moving edges comb */
+vec3 fetf(vec2 p){vec3 c=fet(p);if(lace>0.&&mod(floor(p.y)+fld,2.)>.5)c=mix(c,feto(p),lace)*(1.-lace*.25);return c;}
+/* the signal, as a set receives it: brightness and colour travel apart. Brightness keeps its detail (less on a worn tape). Colour has far less
+   detail, arrives a little late (so it sits to the right), wanders row by row on its own, and is shared with the row next to it */
+vec3 sg(vec2 p){vec3 c=fetf(p);
+ if(age>0.)c=mix(c,(c*2.+fet(p-vec2(1.,0.))+fet(p+vec2(1.,0.))+.5*fet(p-vec2(2.,0.))+.5*fet(p+vec2(2.,0.)))/5.,min(1.,age*1.2));
+ float cq=chroma+age*.5+sig*.3;if(cq<=0.)return c;
+ float dl=cq*2.2+(vn(vec2(floor(p.y)*.23,t*3.))-.5)*cq*3.,ws=0.;vec3 ch=vec3(0.);
+ for(int j=0;j<4;j++){float w=exp(-float(j)*.6);vec3 cj=fet(p-vec2(dl+float(j)*cq*1.6,0.));ch+=(cj-lu(cj))*w;ws+=w;}
+ {float w=.7*min(1.,cq);vec3 cj=fet(p-vec2(dl,-1.));ch+=(cj-lu(cj))*w;ws+=w;}
+ return max(lu(c)+ch/ws,0.);}
+void main(){vec2 d=uv*2.-1.;/* par: the tube's own shape, wide or 4:3; a 4:3 tube sits in the middle with the case either side */
+ d.x*=asp/par;float k=curve*.2;d*=1.+k*d.yx*d.yx;d*=1.-k*.25;
+ float rc=.035+curve*.07;vec2 a=(abs(d)-1.+rc)*vec2(par,1.);float sd=length(max(a,0.))+min(max(a.x,a.y),0.)-rc*par;float fw=fwidth(sd);float inside=smoothstep(fw,-fw,sd);
+ /* pull: the more light the tube has to make, the more its picture swells (here, with the lows) */
+ vec2 s=d*.5+.5,px=((s-.5)/(1.+pull*.035*(sb.x+.5*sb.y))+.5)*res;
+ /* the two fields sit half a row apart, so the picture shivers up and down very slightly */
+ px.y+=(fld-.5)*lace*.5;
+ /* hold: the lows wobble the lines sideways, a hit tears the top of the picture, and the picture can roll */
+ px.x+=res.x*(wob*.005*(.3+sb.x)*sin(s.y*7.+t*1.1)+tear*.035*exp(-(1.-s.y)*12.)*sin(s.y*40.+t*3.));px.y+=roll*res.y*FR;
+ /* pull: a bright row drags itself sideways, so edges under bright parts lean. sync: when the set loses lock the whole picture slants and wraps round */
+ if(pull>0.){float rb=0.;for(int j=0;j<4;j++)rb+=lu(soft(vec2((float(j)+.5)*.25*res.x,floor(px.y)+1.5)));px.x-=pull*res.x*.05*rb;}
+ if(skw!=0.){px.x+=skw*(s.y-.5)*res.x*1.5;px.x=mod(px.x,res.x);}
+ /* disturbances (glitch and vhs): short events that hits set off, each with its own place, size, length and seed, so no two look alike.
+    melt: below a ragged, slanted tear the columns drag the tear's colours downward into stripes. hook: a band slips sideways, hard at its top
+    and easing below, so stripes bend into hooks, with the colour guns split. bars: a band of grey static. shear: a band slants and jags */
+ float esp=0.,est=0.,edim=1.,eadd=0.;
+ /* hum bars: mains hum leaking into the picture as one or two wide soft dark bands that roll slowly up the screen, bending the picture a touch as they pass */
+ float hb=hum>0.?pow(.5+.5*sin(6.2832*(s.y-t*.06)),3.)*.75+pow(.5+.5*sin(6.2832*(s.y*2.-t*.047)+1.3),4.)*.4:0.;px.x+=hum*res.x*.008*hb;
+ /* shuttle: the deck is paused or winding with the picture still on. Thick bars of static cross the screen, holding still (pause) or sweeping
+    through (winding), and every row shakes. shut = on, bar position, how many bars, seed. It snaps on and off */
+ if(shut.x>.5){float yy=fract((s.y+shut.y)*shut.z),bw=.2+.25*h21(vec2(shut.w,floor(yy*0.)+2.)),rj=h21(vec2(floor(px.y),floor(t*30.)+shut.w))-.5;px.x+=rj*3.;
+  if(yy<bw){est=1.;px.x+=rj*res.x*.08;}else px.x+=res.x*.02*(yy-bw)*sin(shut.w*9.);}
+ if(evon==1)for(int k=0;k<4;k++){vec4 e=ev[k],e2=ev2[k];if(e.x<.5)continue;float life=e.y,sy=s.y,sd=e2.z;
+  /* timing: a disturbance snaps on at once, holds, then breaks up and drops out in stutters (whole video frames on or off), the way a tape loses and regains lock.
+     The stutter rate and pattern are its own, from its seed */
+  float ch=floor(t*(9.+h21(vec2(sd,1.))*12.)),st=h21(vec2(ch,sd)),tail=smoothstep(.5,1.,life),env=step(tail*1.02,st)*step(life,.999),jmp=.75+.5*h21(vec2(ch,sd+5.));
+  if(e.x<1.5){/* melt, after the reference: below a sharp tear every column of the picture is dragged dead straight to the edge of the screen.
+     The tear is a slanted line broken into steps, with fine saw teeth: one tooth per column, so each column starts from its own row and carries that
+     row's colour. Nothing is added: the stripes are only as fine and as varied as the picture under the tear. Above the tear the picture shears
+     sideways along the slant, row by row, in a ragged band */
+   float col=floor(px.x),hc=h21(vec2(col,sd+3.)),nst=3.+floor(h21(vec2(sd,2.))*6.),grp=floor(s.x*nst+h21(vec2(sd,5.))),
+    yt=e.z+e2.y*(s.x-.5)+(.05+.09*h21(vec2(sd,4.)))*(h21(vec2(grp,sd))-.5)+(.012+.03*h21(vec2(grp,sd+1.)))*(hc-.5),
+    front=min(1.,life*(3.+2.*h21(vec2(sd,7.))))*1.6*(.8+.4*hc)*(h21(vec2(col,sd+21.))<.45?.12+.88*h21(vec2(col,sd+22.)):1.),dd=e2.x>0.?yt-sy:sy-yt,cw=.05+.1*h21(vec2(sd,6.));
+   if(env>.5){
+    if(dd>0.&&dd<front){px.y=(yt+(e2.x>0.?1.:-1.)*(h21(vec2(col,sd+23.))<.4?h21(vec2(col,sd+24.))*cw*1.6:0.))*res.y+roll*res.y*FR;float kk=0.;for(int j=0;j<2;j++)kk+=step(h21(vec2(sd,float(j)+9.))*.8+.1,dd)*(h21(vec2(sd,float(j)+13.))<.5?-1.:1.);px.x+=kk;}
+    else if(dd<=0.&&dd>-cw){float u=1.+dd/cw,rw=floor(px.y),hr=h21(vec2(rw,sd+11.));px.x+=u*res.x*(clamp(e2.y,-.6,.6)*.25+sign(e2.y+.001)*.03)*(.5+hr)+u*(hr-.5)*4.;}}}
+  else if(e.x<2.5){float dd=(e.z-sy)/max(e.w,.01);if(dd>0.&&dd<1.){px.x+=env*jmp*e2.x*res.x*1.4*(exp(-dd*6.)+.15*(1.-dd));esp+=env*(.6+abs(e2.x)*2.);}}
+  else if(e.x<3.5){float yb=e.z+life*e2.y*.25+.01*(jmp-1.);if(abs(sy-yb)<e.w*.22*jmp)est=max(est,env);}
+  else{float dd=(e.z-sy)/max(e.w,.01);if(dd>0.&&dd<1.)px.x+=env*(jmp*e2.x*res.x*dd*1.6+(h21(vec2(floor(px.y),sd))-.5)*e2.y*res.x*.15);}}
+ /* ORDER OF EFFECTS. The picture travels the way a real one does, and each stage only sees what came before it:
+    1 the picture and its processor (scramble, burn, key are applied as the picture is read, in proc)
+    2 the tape: streak, pink and blue, static bars from disturbances and shuttle, head clog, tape age
+    3 the aerial: ghost, hum, snow
+    4 the set's circuits: brightness and colour decoded apart (sg, bleed), ring, colour lock, then the colour killer of a weak signal
+    5 the tube: gun split, phosphor colour, interlace, beam, mask, glow, glass
+    (positions are undone in the reverse order above: glass, then sync, then hum, then tape.) */
+ vec3 c=sg(px);
+ /* split: the red and blue guns drift apart, fringing edges magenta and cyan. It is a fault of the tube, but it has to be read here, from three places in the picture */
+ float spl=split+esp;if(spl>0.){float o=spl*(2.5+sb.x*3.);c=vec3(sg(px+vec2(o,0.)).r,c.g,sg(px-vec2(o,0.)).b);}
+ /* colour bleeds to the right, as on a weak signal: brightness stays sharp, colour smears */
+ if(bleed>0.){vec3 ch=vec3(0.);float wsum=0.;for(int j=0;j<5;j++){float w=exp(-float(j)*.7);vec3 cj=fet(px-vec2(float(j)*bleed*1.4,0.));ch+=(cj-lu(cj))*w;wsum+=w;}c=lu(c)+mix(c-lu(c),ch/wsum,min(1.,bleed*1.5));c=max(c,0.);}
+ /* --- 2 the tape --- */
+ /* streak: on some rows the colour gets stuck and drags far to the right; hits pick new rows */
+ if(streak>0.){float rw=floor(px.y),hs=h21(vec2(rw*.37,floor(gt*2.)));if(hs<streak*.6){float L=4.+h21(vec2(rw,floor(gt)))*res.x*.25*streak;vec3 st=vec3(0.);
+  for(int j=1;j<7;j++){vec3 cj=fet(px-vec2(L*float(j)/6.,0.));st=max(st,cj*(1.-float(j)/8.));}c=max(c,st*(.6+.4*hs));}}
+ c=pinkOn(c,px);
+ if(est>0.){float n=h21(floor(px/vec2(2.,1.))+fract(t*23.)*vec2(41.,17.));c=mix(c,vec3(.12+.32*n*n)*vec3(.95,1.,1.05),est);}
+ c=c*edim+vec3(eadd)*step(.03,lu(c));
+ /* head clog: dirt on the tape head. The picture goes weak and breaks into streaks of noise, in bands that wander, more and more until a knock clears it */
+ if(clog>0.){float rw=floor(px.y),tt=floor(t*13.),n=h21(vec2(floor(px.x/(5.+22.*h21(vec2(rw,tt)))),rw)+tt*vec2(7.,13.)),bd=vn(vec2(s.y*5.+t*.6,t*1.1)),
+   k=smoothstep(1.05-clog*1.1,1.25-clog*.9,bd*.7+n*.55);c=mix(c*(1.-.6*clog),vec3(.06+.5*n*n)*vec3(.95,1.,1.05),k);}
+ /* a worn tape: grain that is longer than it is tall, big soft blotches of wrong colour, washed out colour and lifted blacks */
+ if(age>0.){float an=h21(vec2(floor(px.x/3.),floor(px.y))+fract(t*17.)*vec2(31.,57.));vec3 cb=spec2(vn(vec2(px.x/13.,px.y/3.)+floor(t*20.)*vec2(17.,9.))*2.);
+  c=max(c+(an-.5)*age*.13+(cb-lu(cb))*age*.16*(.25+lu(c)),0.);c=mix(c,vec3(lu(c)),age*.25)+age*.012;}
+ /* --- 3 the aerial --- */
+ {float gho=ghost+sig*.5;if(gho>0.)c+=gho*.3*fet(px-vec2(res.x*.045,0.))*vec3(.9,.95,1.);}
+ c*=1.-min(.85,hum*.9*hb);
+ /* snow is noise in the signal, so it is made of picture pixels and goes through the beam and the mask like everything else */
+ {float sn=snow+sig*.7;if(sn>0.){float n=h21(floor(px/vec2(1.6,1.))+fract(t*29.7)*vec2(91.3,37.9));c=c*(1.-sn*.2)+vec3(n*n)*sn*.3;}}
+ /* --- 4 the set's circuits --- */
+ /* ring: the circuits overshoot at a sharp edge and take a moment to settle, leaving a bright lip and faint echoes to its right */
+ if(ring>0.){float l0=lu(c),l2=lu(fet(px-vec2(2.,0.))),l4=lu(fet(px-vec2(4.,0.))),l6=lu(fet(px-vec2(6.,0.)));c=max(c+ring*(.55*(l0-l2)-.5*(l2-l4)+.25*(l4-l6)),0.);}
+ /* colour lock: the set's colour reference drifts, so every hue slides round together and then snaps back; when it loses lock altogether the hues run down the screen in bands */
+ if(chue!=0.||cband>0.)c=max(hrot(c,chue+cband*(s.y*18.85+t*11.)),0.);
+ /* a weak signal: the picture fades and the set keeps losing the colour, in whole frames or in bands, and showing black and white */
+ if(sig>0.){float kb=step(vn(vec2(s.y*1.7+floor(t*7.)*3.1,floor(t*7.))),sig*.75);c=mix(c,vec3(lu(c)),kb)*(1.-.25*sig);}
+ /* --- 5 the tube --- */
+ if(look==2){float l=lu(c)*1.25;c=mix(c1*.95,mix(c1,vec3(1.),.45),clamp(l-.6,0.,1.))*l;}
+ /* bright parts bloom: a hard-driven beam is fatter, so bright pixels spill into their neighbours while dark ones stay thin */
+ if(bloomk>0.){vec3 nb=max(fet(px-vec2(1.,0.)),fet(px+vec2(1.,0.)));c=max(c,nb*smoothstep(.55,1.1,lu(nb))*bloomk*.8);}
+ c*=1.-lace*.05*fld;
+ /* each row of pixels is a beam: thinner in the dark, fatter where it is bright, with a dark gap between rows */
+ vec2 f=fract(px)-.5;float lm=max(c.r,max(c.g,c.b)),wd=mix(.5,.2,scan)*(1.+lm*.6);c*=mix(1.,exp(-f.y*f.y/(2.*wd*wd))*1.3,scan);
+ /* the phosphor mask: dots in threes (tube), stripes (grille), or one phosphor (mono). Each picture pixel shows a little gap at its sides */
+ float P=scr.x/res.x,cx=px.x*3.,lx=fract(cx)-.5;vec3 oh=vec3(0.);float ci=mod(floor(cx),3.);oh[int(ci)]=1.;
+ vec3 m;if(look==0){float ly=fract(px.y*2.+.5*mod(floor(cx/3.),2.))-.5;m=oh*smoothstep(.5,.28,length(vec2(lx,ly*.85)))*2.2;}
+ else if(look==1)m=oh*smoothstep(.5,.25,abs(lx))*2.;else m=vec3(.7+.6*smoothstep(.5,.2,abs(lx)));
+ c*=mix(vec3(1.),m,mask)*mix(1.,smoothstep(.5,.38,abs(f.x))*1.1,mask*.5);
+ /* glow round bright parts, as light spreads inside the thick glass */
+ if(bloomk>0.){vec3 g=vec3(0.);for(int i=0;i<8;i++){float an=float(i)*.785+.39;g+=soft(px+vec2(cos(an),sin(an))*(i%2==0?2.5:5.5));}if(look==2)g=c1*lu(g);c+=g/8.*bloomk*.55;}
+ /* the glass: never quite black, a little darker at the edges, a soft sheen from a window behind you */
+ vec3 base=vec3(.03,.034,.033);c+=base;
+ c*=1.-.42*curve*pow(length(d)*.72,3.);
+ c+=vec3(.75,.8,.85)*glass*(.05*exp(-pow(length((d-vec2(-.5,.55))*vec2(.85,1.7)),2.)*2.6)+.02*smoothstep(.85,1.,d.y)*(1.-abs(d.x)));
+ /* the case round the screen, catching a little of the screen's light near its edge */
+ /* a thin lit rim where the glass meets the case */
+ vec3 bz=vec3(.011,.011,.012)+vec3(.05,.055,.06)*exp(-abs(sd)*90.)+soft(clamp(s,.02,.98)*res)*.08*exp(-max(sd,0.)*14.);
+ o=vec4(mix(bz,c,inside),1.);})GLSL";
 }

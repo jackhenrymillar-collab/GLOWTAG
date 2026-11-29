@@ -217,7 +217,7 @@ void Visualiser::toggleMaximised()
 void Visualiser::setup (const juce::String& words)
 {
     const auto w = juce::StringArray::fromTokens (words, " ,", {});
-    static const char* const styles[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture" };
+    static const char* const styles[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv" };
     for (int i = 0; i < numStyles; ++i) if (w.contains (styles[i])) settings.style = i;
     page = w.contains ("routing") ? 1 : 0;
     for (auto& word : w)
@@ -234,6 +234,7 @@ void Visualiser::setup (const juce::String& words)
             {
                 auto all = settings.toVar();
                 if (all["faders"].hasProperty (key)) { all["faders"].getDynamicObject()->setProperty (key, text.getFloatValue()); settings.fromVar (all); }
+                else if (all["choices"].hasProperty (key)) { all["choices"].getDynamicObject()->setProperty (key, text.getIntValue()); settings.fromVar (all); }      // any word choice: vaspect=1
             }
         }
     if (w.contains ("scenes")) { scenes[0] = settings; scenes[2] = settings; scene = 2; }
@@ -486,24 +487,19 @@ void Visualiser::renderOpenGL()
 }
 
 //==============================================================================
-// The controls: the Monitor layout settled in the mockup. The picture has a screen of its own at the
-// top left; every section is on show at once as a card, three beside the screen and a row beneath it.
+// The controls: the Monitor layout settled in the mockup. A bar along the top holds the modes, the looks and
+// the scenes; under it the shape card stands beside the picture's screen; the other sections are a row beneath.
+// On the routing page the music follow card takes the shape card's place.
 
 namespace
 {
     // Each card's own height when it is 392 wide, and the widest its contents are allowed to spread
-    //                              head    pics    scenes  shape   colour  motion  trails  special bands   gates   route
-    constexpr float cardHeight[] = { 356.0f, 250.0f, 128.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 452.0f, 452.0f, 452.0f };
-    constexpr float cardSpread[] = { 470.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 840.0f };
+    //                              top     follow  shape   colour  motion  signal  trails  special bands   gates   route
+    constexpr float cardHeight[] = { 118.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 452.0f, 452.0f, 452.0f };
+    constexpr float cardSpread[] = { 4000.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 840.0f };
     constexpr float designWidth = 1700.0f, designHeight = 894.0f;       // smaller windows shrink the whole panel to fit
 
-    // Kaleidoscope, lotus and picture have more shape and colour controls: those cards are wider, and trails gives up the room
-    //                                  shape  colour motion trails special
-    constexpr float wideCards[3][5] = { { 1.35f, 1.45f, 0.9f, 0.42f, 0.88f },
-                                        { 1.08f, 1.45f, 1.0f, 0.42f, 1.05f },
-                                        { 1.05f, 1.4f,  1.1f, 0.42f, 1.03f } };
-
-    float cardScale (int card, juce::Rectangle<float> box, float drawnFor) { return juce::jmin (box.getWidth() / drawnFor, box.getHeight() / cardHeight[card]); }
+    float cardScale (juce::Rectangle<float> box, float drawnWide, float drawnTall) { return juce::jmin (box.getWidth() / drawnWide, box.getHeight() / drawnTall); }
 
     // Where a frequency sits along the listening bands' scale, and back
     float hzToT (float hz) { return std::log (hz / Settings::lowestHz) / std::log (Settings::highestHz / Settings::lowestHz); }
@@ -520,6 +516,7 @@ Visualiser::Layout Visualiser::layout() const
 {
     Layout l;
     l.designWidth.fill (panelWidth);
+    for (size_t n = 0; n < l.designHeight.size(); ++n) l.designHeight[n] = n < (size_t) cChrome ? cardHeight[n] : 306.0f;
     const float w = (float) getWidth(), h = (float) getHeight();
     const float size = 19.0f;
     if (maximised || w < 80.0f || h < 80.0f)
@@ -537,17 +534,15 @@ Visualiser::Layout Visualiser::layout() const
     // The row of sections is only as tall as its cards need, so the screen gets the rest
     const bool routing = page == 1;
     const float rowHeight = routing ? AH * 0.45f : juce::jmin (AH * 0.44f, (AW - 4.0f * g) / 5.0f / panelWidth * 306.0f + 6.0f);
-    const float sh = std::round (AH - g - rowHeight), rw = juce::jlimit (300.0f, 480.0f, AW * 0.25f);
-    l.screen = (juce::Rectangle<float> (X0, Y0, AW - rw - g, sh) * l.Z).toNearestInt().toFloat();
+    const float sh = std::round (AH - g - rowHeight), th = juce::jlimit (84.0f, 104.0f, AH * 0.105f), y1 = Y0 + th + g, ssh = sh - th - g;
+    const float rw = juce::jlimit (320.0f, 520.0f, AW * 0.27f);
+    put (cTop, X0, Y0, AW, th);
+    l.screen = (juce::Rectangle<float> (X0 + rw + g, y1, AW - rw - g, ssh) * l.Z).toNearestInt().toFloat();
+    // The card beside the screen is as tall as the screen: its contents are told how much room they have
+    const int side = routing ? cFollow : cShape;
+    put (side, X0, y1, rw, ssh);
+    l.designHeight[(size_t) side] = juce::jmax (306.0f, ssh / (rw / panelWidth));
 
-    const float total = cardHeight[cHead] + cardHeight[cPics] + cardHeight[cScenes], room = sh - 2.0f * g;
-    float y = Y0;
-    for (int n : { cHead, cPics, cScenes })
-    {
-        const float ch = room * cardHeight[n] / total;
-        put (n, X0 + AW - rw, y, rw, ch);
-        y += ch + g;
-    }
     const float ry = Y0 + sh + g;
     if (routing)
     {
@@ -556,22 +551,26 @@ Visualiser::Layout Visualiser::layout() const
         put (cGates, X0 + w1 + g, ry, w2, rowHeight);
         put (cRoute, X0 + w1 + w2 + 2.0f * g, ry, AW - w1 - w2 - 2.0f * g, rowHeight);
     }
-    else if (settings.style >= kaleido)
-    {
-        const auto& weight = wideCards[settings.style - kaleido];
-        const float unit = (AW - 4.0f * g) / 5.0f;
-        float x = X0;
-        for (int i = 0; i < 5; ++i)
-        {
-            put (cShape + i, x, ry, unit * weight[i], rowHeight);
-            l.designWidth[(size_t) (cShape + i)] = panelWidth * weight[i];
-            x += unit * weight[i] + g;
-        }
-    }
     else
     {
-        const float cw = (AW - 4.0f * g) / 5.0f;
-        for (int i = 0; i < 5; ++i) put (cShape + i, X0 + (float) i * (cw + g), ry, cw, rowHeight);
+        // The bottom row: shape has moved up beside the screen, so these cards are wider; tv adds its signal card
+        struct Row { int count; int cards[5]; float weight[5]; };
+        static const Row plainRow   { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.2f, 1.2f, 0.6f, 1.0f, 0.0f } },
+                         kaleidoRow { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.45f, 0.9f, 0.42f, 0.88f, 0.0f } },
+                         lotusRow   { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.45f, 1.0f, 0.42f, 1.05f, 0.0f } },
+                         pictureRow { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.4f, 1.1f, 0.42f, 1.03f, 0.0f } },
+                         tvRow      { 5, { cColour, cMotion, cSignal, cTrails, cSpecial }, { 1.36f, 1.04f, 1.04f, 0.42f, 1.14f } };
+        const auto& row = settings.style == tvStyle ? tvRow : settings.style == pictureStyle ? pictureRow : settings.style == lotus ? lotusRow : settings.style == kaleido ? kaleidoRow : plainRow;
+        float total = 0.0f;
+        for (int i = 0; i < row.count; ++i) total += row.weight[i];
+        const float unit = (AW - (float) (row.count - 1) * g) / total;
+        float x = X0;
+        for (int i = 0; i < row.count; ++i)
+        {
+            put (row.cards[i], x, ry, unit * row.weight[i], rowHeight);
+            l.designWidth[(size_t) row.cards[i]] = panelWidth * row.weight[i] * 5.0f / total;
+            x += unit * row.weight[i] + g;
+        }
     }
     const float fs = 15.0f * l.Z, tw = Neon::textWidth ("fill window", fs);
     l.box[cChrome] = { l.screen.getRight() - 20.0f * l.Z - tw, l.screen.getBottom() - 34.0f * l.Z, tw + 12.0f * l.Z, 28.0f * l.Z };
@@ -900,17 +899,24 @@ struct Visualiser::Draw
     }
 
     // Picture buttons: the look (row 0) and the form (row 1) of the mode
+    static int iconCount (int style, int row)
+    {
+        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 6 } };
+        return counts[style][row];
+    }
     void iconRow (int row, float x, float y, float bw, juce::Colour c)
     {
-        static const char* const names[numStyles][2][4] = { { { "smoke", "oil", "neon", nullptr }, { "blot", "petals", "rays", "tiles" } },
-                                                            { { "lamp", "glass", "neon", nullptr }, { "drift", "lava", "orbit", "mirror" } },
-                                                            { { "grains", "dust", "bulbs", nullptr }, { "square", "round", "ripple", nullptr } },
-                                                            { { "glow", "lines", "relief", nullptr }, { "coral", "cells", "maze", nullptr } },
-                                                            { { "glass", "jewels", "neon", nullptr }, { "wheel", "tiles", "facets", nullptr } },
-                                                            { { "soft", "glass", "neon", nullptr }, { "petals", "scales", "spikes", nullptr } },
-                                                            { { "smoke", "oil", "neon", nullptr }, { "pours", "beats", "parts", "melts" } } };
+        static const char* const names[numStyles][2][6] = { { { "smoke", "oil", "neon" }, { "blot", "petals", "rays", "tiles" } },
+                                                            { { "lamp", "glass", "neon" }, { "drift", "lava", "orbit", "mirror" } },
+                                                            { { "grains", "dust", "bulbs" }, { "square", "round", "ripple" } },
+                                                            { { "glow", "lines", "relief" }, { "coral", "cells", "maze" } },
+                                                            { { "glass", "jewels", "neon" }, { "wheel", "tiles", "facets" } },
+                                                            { { "soft", "glass", "neon" }, { "petals", "scales", "spikes" } },
+                                                            { { "smoke", "oil", "neon" }, { "pours", "beats", "parts", "melts" } },
+                                                            { { "tube", "grille", "mono" }, { "scope", "glitch", "synth", "feedback", "scan", "vhs" } } };
         const int style = S().style, key = row == 0 ? S().surfaceKey() : S().formKey();
-        for (int i = 0; i < 4 && names[style][row][i] != nullptr; ++i)
+        const float wordSize = style == tvStyle && row == 1 ? 14.0f : 16.0f;       // six channels: their names are set a little smaller
+        for (int i = 0; i < iconCount (style, row); ++i)
         {
             if (Theme::get().isRainbow()) c = Theme::get().pal (i + (row == 1 ? 3 : 0));
             const bool on = S().w[(size_t) key] == i;
@@ -924,7 +930,7 @@ struct Visualiser::Draw
                 for (auto pt : line) p.push_back ({ cx + pt.x * sc, cy + pt.y * sc });
                 tube (p, c, 0.85f, ! on);
             }
-            word (names[style][row][i], cx, cy + 40.0f, 16.0f, c, on, Neon::Align::centre);
+            word (names[style][row][i], cx, cy + 40.0f, wordSize, c, on, Neon::Align::centre);
             hit ({ bx, fy, fw, fh }, {}, [this_ = &v, key, i] { this_->settings.w[(size_t) key] = i; this_->edited = true; this_->changed(); });
         }
     }
@@ -1170,6 +1176,128 @@ struct Visualiser::Draw
         else { trailWords (x, y); sfader (F::ztrails, x, y + 52.0f, w, nc(), comet); }
     }
 
+    // TV: each channel has its own shape controls; glitch and vhs add disturbances to motion
+    void tvSection (int which, float x, float y, float w)
+    {
+        const float hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
+        const int form = S().w[C::vform];
+        const bool taped = form == 1 || form == 5;
+        const juce::StringArray mirrors { "off", "2-way", "4-way", "6-way", "8-way" };
+        if (which == 0)
+        {
+            const float room = juce::jmax (244.0f, piece.designHeight - 84.0f);      // the shape card is as tall as the screen: the rows spread to use it
+            if (form == 5)
+            {
+                // vhs: the tape's own controls
+                static const int keys[5][3] = { { F::vpix, F::vtrack, F::vdet }, { F::vstk, F::vrain, F::vnoise }, { F::vjit, F::vhead, F::vflag }, { F::vzone, F::vvary, -1 }, { F::vsmear, F::vpink, -1 } };
+                static const Shape kinds[5][3] = { { jag, plain, plain }, { rings, plain, jag }, { wave, plain, wave }, { jag, wave, plain }, { plain, plain, plain } };
+                const float rg = juce::jmin (40.0f, 26.0f + (room - 244.0f) / 9.0f), fy = y + 4.0f * rg + 26.0f, sp = juce::jmin (66.0f, (room - 4.0f * rg - 34.0f) / 4.0f);
+                row ("tape", C::vtape, { "fields", "streaks", "static" }, x, y + 2.0f);
+                row ("fields", C::vfshape, { "bars", "waves", "blocks", "ramps" }, x, y + 2.0f + rg);
+                row ("lines", C::vlshape, { "thin", "wide", "broken", "bent" }, x, y + 2.0f + rg * 2.0f);
+                row ("mirror", C::vmirror, mirrors, x, y + 2.0f + rg * 3.0f);
+                const float tw = (w - 40.0f) / 3.0f;
+                for (int i = 0; i < 5; ++i)
+                    for (int j = 0; j < 3; ++j)
+                        if (keys[i][j] >= 0) sfader (keys[i][j], x + (float) j * (tw + 20.0f), fy + (float) i * sp, tw, nc(), kinds[i][j]);
+            }
+            else if (form == 1)
+            {
+                // glitch: the circuit's own controls
+                static const int keys[5][2] = { { F::vpix, F::vsize }, { F::vdet, F::vtear }, { F::vfold, F::vsteps }, { F::vtrack, F::vsmear }, { F::vpink, -1 } };
+                static const Shape kinds[5][2] = { { jag, plain }, { wave, jag }, { rings, jag }, { plain, plain }, { plain, plain } };
+                const float rg = juce::jmin (48.0f, 32.0f + (room - 244.0f) / 8.0f), sp = juce::jmin (74.0f, (room - 2.0f * rg - 32.0f) / 4.0f);
+                row ("pattern", C::vpat, { "bars", "blobs", "texture", "rings", "lines" }, x, y + 4.0f);
+                row ("mirror", C::vmirror, mirrors, x, y + 4.0f + rg);
+                for (int i = 0; i < 5; ++i)
+                {
+                    const float yy = y + 2.0f * rg + 24.0f + (float) i * sp;
+                    sfader (keys[i][0], x, yy, hw, nc(), kinds[i][0]);
+                    if (keys[i][1] >= 0) sfader (keys[i][1], x2, yy, hw, nc(), kinds[i][1]);
+                }
+            }
+            else if (form == 0)
+            {
+                // scope: the figure the beam draws, and how the beam behaves
+                static const int keys[5][2] = { { F::vpix, F::vsize }, { F::vdet, F::vbend }, { F::vevo, F::vdetune }, { F::vdwell, F::vslew }, { F::vgrid, -1 } };
+                static const Shape kinds[5][2] = { { jag, plain }, { wave, rings }, { rings, wave }, { plain, wave }, { plain, plain } };
+                const float sp = juce::jmin (74.0f, (room - 70.0f) / 4.4f);
+                row ("figure", C::vfig, { "lissajous", "rose", "tunnel", "stack", "loops" }, x, y + 4.0f);
+                for (int i = 0; i < 5; ++i)
+                {
+                    const float yy = y + 62.0f + (float) i * sp;
+                    sfader (keys[i][0], x, yy, hw, nc(), kinds[i][0]);
+                    if (keys[i][1] >= 0) sfader (keys[i][1], x2, yy, hw, nc(), kinds[i][1]);
+                }
+                cap ("evolve: the figure morphs and tumbles", x2, y + 62.0f + 4.0f * sp - 8.0f);
+                cap ("detune: the line opens into a ribbon", x2, y + 62.0f + 4.0f * sp + 6.0f);
+            }
+            else
+            {
+                static const char* const detail[] = { "how many loops the trace makes", "how busy the patterns are", "how many bands of colour", "how many loops the trace makes", "how many lines in the raster", "how many bands of colour" };
+                const float f = juce::jmin (1.45f, room / 244.0f), y2 = y + 24.0f + 78.0f * f, y3 = y + 24.0f + 152.0f * f;
+                sfader (F::vpix, x, y + 24.0f, w, nc(), jag);
+                cap ("how many lines the picture is made of: " + juce::String (juce::roundToInt (48.0f + S().v[F::vpix] * 232.0f)) + " now", x, y + 46.0f);
+                sfader (F::vdet, x, y2, hw, nc(), wave);     cap (detail[juce::jlimit (0, 5, form)], x, y2 + 22.0f);
+                sfader (F::vsize, x2, y2, hw, nc(), plain);  cap ("how much of the screen it fills", x2, y2 + 22.0f);
+                sfader (F::vbend, x, y3, w, nc(), rings);    cap ("how far the lows bend and swell the picture", x, y3 + 22.0f);
+            }
+        }
+        else if (which == 1)
+        {
+            static const char* const says[4][2] = { { "each hit sends a ring of new", "colour out across the screen" }, { "each hit, parts of the picture", "trade to their next colour" },
+                                                    { "colours drift round, faster", "when the music is louder" }, { "lows, mids and highs each", "shift their own colours" } };
+            wrow ("tones", S().tonesKey(), { "one", "complement", "split", "triad" }, x, y, nc(), true);
+            hueWheel (x + 56.0f, y + 98.0f, 48.0f);
+            cap ("round for hue,", x + 12.0f, y + 172.0f);
+            cap ("in and out for tint", x + 12.0f, y + 186.0f);
+            const float bx = x + 140.0f, cw = 218.0f, cx = x + w - cw, bw = cx - 26.0f - bx;
+            sfader (F::vpsy, bx, y + 50.0f, bw, {}, rainbow);
+            sfader (F::vsplit, bx, y + 98.0f, bw, nc(), plain);
+            sfader (F::vscram, bx, y + 146.0f, bw, nc(), jag);
+            sfader (F::vburn, bx, y + 194.0f, bw, nc(), wave);
+            sfader (F::vstreak, cx, y + 50.0f, cw, nc(), plain);
+            sfader (F::vkey, cx, y + 98.0f, cw, nc(), plain);
+            row ("colours", C::vcolour, { "ring", "swap", "flow", "bands" }, cx, y + 136.0f);
+            sfader (F::vwash, cx, y + 176.0f, cw, nc(), rings);
+            for (int i = 0; i < 2; ++i) cap (says[juce::jlimit (0, 3, S().w[C::vcolour])][i], cx, y + 198.0f + (float) i * 14.0f);
+        }
+        else if (which == 2)
+        {
+            auto roll = [r = &v.readout] { return r->roll.load() * juce::MathConstants<float>::twoPi; };
+            if (taped)
+            {
+                // glitch and vhs: disturbances join the motion card
+                wheel (F::vroll, x + 50.0f, y + 44.0f, 38.0f, nc(), roll, "roll");
+                const float rx = x + 150.0f, rw = w - 150.0f;
+                sfader (F::vdrift, rx, y + 18.0f, rw, nc(), plain);
+                sfader (F::vhold, rx, y + 60.0f, rw, nc(), plain);
+                sfader (F::vsync, rx, y + 102.0f, rw, nc(), wave);
+                sfader (F::vmelt, x, y + 150.0f, hw, nc(), plain);
+                sfader (F::vhook, x2, y + 150.0f, hw, nc(), wave);
+                sfader (F::vbars, x, y + 194.0f, hw, nc(), jag);
+                sfader (F::voften, x2, y + 194.0f, hw, nc(), rings);
+                cap ("disturbances: each one lands in its own place, size and length", x, y + 218.0f);
+            }
+            else
+            {
+                wheel (F::vroll, x + 58.0f, y + 50.0f, 44.0f, nc(), roll, "roll");
+                cap ("hits roll it a frame, slowly", x, y + 140.0f);
+                const float rx = x + 172.0f, rw = w - 172.0f;
+                sfader (F::vdrift, rx, y + 24.0f, rw, nc(), plain);   cap ("how fast it moves on its own", rx, y + 46.0f);
+                sfader (F::vhold, rx, y + 92.0f, rw, nc(), plain);    cap ("a loose hold: the picture creeps up", rx, y + 114.0f);
+                sfader (F::vsync, x, y + 184.0f, w, nc(), wave);      cap ("lows wobble the lines sideways; hits tear the top a little", x, y + 206.0f);
+            }
+        }
+        else
+        {
+            trailWords (x, y);
+            sfader (F::vtrails, x, y + 52.0f, w, nc(), comet);
+            cap ("phosphor glowing on", x, y + 74.0f);
+            cap ("after the beam", x, y + 88.0f);
+        }
+    }
+
     void pictureSection (int which, float x, float y, float w)
     {
         const float hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
@@ -1275,6 +1403,7 @@ struct Visualiser::Draw
         if (style == kaleido)      { kaleidoSection (which, x, y, w); return; }
         if (style == lotus)        { lotusSection (which, x, y, w); return; }
         if (style == pictureStyle) { pictureSection (which, x, y, w); return; }
+        if (style == tvStyle)      { tvSection (which, x, y, w); return; }
         if (which == 1) { colourSection (x, y, w); return; }
         if (style == ink)
         {
@@ -1356,7 +1485,7 @@ struct Visualiser::Draw
     // The controls only this mode has
     void special (float x, float y0, float w)
     {
-        static const char* const styles[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture" };
+        static const char* const styles[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv" };
         heading (juce::String ("only in ") + styles[S().style], x, y0 + 28.0f);
         const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
         auto* r = &v.readout;
@@ -1375,6 +1504,16 @@ struct Visualiser::Draw
             sfader (F::zlead, x, y + 124.0f, hw, nc(), plain);     cap ("the lines between petals", x, y + 146.0f);
         }
         else if (S().style == pictureStyle) pictureSpecial (x, y, w);
+        else if (S().style == tvStyle)
+        {
+            // The tube itself: the glass, the lines, the phosphor, and what the set does to the signal
+            static const int left[] = { F::vcurve, F::vscan, F::vmask, F::vglow, F::vlace }, right[] = { F::vglass, F::vbleed, F::vghost, F::vsnow, F::vring };
+            for (int i = 0; i < 5; ++i)
+            {
+                sfader (left[i], x, y + 22.0f + (float) i * 48.0f, hw, nc(), i == 1 ? jag : plain);
+                sfader (right[i], x2, y + 22.0f + (float) i * 48.0f, hw, nc(), i == 3 ? jag : i == 1 ? wave : plain);
+            }
+        }
         else if (S().style == ink)
         {
             breatheRing (F::breathe, x + 58.0f, y + 50.0f, 44.0f, nc());
@@ -1413,17 +1552,42 @@ struct Visualiser::Draw
         }
     }
 
-    // Modes, meters, the page switch and the main reactions
-    void head (float x, float y0, float w)
+    // The bar along the top: which mode, which page, the mode's looks and forms (tv: its channels, and the
+    // shape of its screen), and the scenes
+    void top (float x, float y0, float w)
     {
         auto* self = &v;
+        const int style = S().style;
+        words ({ "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv" }, x, y0 + 42.0f, 18.0f, nc(), style, 8.0f,
+               [self] (int i) { self->settings.style = i; self->last = {}; self->edited = true; self->changed(); });
+        words ({ "controls", "routing" }, x, y0 + 82.0f, 20.0f, nc(), v.page, 20.0f, [self] (int i) { self->page = i; self->last = {}; self->relayout(); }, false);
+        const int looks = iconCount (style, 0), forms = iconCount (style, 1);
+        const float yb = y0 - 10.0f, x1 = x + 420.0f, bw = juce::jmin (112.0f, (w - 520.0f) / ((float) (looks + forms) + 2.2f));
+        const float x2 = x1 + (float) looks * bw + 40.0f, x3 = x2 + (float) forms * bw + 44.0f;
+        heading ("look", x1, yb + 28.0f);
+        iconRow (0, x1, yb + 66.0f, bw, nc());
+        heading (style == bloom ? "kind" : style == sand ? "plate" : style == kaleido ? "mirrors" : style == lotus ? "petals" : style == pictureStyle ? "the shape" : style == tvStyle ? "channel" : "form", x2, yb + 28.0f);
+        iconRow (1, x2, yb + 66.0f, bw, nc());
+        if (style == tvStyle)
+        {
+            heading ("screen", x3, yb + 28.0f);
+            words ({ "wide", "4:3" }, x3, y0 + 62.0f, 19.0f, nc(), S().w[C::vaspect], 14.0f,
+                   [self] (int i) { self->settings.w[C::vaspect] = i; self->edited = true; self->changed(); });
+        }
+        // What was last touched, and its value: it changes with every drag anywhere, so it is drawn with the moving parts
+        const float ly = y0 + 106.0f;
+        dyn ({ x, ly - 12.0f, 400.0f, 16.0f }, [self, x, ly] (juce::Graphics& gg) { if (self->last.isNotEmpty()) Neon::label (gg, self->last, x, ly, Neon::Align::left, juce::Colour (0xffb8bac0), 11.5f); });
+        sceneLamps (x + w - 340.0f, y0 - 10.0f, 340.0f);
+    }
+
+    // Routing page: what the music is doing (low, mid, high) and how hard the picture follows it
+    void follow (float x, float y0, float w)
+    {
         auto* r = &v.readout;
         const bool rainbowOn = Theme::get().isRainbow();
         const auto col = rainbowOn ? juce::Colour (0xffbfeaff) : Theme::get().themeColour();
-        float y = y0 + 40.0f;
-        words ({ "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture" }, x, y, 19.0f, nc(), S().style, 9.0f,
-               [self] (int i) { self->settings.style = i; self->last = {}; self->edited = true; self->changed(); });
-        y += 34.0f;
+        heading ("music follow", x, y0 + 28.0f);
+        float y = y0 + 62.0f;
         static const char* const rows[] = { "low", "mid", "high" };
         for (int i = 0; i < 3; ++i) word (rows[i], x, y + (float) i * 26.0f + 5.0f, 15.0f, col, false);
         dyn ({ x + 46.0f, y - 6.0f, w - 44.0f, 64.0f }, [=] (juce::Graphics& gg)
@@ -1438,28 +1602,26 @@ struct Visualiser::Draw
                     Neon::bulb (gg, x0 + (float) j * gap, y + (float) i * 26.0f, c, juce::jlimit (0.0f, 1.0f, level * (float) n - (float) j) * 0.95f, 3.6f);
             }
         });
-        y += 3.0f * 26.0f + 28.0f;
-        words ({ "controls", "routing" }, x, y, 20.0f, nc(), v.page, 20.0f, [self] (int i) { self->page = i; self->last = {}; self->relayout(); }, false);
-
+        y += 3.0f * 26.0f + 10.0f;
         const float th = 84.0f, ty = y + 22.0f, gp = juce::jmin (64.0f, (w - 120.0f) / 4.0f + 8.0f);
         vtube (F::pulse, x + 18.0f, ty, th, nc(), [r] { return r->reaction[dPulse].load(); });
         vtube (F::flash, x + 18.0f + gp, ty, th, nc(), [r] { return r->reaction[dFlash].load(); });
         vtube (F::stir, x + 18.0f + gp * 2.0f, ty, th, nc(), [r] { return r->reaction[dStir].load() * 0.6f; });
         vtube (F::react, x + 18.0f + gp * 3.0f, ty, th, nc(), [r] { return r->signal[sLevel].load(); }, "gain");
         wheel (F::speed, x + w - 46.0f, ty + th * 0.46f, 38.0f, nc(), [r] { return r->flow.load() * 1.3f; });
-        // What was last touched, and its value: it changes with every drag anywhere, so it is drawn with the moving parts
-        const float ly = ty + th + 56.0f;
-        dyn ({ x, ly - 12.0f, w, 16.0f }, [self, x, ly] (juce::Graphics& gg) { if (self->last.isNotEmpty()) Neon::label (gg, self->last, x, ly, Neon::Align::left, juce::Colour (0xffb8bac0), 11.5f); });
     }
 
-    void pictures (float x, float y, float w)
+    // TV: what the signal has been through on its way to the tube
+    void signalCard (float x, float y0, float w)
     {
-        const int style = S().style;
-        const float bw = juce::jmin (w / 4.0f, 124.0f);
-        heading ("look", x, y + 28.0f);
-        iconRow (0, x, y + 66.0f, bw, nc());
-        heading (style == bloom ? "kind" : style == sand ? "plate" : style == kaleido ? "mirrors" : style == lotus ? "petals" : style == pictureStyle ? "the shape" : "form", x, y + 146.0f);
-        iconRow (1, x, y + 184.0f, bw, nc());
+        static const int left[] = { F::vchroma, F::vage, F::vsig, F::vclog, F::vhum }, right[] = { F::vlock, F::vpull, F::vclock, F::vshut };
+        static const Shape leftKind[] = { plain, jag, jag, jag, wave }, rightKind[] = { wave, rings, rainbow, jag };
+        heading ("signal", x, y0 + 28.0f);
+        const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
+        for (int i = 0; i < 5; ++i) sfader (left[i], x, y + 18.0f + (float) i * 46.0f, hw, nc(), leftKind[i]);
+        for (int i = 0; i < 4; ++i) sfader (right[i], x2, y + 18.0f + (float) i * 46.0f, hw, rightKind[i] == rainbow ? juce::Colour() : nc(), rightKind[i]);
+        cap ("clog, colour lock and shuttle", x2, y + 18.0f + 4.0f * 46.0f - 10.0f);
+        cap ("are set off or cleared by hits", x2, y + 18.0f + 4.0f * 46.0f + 4.0f);
     }
 
     // Eight lamps that each keep a whole look
@@ -1473,7 +1635,7 @@ struct Visualiser::Draw
         {
             self->storing = ! self->storing;
             self->last = self->storing ? "pick a lamp to store this look" : juce::String();
-            self->pieces[cScenes].dirty = true;
+            self->pieces[cTop].dirty = true;
             self->repaint();
         });
         const float gap = juce::jmin (46.0f, (w - 20.0f) / 7.0f);
@@ -1752,9 +1914,9 @@ struct Visualiser::Draw
     void drawCard()
     {
         const auto box = piece.box;
-        const float K = cardScale (card, box, piece.designWidth), w = juce::jmin (box.getWidth() / K - 32.0f, piece.designWidth > panelWidth ? 640.0f : cardSpread[card]);
+        const float K = cardScale (box, piece.designWidth, piece.designHeight), w = juce::jmin (box.getWidth() / K - 32.0f, piece.designWidth > panelWidth ? 640.0f : cardSpread[card]);
         const float ox = box.getX() + (box.getWidth() - (w + 32.0f) * K) * 0.5f + 16.0f * K;
-        const float oy = box.getY() + juce::jmin ((box.getHeight() - cardHeight[card] * K) * 0.5f, box.getHeight() * 0.06f);
+        const float oy = box.getY() + juce::jmin ((box.getHeight() - piece.designHeight * K) * 0.5f, box.getHeight() * 0.06f);
         setPlace ({});
         g.setColour (juce::Colour (0xc20d0d0f));
         g.fillRoundedRectangle (box, 14.0f);
@@ -1768,9 +1930,9 @@ struct Visualiser::Draw
             setPlace (t);
             switch (card)
             {
-                case cHead:    head (0.0f, 0.0f, w); break;
-                case cPics:    pictures (0.0f, 0.0f, w); break;
-                case cScenes:  sceneLamps (0.0f, 0.0f, w); break;
+                case cTop:     top (0.0f, 0.0f, w); break;
+                case cFollow:  follow (0.0f, 0.0f, w); break;
+                case cSignal:  signalCard (0.0f, 0.0f, w); break;
                 case cShape:   section (0, 0.0f, 0.0f, w); break;
                 case cColour:  section (1, 0.0f, 0.0f, w); break;
                 case cMotion:  section (2, 0.0f, 0.0f, w); break;
@@ -1829,7 +1991,7 @@ void Visualiser::rebuild (int n, const Layout& l, float scale)
         steady (dg);
     }
     glow.collecting = false;
-    p.glow->build (p.area.getWidth(), p.area.getHeight(), n == cChrome ? l.Z : cardScale (n, p.box, p.designWidth));
+    p.glow->build (p.area.getWidth(), p.area.getHeight(), n == cChrome ? l.Z : cardScale (p.box, p.designWidth, p.designHeight));
 
     // Then for real, into a picture (a new picture each time: one drawn over in place can show stale on the Mac)
     juce::Image image (juce::Image::ARGB, juce::jmax (1, juce::roundToInt ((float) p.area.getWidth() * scale)), juce::jmax (1, juce::roundToInt ((float) p.area.getHeight() * scale)), true);
@@ -1921,11 +2083,13 @@ void Visualiser::paint (juce::Graphics& g)
     for (int n = 0; n < numPieces; ++n)
     {
         auto& p = pieces[(size_t) n];
-        if (p.shown != l.shown[(size_t) n] || p.box != l.box[(size_t) n] || ! juce::approximatelyEqual (p.designWidth, l.designWidth[(size_t) n]))
+        if (p.shown != l.shown[(size_t) n] || p.box != l.box[(size_t) n] || ! juce::approximatelyEqual (p.designWidth, l.designWidth[(size_t) n])
+            || ! juce::approximatelyEqual (p.designHeight, l.designHeight[(size_t) n]))
         {
             p.shown = l.shown[(size_t) n];
             p.box = l.box[(size_t) n];
             p.designWidth = l.designWidth[(size_t) n];
+            p.designHeight = l.designHeight[(size_t) n];
             p.dirty = true;
         }
         if (! p.shown) { p.hits.clear(); p.live.clear(); p.art = {}; continue; }
@@ -2149,6 +2313,17 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     choice ("picture", "smoke from", C::psrc, 3); choice ("picture", "smoke will", C::pdir, 3);
     choice ("picture", "tones", C::ptones, 4); choice ("picture", "smoke colour", C::pcolour, 2); choice ("picture", "sway with", C::ppsyon, 4);
     choice ("picture", "trail kind", C::ptrails, 2);
+    for (int k : { F::vhue, F::vtint, F::vpsy, F::vwash, F::vsplit, F::vscram, F::vburn, F::vstreak, F::vkey,
+                   F::vpix, F::vdet, F::vsize, F::vbend, F::vevo, F::vdetune, F::vdwell, F::vslew, F::vgrid,
+                   F::vtear, F::vfold, F::vsteps, F::vtrack, F::vsmear, F::vpink, F::vstk, F::vrain, F::vnoise, F::vjit, F::vhead, F::vflag, F::vzone, F::vvary,
+                   F::vroll, F::vdrift, F::vhold, F::vsync, F::vmelt, F::vhook, F::vbars, F::voften,
+                   F::vchroma, F::vage, F::vsig, F::vclog, F::vhum, F::vlock, F::vpull, F::vclock, F::vshut,
+                   F::vtrails, F::vcurve, F::vscan, F::vmask, F::vglow, F::vlace, F::vglass, F::vbleed, F::vghost, F::vsnow, F::vring })
+        fader ("tv", k);
+    choice ("tv", "look", C::vsurface, 3); choice ("tv", "channel", C::vform, 6); choice ("tv", "screen", C::vaspect, 2);
+    choice ("tv", "figure", C::vfig, 5); choice ("tv", "pattern", C::vpat, 5); choice ("tv", "mirror", C::vmirror, 5);
+    choice ("tv", "tape", C::vtape, 3); choice ("tv", "fields", C::vfshape, 4); choice ("tv", "lines", C::vlshape, 4);
+    choice ("tv", "tones", C::vtones, 4); choice ("tv", "colours", C::vcolour, 4); choice ("tv", "trail kind", C::vtrails, 2);
     for (int s = 0; s < numSources; ++s)
         for (int d = 0; d < numDests; ++d)
         {

@@ -49,7 +49,7 @@ kbd{font-family:var(--sans);font-size:10px;border:1px solid var(--line2);border-
 <div class="stage" id="stage"><canvas id="cv" aria-label="Visualiser. The picture shows the music; words and tubes are controls."></canvas></div>
 <div class="foot">
   <span id="hint">Click <b>play</b> in the bar to hear a loop, or <b>load track</b> to use your own audio.</span>
-  <span>Pick a routing layout at the top. Drag on the picture to play with it. Double-click it to fill the window and again to bring the controls back. <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd> switch modes. Space plays or stops.</span>
+  <span>Pick a routing layout at the top. Drag on the picture to play with it. Double-click it to fill the window and again to bring the controls back. <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> switch modes. Space plays or stops.</span>
 </div>
 <input type="file" class="file" id="file" accept="audio/*" aria-label="Load an audio file">
 <input type="file" class="file" id="picfile" accept="image/*" aria-label="Choose a picture">
@@ -65,7 +65,7 @@ const $=s=>document.querySelector(s);
 const GRAF='"Sedgwick Ave Display","Marker Felt","Comic Sans MS",cursive';
 const SANS='Manrope,system-ui,sans-serif';
 const THEMES=['#4ade80','#4cc9f0','#8fa2ff','#a78bfa','#ff6b8f','#ffa94d','#ffd27a'];
-const STYLES=['ink','liquid','sand','bloom','kaleido','lotus','picture'];
+const STYLES=['ink','liquid','sand','bloom','kaleido','lotus','picture','tv'];
 /* rainbow palettes per style: body, highlight, accent */
 const RAIN={ink:['#4c3bff','#4ade80','#bfeaff'],fractal:['#a78bfa','#4cc9f0','#ffd27a'],tunnel:['#ff6b8f','#4cc9f0','#ffd27a']};
 
@@ -97,13 +97,21 @@ const P={ /* fader definitions: [default, label, format] */
   psize:[.5,'Size','pct'],pamt:[.5,'Amount','pct'],pvis:[.85,'Picture','pct'],phaze:[.3,'Haze','pct'],
   psmoke:[.45,'Smoke','pct'],pfeed:[.6,'Feed','pct'],ppuff:[.5,'Puff','pct'],prise:[.45,'Rise','pct'],pswirl:[.45,'Swirl','pct'],pwisp:[.4,'Wisps','pct'],pwind:[.2,'Wind','pct'],phang:[.6,'Hang','pct'],
   phue:[.72,'Hue','hue'],ptint:[.5,'Tint','pct'],ppsy:[0,'Psychedelic','pct'],pplfo:[0,'LFO','pct'],pprate:[.5,'LFO rate','lfo'],ppsway:[0,'Sway','pct'],pash:[.2,'Ash','pct'],
-  ptrails:[0,'Trails','pct'],pspin:[0,'Spin','pct'],pidle:[0,'Idle spin','pct'],poff:[.5,'Offset','pct'],pdent:[.5,'Depth','pct'],preach:[.25,'Reach','pct']
+  ptrails:[0,'Trails','pct'],pspin:[0,'Spin','pct'],pidle:[0,'Idle spin','pct'],poff:[.5,'Offset','pct'],pdent:[.5,'Depth','pct'],preach:[.25,'Reach','pct'],
+  /* tv */
+  vpix:[.22,'Pixels','pct'],vdet:[.45,'Detail','pct'],vsize:[.55,'Size','pct'],vbend:[.4,'Bend','pct'],
+  vcurve:[.55,'Curve','pct'],vscan:[.6,'Scanlines','pct'],vmask:[.55,'Mask','pct'],vglow:[.45,'Glow','pct'],vglass:[.4,'Glass','pct'],vbleed:[.3,'Bleed','pct'],vghost:[.12,'Ghost','pct'],vsnow:[.06,'Snow','pct'],
+  vhue:[.38,'Hue','hue'],vtint:[.5,'Tint','pct'],vpsy:[0,'Psychedelic','pct'],vplfo:[0,'LFO','pct'],vprate:[.5,'LFO rate','lfo'],vpsway:[0,'Sway','pct'],vwash:[.4,'Colour wash','pct'],
+  vtrails:[.45,'Afterglow','pct'],vroll:[.25,'Roll','pct'],vdrift:[.35,'Drift','pct'],vhold:[0,'Hold','pct'],vsync:[.35,'Wobble','pct'],
+  vtear:[.4,'Tear','pct'],vfold:[.3,'Fold','pct'],vsmear:[.18,'Smear','pct'],vtrack:[.3,'Tracking','pct'],vsteps:[.6,'Steps','pct'],vstk:[.55,'Streaks','pct'],vrain:[.5,'Rainbow','pct'],vnoise:[.3,'Noise','pct'],vjit:[.35,'Jitter','pct'],vhead:[.5,'Head','pct'],vzone:[.3,'Zones','pct'],vvary:[.4,'Vary','pct'],vmelt:[.4,'Melt','pct'],vhook:[.4,'Hooks','pct'],vbars:[.25,'Bars','pct'],voften:[.35,'Often','pct'],vsplit:[.25,'Split','pct'],vstreak:[.2,'Streak','pct'],vscram:[.15,'Scramble','pct'],vburn:[0,'Burn','pct'],vkey:[0,'Key','pct'],
+  vchroma:[.35,'Chroma','pct'],vage:[.2,'Tape age','pct'],vsig:[0,'Weak signal','pct'],vlock:[.3,'Sync loss','pct'],vpull:[.3,'Pull','pct'],vlace:[.3,'Interlace','pct'],vring:[.25,'Ring','pct'],vflag:[.35,'Flag','pct'],vpink:[.35,'Pink','pct'],vdwell:[.5,'Dwell','pct'],vslew:[.3,'Slew','pct'],vgrid:[.35,'Grid','pct'],vevo:[.5,'Evolve','pct'],vdetune:[.3,'Detune','pct'],vclog:[.15,'Head clog','pct'],vclock:[.1,'Colour lock','pct'],vhum:[.15,'Hum bars','pct'],vshut:[.2,'Shuttle','pct']
 };
 const OWN={ink:['hue','tint','psy','trip','trails','spin','idle','fade','swirl','drops','scale','idetail','chaos','vort','seg'],fractal:['sym','detail','zoom'],tunnel:['spacing','twist','stars']};
 const TT=[{key:'tones',opts:['one','complement','split','triad']},{key:'trails',opts:['smooth','echo']}];
 const TN=['one','complement','split','triad'],TRL=['smooth','echo'],MIR=['off','2-way','4-way','6-way','8-way'];
 const WORDS={liquid:[{key:'lform',opts:['drift','lava','orbit','mirror']},{key:'ltones',opts:TN},{key:'ltrails',opts:TRL},{key:'lsurface',opts:['lamp','glass','neon']},{key:'lmirror',opts:MIR}],
   picture:[{key:'pform',opts:['pours','beats','parts','melts']},{key:'ptones',opts:TN},{key:'ptrails',opts:TRL},{key:'psurface',opts:['smoke','oil','neon']},{key:'pcolour',opts:['picture','ring']},{key:'ppsyon',opts:['lows','mids','highs','hits']},{key:'pdir',opts:['rise','spread','fall']},{key:'psrc',opts:['shape','edges','lights']},{key:'pmirror',opts:MIR}],
+  tv:[{key:'vform',opts:['scope','glitch','synth','feedback','scan','vhs']},{key:'vtones',opts:TN},{key:'vtrails',opts:TRL},{key:'vsurface',opts:['tube','grille','mono']},{key:'vcolour',opts:['ring','swap','flow','bands']},{key:'vpsyon',opts:['lows','mids','highs','hits']},{key:'vpat',opts:['bars','blobs','texture','rings','lines']},{key:'vmirror',opts:MIR},{key:'vtape',opts:['fields','streaks','static']},{key:'vfshape',opts:['bars','waves','blocks','ramps']},{key:'vlshape',opts:['thin','wide','broken','bent']},{key:'vaspect',opts:['wide','4:3']},{key:'vfig',opts:['lissajous','rose','tunnel','stack','loops']}],
   lotus:[{key:'zform',opts:['petals','scales','spikes']},{key:'ztones',opts:TN},{key:'ztrails',opts:TRL},{key:'zsurface',opts:['soft','glass','neon']},{key:'zcolour',opts:['ring','swap','flow','bands']},{key:'zpsyon',opts:['lows','mids','highs','hits']}],
   kaleido:[{key:'kform',opts:['wheel','tiles','facets']},{key:'ktones',opts:TN},{key:'ktrails',opts:TRL},{key:'ksurface',opts:['glass','jewels','neon']},{key:'kcolour',opts:['ring','swap','flow','bands']},{key:'kpsyon',opts:['lows','mids','highs','hits']},{key:'kcut',opts:['shards','diamonds','scales','rose']}],
   sand:[{key:'sform',opts:['square','round','ripple']},{key:'stones',opts:TN},{key:'strails',opts:TRL},{key:'ssurface',opts:['grains','dust','bulbs']},{key:'smirror',opts:MIR}],
@@ -111,7 +119,7 @@ const WORDS={liquid:[{key:'lform',opts:['drift','lava','orbit','mirror']},{key:'
 const INKSEC={shape:{words:['mirror'],faders:['seg','trip','depth']},colour:{words:['tones'],faders:['hue','tint','psy']},motion:{words:[],faders:['swirl','scale','idetail','chaos','vort','spin','idle']},trails:{words:['trails'],faders:['drops','fade','trails']}};
 const SRC0=['kick','snare','hat','big','trans','low','mid','high','level'],DST0=['pulse','flash','spin','stir','burst','hue'];
 const ROUTE0=[['big','pulse',1],['low','pulse',.4],['big','flash',1],['snare','flash',.6],['big','spin',1],['big','stir',1],['low','stir',1],['big','burst',1]];
-const S={lay:'monitor',rstyle:'matrix',focus:{kind:'src',i:3},pick:-1,band:{low:[35,140],mid:[200,2000],high:[3000,12000]},scenes:[],scene:-1,storing:false,panel:true,feed:0,page:'controls',route:ROUTE0.map(r=>r.slice()),tab:'shape',view:'full',style:'ink',theme:THEMES[0],rainbow:false,glow:1,full:false,v:{},w:{surface:0,form:0,mirror:2,tones:0,trails:0,shape:0,sides:3,tform:0,ttones:0,ttrails:0,tsurface:0,btype:0,ltones:2,ltrails:0,lsurface:0,lform:0,stones:0,strails:0,ssurface:0,sform:0,btones:0,btrails:0,bsurface:0,bmirror:0,lmirror:0,smirror:0,ktones:3,ktrails:0,ksurface:0,kform:0,kcolour:0,kpsyon:0,kcut:0,ztones:3,ztrails:0,zsurface:0,zform:0,zcolour:0,zpsyon:0,ptones:3,ptrails:0,psurface:0,pform:0,pcolour:0,ppsyon:0,pdir:0,psrc:0,pmirror:0},last:''};
+const S={lay:'monitor',rstyle:'matrix',focus:{kind:'src',i:3},pick:-1,band:{low:[35,140],mid:[200,2000],high:[3000,12000]},scenes:[],scene:-1,storing:false,panel:true,feed:0,page:'controls',route:ROUTE0.map(r=>r.slice()),tab:'shape',view:'full',style:'ink',theme:THEMES[0],rainbow:false,glow:1,full:false,v:{},w:{surface:0,form:0,mirror:2,tones:0,trails:0,shape:0,sides:3,tform:0,ttones:0,ttrails:0,tsurface:0,btype:0,ltones:2,ltrails:0,lsurface:0,lform:0,stones:0,strails:0,ssurface:0,sform:0,btones:0,btrails:0,bsurface:0,bmirror:0,lmirror:0,smirror:0,ktones:3,ktrails:0,ksurface:0,kform:0,kcolour:0,kpsyon:0,kcut:0,ztones:3,ztrails:0,zsurface:0,zform:0,zcolour:0,zpsyon:0,ptones:3,ptrails:0,psurface:0,pform:0,pcolour:0,ppsyon:0,pdir:0,psrc:0,pmirror:0,vtones:0,vtrails:0,vsurface:0,vform:0,vcolour:0,vpsyon:0,vpat:0,vmirror:0,vtape:0,vfshape:0,vlshape:0,vaspect:0,vfig:0},last:''};
 for(const k in P)S.v[k]=P[k][0];
 try{const s=JSON.parse(localStorage.getItem('gt-vis3')||'{}');for(const k of['style','theme','rainbow','glow','view','rstyle','page'])if(k in s)S[k]=s[k];if(!['full','behind','off'].includes(S.view))S.view='full';if(!STYLES.includes(S.style))S.style='ink';if(!['matrix','focus','lanes'].includes(S.rstyle))S.rstyle='matrix';if(s.band)for(const k of['low','mid','high'])if(Array.isArray(s.band[k])&&s.band[k][0]>0&&s.band[k][1]>s.band[k][0])S.band[k]=[+s.band[k][0],+s.band[k][1]];if(Array.isArray(s.scenes))S.scenes=s.scenes;if(s.v)Object.assign(S.v,s.v);if(s.w)Object.assign(S.w,s.w);if(Array.isArray(s.route))S.route=s.route.filter(r=>SRC0.includes(r[0])&&DST0.includes(r[1])).map(r=>[r[0],r[1],+r[2]||0])}catch(_){}
 const save=()=>{try{localStorage.setItem('gt-vis3',JSON.stringify({rstyle:S.rstyle,page:S.page,band:S.band,scenes:S.scenes,style:S.style,theme:S.theme,rainbow:S.rainbow,glow:S.glow,view:S.view,v:S.v,w:S.w,route:S.route}))}catch(_){}};
@@ -120,7 +128,7 @@ const symN=()=>Math.round(3+S.v.sym*9);
 /* ink colours: always a harmony built from one hue, so mixes stay complementary */
 function hsl(h,s,l){h=((h%360)+360)%360/360;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return'#'+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')}
 /* tunnel keeps its own copies of the settings it shares with ink (hue, trails, spin and so on) */
-const TK={hue:1,tint:1,psy:1,trip:1,trails:1,spin:1,idle:1,depth:1,tones:1,surface:1,form:1,mirror:1},PREF={tunnel:'t',liquid:'l',sand:'s',bloom:'b',kaleido:'k',lotus:'z',picture:'p'};
+const TK={hue:1,tint:1,psy:1,trip:1,trails:1,spin:1,idle:1,depth:1,tones:1,surface:1,form:1,mirror:1},PREF={tunnel:'t',liquid:'l',sand:'s',bloom:'b',kaleido:'k',lotus:'z',picture:'p',tv:'v'};
 /* each mode keeps its own colour, spin, trails and look settings: this maps a setting's name to the current mode's copy of it */
 const KK=k=>{const pf=PREF[S.style];if(!pf||!TK[k])return k;if(S.style==='bloom'&&k==='form')return'btype';const kk=pf+k;return kk in P||kk in S.w?kk:k};
 function inkPal(sh=0){const h=S.v[KK('hue')]*360+sh,m=S.w[KK('tones')],t=S.v[KK('tint')];
@@ -234,7 +242,7 @@ function poll(){if(!playing||!an)return;const now=AC.currentTime;if(now===poll.t
   if(ok.snare)pend=pend.filter(p=>p.k!=='hat');
   if(ok.tone&&(ok.kick||ok.snare||now-DET.kick.last<.05||now-DET.snare.last<.05))ok.tone=false;
   for(const k in BANDS)if(ok[k]){DET[k].last=now;pend.push({k,t0:now,hear:hear+EST-ESTK[k],e:en[k]})}}
-function burst(str){if(str<.05)return;if(S.style==='sand')sandNext();if(S.style==='kaleido')kalTurn(str);if(S.style==='picture'){KP.ht=Math.min(1,KP.ht+.45+str*.4);KP.pf=Math.min(1.6,KP.pf+.4+str);KP.bv+=(.4+str)*11}if(S.style==='lotus'){KZ.vt+=str*S.v.zlunge*1.2;KZ.cn++;KZ.ht=Math.min(1,KZ.ht+.45+str*.4)}onsets.unshift({t:T,s:str,ph:ph,k:0});if(onsets.length>6)onsets.length=6;inkBurst(str)}
+function burst(str){if(str<.05)return;if(S.style==='sand')sandNext();if(S.style==='kaleido')kalTurn(str);if(S.style==='picture'){KP.ht=Math.min(1,KP.ht+.45+str*.4);KP.pf=Math.min(1.6,KP.pf+.4+str);KP.bv+=(.4+str)*11}if(S.style==='tv'){KV.cn++;KV.ht=Math.min(1,KV.ht+.45+str*.4);KV.rc+=str*S.v.vroll*1.4;if(KV.rc>=1){KV.rc=0;KV.rt+=1}KV.sk+=str*.6;if((S.w.vform===1||S.w.vform===5)&&R()<.25+S.v.voften*.75)tvEvent(str);if(S.w.vform===5)tvStreak(.5+str*.5);{const tp=KV.tp;tp.k+=(R()-.5)*str*1.2;tp.ten=Math.min(1,tp.ten+str*.5*R());if(R()<S.v.vlock*(.08+.22*str+(Math.abs(tp.k)>.6?.4:0)))tvUnlock(.4+str*.6);if(KV.cg>.3&&R()<.25+str*.5)KV.cg=0;if(R()<S.v.vclock*(.06+.2*str))KV.cl.lost=.25+R()*.9;if(T-KV.sh.t0>KV.sh.d&&R()<S.v.vshut*(.05+.25*str)){const h=KV.sh;h.t0=T;h.d=.35+R()*1.3;h.pos=R();h.v=R()<.4?0:(R()<.5?-1:1)*(.6+R()*1.4);h.n=1+Math.floor(R()*3);h.sd=R()*50}}KV.gk=Math.min(1,KV.gk+.4+str*.5);if(str>.5)KV.gt=Math.floor(KV.gt)+1}if(S.style==='lotus'){KZ.vt+=str*S.v.zlunge*1.2;KZ.cn++;KZ.ht=Math.min(1,KZ.ht+.45+str*.4)}onsets.unshift({t:T,s:str,ph:ph,k:0});if(onsets.length>6)onsets.length=6;inkBurst(str)}
 function hitSig(type,str){SIG[type]=Math.max(SIG[type],str);lampT[type]=T;lampS[type]=str;
   for(const c of S.route)if(c[0]===type){if(c[1]==='spin'&&S.style!=='fractal')omega+=S.v[KK('spin')]*(.4+str)*2.6*c[2];if(c[1]==='burst')burst(str*c[2])}}
 /* one found hit can feed several sounds at once: kick, loudest lows and transients are separate, all wireable together */
@@ -606,6 +614,290 @@ void main(){vec2 d=(uv-.5)*vec2(asp,1.)*(1.-pz);float r0=length(d),ca=cos(rot),s
  /* psychedelic turns the hues; pph is the slow drift, counted up outside so moving the control never jumps the colours */
  if(psy!=0.)col=max(hrot(col,psy*(lm*2.+r0*2.+9.)-pph),0.);
  o=vec4(max(col,0.),1.);}`;
+/* tv: an old analog set showing what real analog visualisers drew. The picture is made at low resolution (one texel = one visible pixel),
+   lit like phosphor that glows on after the beam has passed, then shown through a CRT: scanlines, a phosphor mask, a curved glass face.
+   Channels: scope (an XY oscilloscope trace), glitch (pattern makers, a colouriser and analog signal damage), synth (ramp oscillators keyed into bands, like a video synthesiser),
+   feedback (a camera pointed at its own screen), scan (a raster scan processor lifting each line). sb = low, mid, high, slowed right down */
+const TV_SRC=HEAD+`uniform sampler2D prev,bm;uniform float grid;uniform vec2 res;uniform int form,colm,npt;uniform int pat,mir,tape,fsh,lsh;uniform float zones,vary,stk,rain,vnz,jit,head,tpy,tpk,ten,flag;uniform vec4 strk[6];uniform float pink,tear,fold,smear,track,steps,gt,gk,det,size,bend,dec,fz,fr,fh,wash,cstep,cflow,dph,psy,pph;uniform vec3 sb;uniform float ons[6];uniform vec2 pts[96];
+float lu0(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float key0(vec2 p,vec2 c,float size,float lo){return smoothstep(.02,0.,length(p-c)-(.25+.45*size)*(.8+.4*lo));}
+vec3 spec(float u){return clamp(abs(fract(u+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);}
+float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-9),0.,1.);return length(pa-ba*h);}
+/* how the music changes the colours, the same four ways as kaleido and lotus: ring, swap, flow, bands */
+float csh(float id,float r){float h=h21(vec2(id,7.1)),h2=h21(vec2(id,3.3));
+ if(colm==1)return step(h,wash)*(floor(cstep)+smoothstep(h2*.6,h2*.6+.4,fract(cstep)));
+ if(colm==2)return cflow+.3*sin(h*6.2832+cflow*1.7);
+ if(colm==3){float band=h<.34?sb.x:(h<.67?sb.y:sb.z);return wash*band*2.;}
+ float wave=0.;for(int i=0;i<6;i++){float ag=ons[i];if(ag<0.)continue;wave+=exp(-pow((r-ag*.6)*3.,2.))*exp(-ag*.7)*smoothstep(0.,.3,ag);}return wash*min(wave,1.4)*1.3;}
+vec3 ps(vec3 c,float id,float r){if(psy!=0.)c=max(hrot(c,psy*(h21(vec2(id,1.9))*5.+r*2.+9.)-pph),0.);return c;}
+/* the scope beam: brightest where it moves slowly, faint where it races, as on a real oscilloscope */
+vec4 beam(vec2 q,float sc){float best=0.,bi=0.,pw=2.2/res.y;for(int i=0;i<95;i++){if(i>=npt-1)break;vec2 a=pts[i]*sc,b=pts[i+1]*sc;float l=length(b-a),d=seg(q,a,b);
+  float g=exp(-pow(d/pw,2.))*clamp(.07/(l+.012),.3,1.3);if(g>best){best=g;bi=float(i);}}
+ return vec4(pal(bi/float(npt)*.7+csh(floor(bi/12.),length(q))),best);}
+void main(){vec2 q=(uv-.5)*vec2(asp,1.)*2.;float r=length(q);vec3 col=vec3(0.);
+ if(form==0){/* scope: the beam itself is drawn as thousands of points and lines into bm (see tvFig), adding up where it lingers, so slow parts
+     and corners burn bright and fast parts thin out, as on a real tube. One phosphor colour, whitening where the beam is hottest.
+     The graticule is the grid printed on the glass, with ticks along the two centre lines */
+  float I=texture(bm,uv).r;vec3 bc=pal(csh(floor(r*3.),r));col=ps(mix(bc,vec3(1.),smoothstep(.9,2.4,I)*.65),1.,r)*min(I,1.7);
+  if(grid>0.){vec2 gf=abs(fract(uv*vec2(10.,8.)+.5)-.5)*res/vec2(10.,8.);float g=step(min(gf.x,gf.y),.5)*.6
+    +step(abs(uv.x-.5)*res.x,1.6)*step(abs(fract(uv.y*40.+.5)-.5)*res.y/40.,.5)+step(abs(uv.y-.5)*res.y,1.6)*step(abs(fract(uv.x*50.+.5)-.5)*res.x/50.,.5);
+   col=max(col,c1*grid*.16*min(g,1.));}}
+ else if(form==3){/* feedback: copies of the trace, each a step bigger, turned and further round the colour wheel than the one inside it, drifting outward for ever like a camera filming its own screen */
+  float fp=fract(fz);for(int k=0;k<6;k++){float kk=float(k)+fp,sc=.18*pow(1.6,kk),an=-kk*fr,ca=cos(an),sa=sin(an);vec4 b=beam(mat2(ca,-sa,sa,ca)*q,sc);
+   float w=b.a*pow(.7,kk)*smoothstep(0.,.6,kk);vec3 cc=ps(pal(kk*fh*4.+csh(float(k)-floor(fz),r)),kk,r);col=max(col,cc*w);}}
+ else if(form==1){/* glitch: a small video circuit. Pattern makers (oscillator bars, a ramp, a round key) are mixed into one signal,
+     folded and stepped, coloured by a colouriser, then damaged: lost sync tears bands of lines sideways, a tracking band rolls through,
+     dropouts streak across, and the colour carrier drifts so edges fringe with hues. Hits shuffle the damage; the light stays low */
+  float row=floor(uv.y*res.y),nbd=5.+det*9.,band=floor(uv.y*nbd+.37*floor(gt)),hb=h21(vec2(band,floor(gt)+3.1)),hk=h21(vec2(band,floor(gt*3.)+9.7));
+  float sh=step(1.-tear*.55-gk*.35,hb)*(hk-.5)*(.35+gk*.5)*tear+tear*.006*(h21(vec2(row,floor(t*6.)))-.5)*(1.+sb.z*3.);
+  /* the tracking band: a strip of lost signal that drifts up the screen */
+  float ty=fract(uv.y-gt*.021-.3),tb=track*smoothstep(.0,.03,ty)*smoothstep(.11+track*.06,.06,ty);sh+=tb*(.04+.08*h21(vec2(row,floor(t*12.))));
+  /* faults push the screen position first and the mirror folds the pushed position, so a tear slides the whole mirrored pattern one way, as on a real set */
+  vec2 p=kal(q+vec2(sh*asp*2.,0.),mir);float a=dph;
+  /* pattern makers: the background the circuit damages. bars: oscillator bars times a ramp, with a round key. blobs: dark figures against a busy textured ground.
+     texture: marbled noise that the quantiser turns into false-colour contours. rings: a target that the lows push outward. lines: a field of raster lines, brighter in patches */
+  vec2 kc=vec2(.55*sin(a*.23)*asp,.35*cos(a*.19));float sig;
+  if(pat==1){float tx=fbm(p*vec2(.6,2.2)*(1.+det*1.6)+vec2(a*.12,-a*.09)),b1=length(p-kc)-(.32+.4*size)*(.85+.3*sb.x)*(1.+.35*(fbm(p*1.7+a*.05)-.5)),
+    b2=length(p+kc*vec2(1.3,.7)-vec2(0.,.2))-(.22+.3*size)*(1.+.4*(fbm(p*2.1-a*.04)-.5));sig=(.25+.75*tx)*smoothstep(-.02,.03,min(b1,b2))+.06*smoothstep(.03,-.02,min(b1,b2))*tx;}
+  else if(pat==2){vec2 w=vec2(fbm(p*1.6+a*.07),fbm(p*1.6+vec2(5.2,1.3)-a*.06));sig=fbm(p*vec2(.55,1.7)*(1.+det*1.6)+w*(1.2+bend*1.5+sb.x*1.2)+a*.05);sig=clamp((sig-.25)*1.8,0.,1.);}
+  else if(pat==3){float rr=length(p-kc*.6);sig=(.5+.5*sin(rr*(6.+det*14.)-a*1.4-sb.x*3.*bend))*smoothstep(1.6+size,.2,rr);}
+  else if(pat==4){float ln=pow(.5+.5*cos(p.y*(28.+det*50.)),2.);sig=ln*clamp(fbm(vec2(p.x*1.3-a*.15,p.y*2.2+a*.03))*1.6-.15+key0(p,kc,size,sb.x)*.5,0.,1.);}
+  else{float bars=.5+.5*sin(p.x*(2.+det*7.)+a*.8+sin(p.y*1.3-a*.3)*(.6+bend*2.*sb.x)),ramp=.5+.5*sin(p.y*(1.2+det*2.)-a*.4+.6*sin(p.x*.7+a*.2));
+   sig=bars*ramp*.85+key0(p,kc,size,sb.x)*.4;}
+  /* wavefolder: the lows push the signal past its rails, so it folds back on itself into extra bands */
+  sig=1.-abs(fract(sig*(1.+fold*3.+sb.x*fold*2.5)*.5)*2.-1.);
+  /* stepped into a few flat levels, like a cheap quantiser */
+  float nst=2.+floor((1.-steps)*6.),lv=floor(sig*nst+.5)/nst,ed=abs(sig*nst-floor(sig*nst+.5))/max(fwidth(sig*nst),1e-4);
+  /* colouriser: each level gets a colour; the drifting carrier fringes the edges where the signal changes fast */
+  float car=(fwidth(sig)*res.y*.08)*sin(uv.x*res.x*.9+row*2.1+t*.7)*fold;
+  vec3 pc=pal(lv*1.6+car+csh(lv*7.,r)+.2*sb.y);col=ps(pc,lv*7.,r)*(.012+.16*pow(lv,3.)+.6*min(1.,fwidth(lv)*nst)*smoothstep(.1,.5,lv));
+  /* damage: noise in the tracking band, dropouts on the highs, a desaturated tint where the sync tore */
+  float nz=h21(vec2(floor(uv.x*res.x*.5),row)+fract(t*13.)*vec2(17.,31.));col=mix(col,vec3(nz)*.35*(.5+.5*lu0(pc)),tb*.8);
+  float dr=step(.9975-sb.z*.006*track-gk*.002,h21(vec2(row,floor(t*9.))))*step(h21(vec2(row,floor(t*9.)+1.)),.7);col+=dr*vec3(.2)*smoothstep(.0,.3,fract(uv.x*1.3+h21(vec2(row,7.))));
+  col=mix(col,vec3(lu0(col))*1.2,step(.001,abs(sh))*tear*.35);}
+ else if(form==2){/* synth: two ramp oscillators, one bent by the other, folded, then keyed into bands of colour; only the edges between bands are lit */
+  vec2 s=q*(.8+det*1.6);float a=dph;
+  float v=sin(s.x*2.1+a*.7+bend*(.4+sb.x*2.)*sin(s.y*1.3+a*.4))+sin(s.y*1.7-a*.5+sin(s.x*.9+a*.3)*(1.+sb.y*1.5))+.6*sin(length(s)*1.6-a*.9+sb.z);
+  v=sin(v*(.8+size*1.2));float nb=2.+floor(det*3.),lv=(v*.5+.5)*nb,k=floor(lv),f=fract(lv),e=min(f,1.-f)/max(fwidth(lv),1e-4);
+  col=ps(pal(k*.29+csh(k,r)),k,r)*(.03+.65*exp(-e*e*1.1));}
+ else if(form==5){/* vhs: a worn tape. The picture wobbles row by row (time-base error) and tears at the bottom where the heads switch,
+     colour smears to the right and fringes into rainbows at edges, hits leave bright streaks split into spectra, a tracking band of
+     coloured static drifts through, and dropouts fleck the black */
+  /* two layers. Faults belong to the tape and the machine, so they are worked out on the real screen and never mirror: row wobble, the head-switch
+     tear, the tracking band, zone splits and their seams, static, dropouts, streaks, smear. The picture (fields, their shapes and colours) is what
+     the mirror folds. Faults that push the picture sideways do so first, and the fold is applied to the pushed position: the mirrored picture is torn, not a torn picture mirrored */
+  float row=floor(uv.y*res.y),a=dph,rn=vn(vec2(row*.11,t*2.3))-.5,ty=fract(uv.y-tpy),tb=track*tpk*smoothstep(0.,.025,ty)*smoothstep(.09+track*.08,.05,ty);
+  /* one transport behind the faults: the tracking error (tpy, tpk) decides where the noise band sits and how strong it is, and it crawls as the error
+     drifts; tape tension (ten) loosens the time base, so the rows wobble more and the top of the picture bends sideways (flagging); the head-switch
+     tear always sits in the bottom rows. Hits knock the transport, and the faults follow */
+  float push=jit*(.006+.025*sb.x)*rn*(1.+ten*2.5)+jit*.12*pow(max(0.,1.-uv.y/.06),2.)*(h21(vec2(row,floor(t*15.)))-.3)*head*(1.+tpk)+tb*.05*(h21(vec2(row,floor(t*10.)))-.5)
+   +flag*(.02+.2*ten)*pow(max(0.,(uv.y-.76)/.24),2.)*(.65+.35*sin(t*2.1+uv.y*7.));
+  vec3 pic=vec3(0.);
+  /* zones: the screen splits into horizontal bands, as when a tape is spliced or the tracking slips. Each band has its own offset, field count,
+     colour, brightness and even its own field shape (with Vary up); strong hits move the splits */
+  float zs=floor(gt*.5),nzn=1.+floor(zones*4.+.5),zy=uv.y+.12*zones*(h21(vec2(zs,2.))-.5),zi=floor(zy*nzn),zh=h21(vec2(zi,zs+11.)),zh2=h21(vec2(zi,zs+23.)),zf=fract(zy*nzn);
+  float zon=nzn>1.?1.:0.;push+=zon*(zh-.5)*.35*zones;int fs=vary>.6&&zon>0.?int(mod(float(fsh)+floor(zh2*4.),4.)):fsh;
+  float zb=mix(1.,.35+1.1*zh2,zon*vary),zhue=zon*vary*zh*.8;
+  vec2 md=kal((vec2(uv.x+push,uv.y)-.5)*vec2(asp,1.),mir),mu=md/vec2(asp,1.)+.5;float x=mu.x;
+  if(tape==0||tape==2){/* fields: soft vertical bands of colour, bright at their left edge and smeared off to the right, some left black.
+     static: the same bands as a faded test card under heavy snow. Shapes: bars, waves (edges bend down the screen), blocks (each band broken
+     into stacked pieces), ramps (bands that brighten towards their right edge). Vary makes widths, brightness and timing uneven */
+   float N=(tape==2?7.:3.+floor(det*5.))*mix(1.,.5+zh*1.3,zon*vary),xw=x+vary*.075*sin(x*8.3+zs*1.7+zi*2.1),
+    xf=xw*N+.18*sin(mu.y*2.6+a*.4)+.05*sin(mu.y*17.+a)*sb.x;
+   if(fs==1)xf+=(.55+.3*sb.x)*sin(mu.y*(3.+det*6.)+a*.6+floor(xf)*.9)+.15*sin(mu.y*21.-a*1.3);
+   float i=floor(xf),f=fract(xf),on=tape==2?1.:step(.3,h21(vec2(i,floor(gt*.5)+1.)));
+   if(fs==2){float nb=3.+floor(det*6.),yb=floor(mu.y*nb+h21(vec2(i,5.))),hb=h21(vec2(i,yb+zs));on*=step(.3,hb);f=fract(f+(hb-.5)*.5*vary);}
+   /* colour smears to the right of the real screen, also in the mirrored half, where the picture runs backwards */
+   if(dFdx(mu.x)<0.)f=1.-f;
+   vec3 pc=mix(pal(i*.37+csh(i,r)+zhue+(fs==3?f*.35:0.)),spec(h21(vec2(i,3.))+zhue),rain*.55);float lvl=(tape==2?.16:.12+.3*h21(vec2(i,7.))*(.6+.6*sb.y))*(1.+size*.6)*zb*(1.+vary*(h21(vec2(i,9.))-.5));
+   float prof=fs==3?mix(1.,pow(f,1.6)*1.3,.85):mix(1.,exp(-f*2.6),.85);
+   pic=pc*on*lvl*(tape==2?1.:prof);
+   /* rainbow fringe where a field starts: the colour carrier lags the picture, so edges split into spectra (at the bright end for ramps) */
+   float fe=fs==3?1.-f:f;pic+=spec(fe*6.-.2)*rain*on*.5*exp(-fe*9.)*(tape==2?.6:1.)*zb;}
+  /* a thin torn seam where two zones meet */
+  if(zon>0.){float sd=min(zf,1.-zf)*res.y/nzn;pic+=(spec(zh+.2)*rain*.5+vec3(.25))*exp(-sd*sd*.5)*zones*smoothstep(.2,.6,h21(vec2(floor(uv.x*9.),zi)));}
+  /* streaks: each hit leaves a bright line, white at its core and split into a spectrum above and below, fading to the right and over time.
+     Shapes: thin, wide (thick soft bands of colour), broken (torn into dashes), bent (curving across the screen) */
+  /* streaks are faults laid over the finished picture, so they ignore the mirror, the zones and the fields' warping: straight across the real screen */
+  float kx=uv.x;
+  for(int k=0;k<6;k++){vec4 s4=strk[k];if(s4.y<0.)continue;float fk=float(k),sw=s4.w*(1.+vary*(h21(vec2(fk,s4.x))-.5));
+   float yo=lsh==3?(.025+.03*sb.x)*sin(kx*(4.+fk)+fk*2.+a*.3):0.,dy=(uv.y-s4.x-yo)*res.y,th=(.9+sw*1.8)*(lsh==1?3.2:1.),
+    hx=smoothstep(s4.z-.03,s4.z+.04,kx)*exp(-(kx-s4.z)/(.15+sw*.8)),fa=exp(-s4.y*(.25+.35*(1.-stk)))*min(1.,stk*1.4);
+   if(lsh==2)hx*=step(.4,h21(vec2(floor(kx*(6.+sw*18.)+fk*3.),fk+floor(s4.y*3.))));
+   float core=lsh==1?.35:.9;
+   pic+=(spec(.55+dy/(th*4.))*exp(-dy*dy/(th*th*5.))*.75*rain*1.4*(lsh==1?1.3:1.)+mix(vec3(.75,.9,1.),vec3(1.),.5)*exp(-dy*dy/(th*th*.6))*core)*hx*fa;}
+  /* noise: dropouts are short white flecks; static fills the tracking band and, on the static tape, the whole screen */
+  /* static is coarser sideways than up and down: the beam smears each speck along its row */
+  float sx=floor(uv.x*res.x/(2.+3.5*h21(vec2(row,floor(t*11.))))),nz=h21(vec2(sx,row)+fract(t*11.)*vec2(13.,29.)),nc2=h21(vec2(sx+5.,row)+fract(t*11.)*vec2(7.,3.));
+  float stc=tape==2?.35+.4*vnz:tb;pic=mix(pic,pic*.6+spec(nc2)*nz*nz*.35+vec3(nz)*.08,clamp(stc,0.,1.)*step(.25,nz));
+  /* dropouts, where the tape has lost its oxide: a short dash that starts sharply and trails off to the right like a comet. Most are patched by the
+     deck with the row above (so that row repeats), some flash white, a few go black. More of them in the tracking band */
+  {float slot=floor(t*9.),dh=h21(vec2(row,slot));if(dh<.01+vnz*.03+sb.z*.015+tb*.25){float x0=h21(vec2(row,slot+3.)),ln=.02+.1*h21(vec2(row,slot+5.)),dx=uv.x-x0;
+    if(dx>0.){float kind=h21(vec2(row,slot+7.)),tl=exp(-dx/ln)*step(dx,ln*4.);
+     if(kind<.45){if(dx<ln*1.5)pic=texture(prev,uv+vec2(0.,1./res.y)).rgb;}else if(kind<.82)pic+=vec3(.55)*tl;else pic*=1.-tl;}}}
+  col=ps(pic,1.,r);}
+ else{/* scan: rows of a raster, each lifted by a hidden landscape that the lows raise and the highs ripple. No hidden lines, like the real thing */
+  float nl=14.+floor(det*40.),I=0.,id=0.,hh=0.;
+  for(int j=0;j<54;j++){if(float(j)>=nl)break;float y0=-.86+(float(j)+.5)/nl*1.72,h=(fbm(vec2(q.x*1.2+dph*.12,y0*1.6-dph*.08))-.42)*(.25+size*.8)*(.45+sb.x*1.1+bend*.3)+.035*sb.z*sin(q.x*15.+dph*2.+float(j));
+   float g=exp(-pow(abs(q.y-y0-h)*res.y*.5/.85,2.));if(g>I){I=g;id=float(j);hh=h;}}
+  col=ps(pal(id/nl*.8+csh(id,r)),id,r)*I*(.35+hh*2.);}
+ vec3 pv=texture(prev,uv).rgb*dec;
+ /* glitch smear: slow circuits drag bright parts to the right */
+ float pa=0.;
+ if(form==1||form==5){/* the fader's lower half is the old range; the upper half lets the drag run most of the way across the screen.
+     No two rows drag alike: each has its own reach and its own strength, re-dealt now and then, so the smear is a comb of lines of different
+     lengths and brightness, not a flat wash */
+  float rw=floor(uv.y*res.y),sl=floor(gt*.7),hr=mix(h21(vec2(rw,sl)),h21(vec2(floor(rw/3.),sl+7.)),.5),hb=h21(vec2(rw,sl+3.));
+  float sk=smear<.5?smear*1.64:mix(.82,.965,(smear-.5)*2.);sk*=mix(1.,.62+.38*hr*hr+.06*hr,min(1.,smear*1.6));
+  pv=max(pv,texture(prev,uv-vec2(1.5/res.x,0.)).rgb*sk*mix(1.,.55+.6*hb,min(1.,smear*1.5)));
+  /* pink: worn tape bleeds a hot pink cast off to the left of bright parts, again row by row. It rides in the spare channel so it never feeds
+     back into the picture; the set adds it on top */
+  if(pink>0.){vec4 nb=texture(prev,uv+vec2(1.5/res.x,0.));float hp=mix(h21(vec2(rw,sl+11.)),h21(vec2(floor(rw/4.),sl+13.)),.5);
+   pa=min(1.,max(nb.a*mix(.86,.985,pink)*(.8+.2*hp),smoothstep(.03,.3,dot(nb.rgb,vec3(.299,.587,.114)))*(.5+.5*hp)));}}
+ o=vec4(min(max(pv,col),vec3(1.2)),pa);}`;
+/* the set itself: curved glass, rows of beam, a phosphor mask, glow round bright parts, colour that bleeds sideways, a faint ghost, a little snow, a rolling picture */
+const TV_SHOW=HEAD+`uniform sampler2D src;uniform vec2 res,scr;uniform int look;uniform int evon;uniform vec4 ev[4],ev2[4];uniform sampler2D old;uniform vec4 shut;uniform float clog,chue,cband,hum;uniform float pink,par,chroma,age,sig,skw,pull,lace,ring,fld;uniform float split,streak,scram,burn,keyk,gt,curve,scan,mask,bloomk,glass,bleed,ghost,snow,roll,wob,tear;uniform vec3 sb;
+const float FR=1.08;/* one frame plus the black bar between frames, seen only while the picture rolls */
+/* the pink cast arrives in the spare channel and goes over the picture, strongest on the dark parts */
+float lu(vec3 c){return dot(c,vec3(.299,.587,.114));}
+/* the processor: colour tools that belong to the picture itself, so they are applied as it is read and every fault after them lands on top.
+   scramble: each brightness level gets its own hue, reshuffled by strong hits. burn: bright parts turn to their negative. key: dark parts cut to black */
+vec3 proc(vec3 c,vec2 p){float l=lu(c);
+ if(scram>0.){float lv=floor(l*14.),hh=h21(vec2(lv,floor(gt)+.5))+.2*h21(vec2(floor(p.y/3.),floor(gt)+2.));c=max(hrot(c,hh*6.2832*min(1.,scram*1.3)),0.);c=max(mix(vec3(lu(c)),c,1.+scram*.5),0.);}
+ if(burn>0.)c=mix(c,(vec3(.85)-c)*l*1.3,smoothstep(.22,.55,l)*burn);
+ if(keyk>0.)c*=smoothstep(keyk*.3,keyk*.3+.04,l);return c;}
+/* pink is laid on last, after the other colour tools, so they cannot turn it into another colour. Far from its source the cast is a deep blue
+   violet, nearer it is hot pink, and at its strongest it burns towards white. Lit parts of the picture turn pink too. The cast takes the
+   place of the picture under it, so it stays pink and does not wash out to white */
+vec3 pinkOn(vec3 c,vec2 p){float y=mod(p.y,res.y*FR);if(pink<=0.||y>=res.y)return c;float a=texture(src,vec2(clamp(p.x,0.,res.x-1.),y)/res).a,l=min(1.,dot(c,vec3(.299,.587,.114)));
+ float rw=floor(p.y),sl=floor(gt*.7),hr=h21(vec2(rw,sl+31.)),hs=h21(vec2(floor(rw/2.),sl+37.));
+ /* the flipside: where pink runs off to the left of lit parts, a deep blue runs off to their right and settles in the dark, line by line,
+    and the edge between light and dark glints cyan */
+ float rch=res.x*(.06+.3*hr)*pink,b=0.,lp=dot(texelFetch(src,ivec2(clamp(p.x-1.,0.,res.x-1.),y),0).rgb,vec3(.299,.587,.114));
+ for(int k=1;k<6;k++){float lk=dot(texelFetch(src,ivec2(clamp(p.x-rch*float(k)/5.,0.,res.x-1.),y),0).rgb,vec3(.299,.587,.114));b=max(b,smoothstep(.03,.3,lk)*(1.-float(k)/6.5));}
+ float dark=1.-smoothstep(.06,.3,l);
+ c=mix(c,vec3(.06,.1,.95)*(.14+.75*b)*(.65+.5*hr),min(1.,pink*1.3)*dark*(.35+.65*b));
+ c+=vec3(.25,.95,1.)*smoothstep(.06,.3,abs(l-lp))*pink*.7*step(.5,hs);
+ vec3 pc=mix(vec3(.3,.1,.95),vec3(1.,.08,.62),smoothstep(.05,.4,a))+vec3(.1,.5,.3)*smoothstep(.8,1.,a);
+ c=mix(c,vec3(1.,.12,.66)*(l*1.5+.08)*(.7+.6*hr)+vec3(.25,.4,.3)*smoothstep(.6,1.,l),min(1.,pink*1.15)*smoothstep(.05,.3,l));
+ c=mix(c,pc*(.3+.9*a)*(.7+.6*hr),min(1.,a*pink*2.)*(1.-.5*smoothstep(.3,.9,l)));
+ /* streaks of brightness: on some rows the pink burns through to a pale hot line, for as far as the cast or the lit part runs */
+ float sk=step(.8,hs)*(.5+.5*h21(vec2(rw,sl+41.)));c+=vec3(1.,.72,.92)*sk*pink*max(a*.9,smoothstep(.1,.4,l)*.7);
+ return c;}
+vec3 fet(vec2 p){p.x=clamp(p.x,0.,res.x-1.);float y=mod(p.y,res.y*FR);if(y>=res.y)return vec3(0.);return proc(texelFetch(src,ivec2(floor(vec2(p.x,y))),0).rgb,p);}
+vec3 soft(vec2 p){float y=mod(p.y,res.y*FR);if(y>=res.y)return vec3(0.);return proc(texture(src,vec2(p.x,y)/res).rgb,p);}
+vec3 spec2(float u){return clamp(abs(fract(u+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);}
+vec3 feto(vec2 p){p.x=clamp(p.x,0.,res.x-1.);float y=mod(p.y,res.y*FR);if(y>=res.y)return vec3(0.);return proc(texelFetch(old,ivec2(floor(vec2(p.x,y))),0).rgb,p);}
+/* interlace: the picture arrives as two fields, every other row each time. The rows of the other field are a frame old and a little dimmer, so
+   moving edges comb */
+vec3 fetf(vec2 p){vec3 c=fet(p);if(lace>0.&&mod(floor(p.y)+fld,2.)>.5)c=mix(c,feto(p),lace)*(1.-lace*.25);return c;}
+/* the signal, as a set receives it: brightness and colour travel apart. Brightness keeps its detail (less on a worn tape). Colour has far less
+   detail, arrives a little late (so it sits to the right), wanders row by row on its own, and is shared with the row next to it */
+vec3 sg(vec2 p){vec3 c=fetf(p);
+ if(age>0.)c=mix(c,(c*2.+fet(p-vec2(1.,0.))+fet(p+vec2(1.,0.))+.5*fet(p-vec2(2.,0.))+.5*fet(p+vec2(2.,0.)))/5.,min(1.,age*1.2));
+ float cq=chroma+age*.5+sig*.3;if(cq<=0.)return c;
+ float dl=cq*2.2+(vn(vec2(floor(p.y)*.23,t*3.))-.5)*cq*3.,ws=0.;vec3 ch=vec3(0.);
+ for(int j=0;j<4;j++){float w=exp(-float(j)*.6);vec3 cj=fet(p-vec2(dl+float(j)*cq*1.6,0.));ch+=(cj-lu(cj))*w;ws+=w;}
+ {float w=.7*min(1.,cq);vec3 cj=fet(p-vec2(dl,-1.));ch+=(cj-lu(cj))*w;ws+=w;}
+ return max(lu(c)+ch/ws,0.);}
+void main(){vec2 d=uv*2.-1.;/* par: the tube's own shape, wide or 4:3; a 4:3 tube sits in the middle with the case either side */
+ d.x*=asp/par;float k=curve*.2;d*=1.+k*d.yx*d.yx;d*=1.-k*.25;
+ float rc=.035+curve*.07;vec2 a=(abs(d)-1.+rc)*vec2(par,1.);float sd=length(max(a,0.))+min(max(a.x,a.y),0.)-rc*par;float fw=fwidth(sd);float inside=smoothstep(fw,-fw,sd);
+ /* pull: the more light the tube has to make, the more its picture swells (here, with the lows) */
+ vec2 s=d*.5+.5,px=((s-.5)/(1.+pull*.035*(sb.x+.5*sb.y))+.5)*res;
+ /* the two fields sit half a row apart, so the picture shivers up and down very slightly */
+ px.y+=(fld-.5)*lace*.5;
+ /* hold: the lows wobble the lines sideways, a hit tears the top of the picture, and the picture can roll */
+ px.x+=res.x*(wob*.005*(.3+sb.x)*sin(s.y*7.+t*1.1)+tear*.035*exp(-(1.-s.y)*12.)*sin(s.y*40.+t*3.));px.y+=roll*res.y*FR;
+ /* pull: a bright row drags itself sideways, so edges under bright parts lean. sync: when the set loses lock the whole picture slants and wraps round */
+ if(pull>0.){float rb=0.;for(int j=0;j<4;j++)rb+=lu(soft(vec2((float(j)+.5)*.25*res.x,floor(px.y)+1.5)));px.x-=pull*res.x*.05*rb;}
+ if(skw!=0.){px.x+=skw*(s.y-.5)*res.x*1.5;px.x=mod(px.x,res.x);}
+ /* disturbances (glitch and vhs): short events that hits set off, each with its own place, size, length and seed, so no two look alike.
+    melt: below a ragged, slanted tear the columns drag the tear's colours downward into stripes. hook: a band slips sideways, hard at its top
+    and easing below, so stripes bend into hooks, with the colour guns split. bars: a band of grey static. shear: a band slants and jags */
+ float esp=0.,est=0.,edim=1.,eadd=0.;
+ /* hum bars: mains hum leaking into the picture as one or two wide soft dark bands that roll slowly up the screen, bending the picture a touch as they pass */
+ float hb=hum>0.?pow(.5+.5*sin(6.2832*(s.y-t*.06)),3.)*.75+pow(.5+.5*sin(6.2832*(s.y*2.-t*.047)+1.3),4.)*.4:0.;px.x+=hum*res.x*.008*hb;
+ /* shuttle: the deck is paused or winding with the picture still on. Thick bars of static cross the screen, holding still (pause) or sweeping
+    through (winding), and every row shakes. shut = on, bar position, how many bars, seed. It snaps on and off */
+ if(shut.x>.5){float yy=fract((s.y+shut.y)*shut.z),bw=.2+.25*h21(vec2(shut.w,floor(yy*0.)+2.)),rj=h21(vec2(floor(px.y),floor(t*30.)+shut.w))-.5;px.x+=rj*3.;
+  if(yy<bw){est=1.;px.x+=rj*res.x*.08;}else px.x+=res.x*.02*(yy-bw)*sin(shut.w*9.);}
+ if(evon==1)for(int k=0;k<4;k++){vec4 e=ev[k],e2=ev2[k];if(e.x<.5)continue;float life=e.y,sy=s.y,sd=e2.z;
+  /* timing: a disturbance snaps on at once, holds, then breaks up and drops out in stutters (whole video frames on or off), the way a tape loses and regains lock.
+     The stutter rate and pattern are its own, from its seed */
+  float ch=floor(t*(9.+h21(vec2(sd,1.))*12.)),st=h21(vec2(ch,sd)),tail=smoothstep(.5,1.,life),env=step(tail*1.02,st)*step(life,.999),jmp=.75+.5*h21(vec2(ch,sd+5.));
+  if(e.x<1.5){/* melt, after the reference: below a sharp tear every column of the picture is dragged dead straight to the edge of the screen.
+     The tear is a slanted line broken into steps, with fine saw teeth: one tooth per column, so each column starts from its own row and carries that
+     row's colour. Nothing is added: the stripes are only as fine and as varied as the picture under the tear. Above the tear the picture shears
+     sideways along the slant, row by row, in a ragged band */
+   float col=floor(px.x),hc=h21(vec2(col,sd+3.)),nst=3.+floor(h21(vec2(sd,2.))*6.),grp=floor(s.x*nst+h21(vec2(sd,5.))),
+    yt=e.z+e2.y*(s.x-.5)+(.05+.09*h21(vec2(sd,4.)))*(h21(vec2(grp,sd))-.5)+(.012+.03*h21(vec2(grp,sd+1.)))*(hc-.5),
+    front=min(1.,life*(3.+2.*h21(vec2(sd,7.))))*1.6*(.8+.4*hc)*(h21(vec2(col,sd+21.))<.45?.12+.88*h21(vec2(col,sd+22.)):1.),dd=e2.x>0.?yt-sy:sy-yt,cw=.05+.1*h21(vec2(sd,6.));
+   if(env>.5){
+    if(dd>0.&&dd<front){px.y=(yt+(e2.x>0.?1.:-1.)*(h21(vec2(col,sd+23.))<.4?h21(vec2(col,sd+24.))*cw*1.6:0.))*res.y+roll*res.y*FR;float kk=0.;for(int j=0;j<2;j++)kk+=step(h21(vec2(sd,float(j)+9.))*.8+.1,dd)*(h21(vec2(sd,float(j)+13.))<.5?-1.:1.);px.x+=kk;}
+    else if(dd<=0.&&dd>-cw){float u=1.+dd/cw,rw=floor(px.y),hr=h21(vec2(rw,sd+11.));px.x+=u*res.x*(clamp(e2.y,-.6,.6)*.25+sign(e2.y+.001)*.03)*(.5+hr)+u*(hr-.5)*4.;}}}
+  else if(e.x<2.5){float dd=(e.z-sy)/max(e.w,.01);if(dd>0.&&dd<1.){px.x+=env*jmp*e2.x*res.x*1.4*(exp(-dd*6.)+.15*(1.-dd));esp+=env*(.6+abs(e2.x)*2.);}}
+  else if(e.x<3.5){float yb=e.z+life*e2.y*.25+.01*(jmp-1.);if(abs(sy-yb)<e.w*.22*jmp)est=max(est,env);}
+  else{float dd=(e.z-sy)/max(e.w,.01);if(dd>0.&&dd<1.)px.x+=env*(jmp*e2.x*res.x*dd*1.6+(h21(vec2(floor(px.y),sd))-.5)*e2.y*res.x*.15);}}
+ /* ORDER OF EFFECTS. The picture travels the way a real one does, and each stage only sees what came before it:
+    1 the picture and its processor (scramble, burn, key are applied as the picture is read, in proc)
+    2 the tape: streak, pink and blue, static bars from disturbances and shuttle, head clog, tape age
+    3 the aerial: ghost, hum, snow
+    4 the set's circuits: brightness and colour decoded apart (sg, bleed), ring, colour lock, then the colour killer of a weak signal
+    5 the tube: gun split, phosphor colour, interlace, beam, mask, glow, glass
+    (positions are undone in the reverse order above: glass, then sync, then hum, then tape.) */
+ vec3 c=sg(px);
+ /* split: the red and blue guns drift apart, fringing edges magenta and cyan. It is a fault of the tube, but it has to be read here, from three places in the picture */
+ float spl=split+esp;if(spl>0.){float o=spl*(2.5+sb.x*3.);c=vec3(sg(px+vec2(o,0.)).r,c.g,sg(px-vec2(o,0.)).b);}
+ /* colour bleeds to the right, as on a weak signal: brightness stays sharp, colour smears */
+ if(bleed>0.){vec3 ch=vec3(0.);float wsum=0.;for(int j=0;j<5;j++){float w=exp(-float(j)*.7);vec3 cj=fet(px-vec2(float(j)*bleed*1.4,0.));ch+=(cj-lu(cj))*w;wsum+=w;}c=lu(c)+mix(c-lu(c),ch/wsum,min(1.,bleed*1.5));c=max(c,0.);}
+ /* --- 2 the tape --- */
+ /* streak: on some rows the colour gets stuck and drags far to the right; hits pick new rows */
+ if(streak>0.){float rw=floor(px.y),hs=h21(vec2(rw*.37,floor(gt*2.)));if(hs<streak*.6){float L=4.+h21(vec2(rw,floor(gt)))*res.x*.25*streak;vec3 st=vec3(0.);
+  for(int j=1;j<7;j++){vec3 cj=fet(px-vec2(L*float(j)/6.,0.));st=max(st,cj*(1.-float(j)/8.));}c=max(c,st*(.6+.4*hs));}}
+ c=pinkOn(c,px);
+ if(est>0.){float n=h21(floor(px/vec2(2.,1.))+fract(t*23.)*vec2(41.,17.));c=mix(c,vec3(.12+.32*n*n)*vec3(.95,1.,1.05),est);}
+ c=c*edim+vec3(eadd)*step(.03,lu(c));
+ /* head clog: dirt on the tape head. The picture goes weak and breaks into streaks of noise, in bands that wander, more and more until a knock clears it */
+ if(clog>0.){float rw=floor(px.y),tt=floor(t*13.),n=h21(vec2(floor(px.x/(5.+22.*h21(vec2(rw,tt)))),rw)+tt*vec2(7.,13.)),bd=vn(vec2(s.y*5.+t*.6,t*1.1)),
+   k=smoothstep(1.05-clog*1.1,1.25-clog*.9,bd*.7+n*.55);c=mix(c*(1.-.6*clog),vec3(.06+.5*n*n)*vec3(.95,1.,1.05),k);}
+ /* a worn tape: grain that is longer than it is tall, big soft blotches of wrong colour, washed out colour and lifted blacks */
+ if(age>0.){float an=h21(vec2(floor(px.x/3.),floor(px.y))+fract(t*17.)*vec2(31.,57.));vec3 cb=spec2(vn(vec2(px.x/13.,px.y/3.)+floor(t*20.)*vec2(17.,9.))*2.);
+  c=max(c+(an-.5)*age*.13+(cb-lu(cb))*age*.16*(.25+lu(c)),0.);c=mix(c,vec3(lu(c)),age*.25)+age*.012;}
+ /* --- 3 the aerial --- */
+ {float gho=ghost+sig*.5;if(gho>0.)c+=gho*.3*fet(px-vec2(res.x*.045,0.))*vec3(.9,.95,1.);}
+ c*=1.-min(.85,hum*.9*hb);
+ /* snow is noise in the signal, so it is made of picture pixels and goes through the beam and the mask like everything else */
+ {float sn=snow+sig*.7;if(sn>0.){float n=h21(floor(px/vec2(1.6,1.))+fract(t*29.7)*vec2(91.3,37.9));c=c*(1.-sn*.2)+vec3(n*n)*sn*.3;}}
+ /* --- 4 the set's circuits --- */
+ /* ring: the circuits overshoot at a sharp edge and take a moment to settle, leaving a bright lip and faint echoes to its right */
+ if(ring>0.){float l0=lu(c),l2=lu(fet(px-vec2(2.,0.))),l4=lu(fet(px-vec2(4.,0.))),l6=lu(fet(px-vec2(6.,0.)));c=max(c+ring*(.55*(l0-l2)-.5*(l2-l4)+.25*(l4-l6)),0.);}
+ /* colour lock: the set's colour reference drifts, so every hue slides round together and then snaps back; when it loses lock altogether the hues run down the screen in bands */
+ if(chue!=0.||cband>0.)c=max(hrot(c,chue+cband*(s.y*18.85+t*11.)),0.);
+ /* a weak signal: the picture fades and the set keeps losing the colour, in whole frames or in bands, and showing black and white */
+ if(sig>0.){float kb=step(vn(vec2(s.y*1.7+floor(t*7.)*3.1,floor(t*7.))),sig*.75);c=mix(c,vec3(lu(c)),kb)*(1.-.25*sig);}
+ /* --- 5 the tube --- */
+ if(look==2){float l=lu(c)*1.25;c=mix(c1*.95,mix(c1,vec3(1.),.45),clamp(l-.6,0.,1.))*l;}
+ /* bright parts bloom: a hard-driven beam is fatter, so bright pixels spill into their neighbours while dark ones stay thin */
+ if(bloomk>0.){vec3 nb=max(fet(px-vec2(1.,0.)),fet(px+vec2(1.,0.)));c=max(c,nb*smoothstep(.55,1.1,lu(nb))*bloomk*.8);}
+ c*=1.-lace*.05*fld;
+ /* each row of pixels is a beam: thinner in the dark, fatter where it is bright, with a dark gap between rows */
+ vec2 f=fract(px)-.5;float lm=max(c.r,max(c.g,c.b)),wd=mix(.5,.2,scan)*(1.+lm*.6);c*=mix(1.,exp(-f.y*f.y/(2.*wd*wd))*1.3,scan);
+ /* the phosphor mask: dots in threes (tube), stripes (grille), or one phosphor (mono). Each picture pixel shows a little gap at its sides */
+ float P=scr.x/res.x,cx=px.x*3.,lx=fract(cx)-.5;vec3 oh=vec3(0.);float ci=mod(floor(cx),3.);oh[int(ci)]=1.;
+ vec3 m;if(look==0){float ly=fract(px.y*2.+.5*mod(floor(cx/3.),2.))-.5;m=oh*smoothstep(.5,.28,length(vec2(lx,ly*.85)))*2.2;}
+ else if(look==1)m=oh*smoothstep(.5,.25,abs(lx))*2.;else m=vec3(.7+.6*smoothstep(.5,.2,abs(lx)));
+ c*=mix(vec3(1.),m,mask)*mix(1.,smoothstep(.5,.38,abs(f.x))*1.1,mask*.5);
+ /* glow round bright parts, as light spreads inside the thick glass */
+ if(bloomk>0.){vec3 g=vec3(0.);for(int i=0;i<8;i++){float an=float(i)*.785+.39;g+=soft(px+vec2(cos(an),sin(an))*(i%2==0?2.5:5.5));}if(look==2)g=c1*lu(g);c+=g/8.*bloomk*.55;}
+ /* the glass: never quite black, a little darker at the edges, a soft sheen from a window behind you */
+ vec3 base=vec3(.03,.034,.033);c+=base;
+ c*=1.-.42*curve*pow(length(d)*.72,3.);
+ c+=vec3(.75,.8,.85)*glass*(.05*exp(-pow(length((d-vec2(-.5,.55))*vec2(.85,1.7)),2.)*2.6)+.02*smoothstep(.85,1.,d.y)*(1.-abs(d.x)));
+ /* the case round the screen, catching a little of the screen's light near its edge */
+ /* a thin lit rim where the glass meets the case */
+ vec3 bz=vec3(.011,.011,.012)+vec3(.05,.055,.06)*exp(-abs(sd)*90.)+soft(clamp(s,.02,.98)*res)*.08*exp(-max(sd,0.)*14.);
+ o=vec4(mix(bz,c,inside),1.);}`;
 /* kaleidoscope: coloured glass shards tumble in a chamber and mirrors repeat them, like the toy. Every piece is leaded like stained glass.
    The lamp behind the glass is steady. The music moves the glass instead: hits turn the tube and send a slow ring that bends and recolours the pieces,
    lows swell the shards, mids jostle them, highs drift their colours. sb = low, mid, high, slowed right down */
@@ -707,7 +999,7 @@ function prog(fs){const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(s
   const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,VS));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};return{p,u:n=>U[n]!==undefined?U[n]:(U[n]=gl.getUniformLocation(p,n))}}
 let PR={},glOK=!!gl;
-if(gl){try{PR={step:prog(INK_STEP),show:prog(INK_SHOW),copy:prog(COPY),trail:prog(TRAIL),fr:prog(FRACT),tun:prog(TUN),liq:prog(LIQ),sand:prog(SAND),kal:prog(KAL),pstep:prog(PIC_STEP),pshow:prog(PIC_SHOW),lotus:prog(LOTUS),bstep:prog(BL_STEP),bshow:prog(BL_SHOW)};const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)}catch(e){console.error(e);glOK=false}}
+if(gl){try{PR={step:prog(INK_STEP),show:prog(INK_SHOW),copy:prog(COPY),trail:prog(TRAIL),fr:prog(FRACT),tun:prog(TUN),liq:prog(LIQ),sand:prog(SAND),kal:prog(KAL),pstep:prog(PIC_STEP),pshow:prog(PIC_SHOW),lotus:prog(LOTUS),tvsrc:prog(TV_SRC),tvshow:prog(TV_SHOW),bstep:prog(BL_STEP),bshow:prog(BL_SHOW)};const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)}catch(e){console.error(e);glOK=false}}
 /* ink sim targets */
 let sim={w:0,h:0,t:[],f:[],i:0};
 function mkTarget(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -785,6 +1077,60 @@ $('#picfile').addEventListener('change',e=>{picFile(e.target.files[0]);e.target.
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();const f=[...(e.dataTransfer&&e.dataTransfer.files||[])].find(f=>/^image\//.test(f.type));if(f)picFile(f)});
 addEventListener('paste',e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(f=>/^image\//.test(f.type));if(f)picFile(f)});
+/* tv: its own low resolution picture (one texel is one visible pixel), kept between frames for the phosphor afterglow and the feedback channel.
+   rt/ro: how many whole frames the picture has rolled (target, eased); rc counts hits towards the next roll. sp: the scope's slow phase; sk: hits nudge it */
+const KV={sb:[0,0,0],lv:0,ht:0,he:0,cn:0,cs:0,cf:0,lp:0,pe:0,pp:0,rt:0,ro:0,rc:0,sp:0,sk:0,ske:0,dph:0,fp:0,gt:0,gk:0,fm:-1,st:[],ev:[],fr:0,cg:0,cl:{h:0,dir:1,lost:0},sh:{t0:-9,d:0,pos:0,v:0,n:2,sd:0},tp:{k:0,ten:0,trk:0,y:.3},sy:{sk:0,skv:0,tg:0,hold:0,vy:0,vyv:0}};let tvb={w:0,h:0,t:[],i:0};
+function ensureTv(w,h){if(tvb.w===w&&tvb.h===h)return;tvb.t.forEach(t=>{gl.deleteTexture(t.t);gl.deleteFramebuffer(t.f)});if(tvb.s){gl.deleteTexture(tvb.s.t);gl.deleteFramebuffer(tvb.s.f)}tvb.s=mkTarget(w,h);tvb.t=[mkTarget(w,h),mkTarget(w,h)];tvb.w=w;tvb.h=h;tvb.i=0;KV.fm=-1}
+/* the XY trace: two slow sine waves against each other (a Lissajous figure) with a second harmonic for the mids and a fine shiver for the highs.
+   In the app this can be the real left and right channels instead */
+/* vhs streaks: each one is [height, age, where it starts, size]; hits add them, and a few arrive on their own */
+function tvStreak(sz){KV.st.unshift({y:.08+R()*.84,t:T,x:R()*.45,s:Math.min(1,sz*(.4+R()*.6))});if(KV.st.length>6)KV.st.length=6}
+/* disturbances: a type picked by the Melt / Hooks / Bars weights (shear rides along with hooks), then a random place, size, length, push and seed */
+function tvEvent(str){const w=[S.v.vmelt,S.v.vhook*.7,S.v.vbars,S.v.vhook*.4],tot=w[0]+w[1]+w[2]+w[3];if(tot<.01)return;let u=R()*tot,ty=0;while(ty<3&&u>w[ty]){u-=w[ty];ty++}
+  const sg=R()<.5?-1:1;let ey=.15+R()*.8,esl=(R()-.5)*.8;
+  /* melt keeps to the edges: either a shallow strip along the top or bottom, or (more often) a slanted tear that cuts off a corner or runs up one side */
+  if(ty===0){const base=sg>0?0:1;if(R()<.6){const dir=R()<.5?-1:1,xc=.2+R()*.6,dep=.18+R()*.42;esl=dir*sg*dep/(dir>0?1-xc:xc);ey=base-esl*(xc-.5)+sg*.03}else{esl=(R()-.5)*.25;ey=base+sg*(.07+R()*.2)}}
+  KV.ev.unshift({ty:ty+1,t:T,d:(.5+R()*2.2)*(ty===2?.6:1),y:ey,h:ty===2?.04+R()*.14:.12+R()*.45,a:sg*(.04+R()*.22)*(.6+str*.6),sl:esl,sd:R()*100});if(KV.ev.length>4)KV.ev.length=4;if(R()<S.v.vlock*.5)tvUnlock(.5+str*.5)}
+/* sync: a knock makes the set lose lock. The picture slants and jumps at once, holds there a moment, then the set pulls it back in and overshoots */
+function tvUnlock(str){const y=KV.sy;y.tg=(R()<.5?-1:1)*(.06+R()*.3)*str;y.sk=y.tg;y.skv=0;y.hold=.1+R()*.4;y.vyv+=(R()-.5)*5*str}
+const TVR=[[1,1],[1,2],[2,3],[3,4],[3,5],[4,5]];
+/* the scope's beam: a tiny program that draws points and lines, each adding a little light */
+let TVB=null;function tvBeam(){if(TVB)return TVB;const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh};
+  const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,'#version 300 es\nlayout(location=0) in vec2 p;void main(){gl_Position=vec4(p,0.,1.);gl_PointSize=1.;}'));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;uniform float e;out vec4 o;void main(){o=vec4(e,e,e,0.);}'));gl.linkProgram(p);
+  const va=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);return TVB={p,va,b,e:gl.getUniformLocation(p,'e')}}
+/* the figure the beam draws, as oscilloscope artists make them: two or more signals played against each other on X and Y.
+   lissajous: two sines. rose: a small circle carried round a big one many times (a guilloche rosette). tunnel: a square whose size zigzags between
+   frames that recede, so the walls fill with strokes. stack: the beam jumps between the corners of a shape, copy after copy, each copy shifted;
+   it never draws the edges, it only settles from corner to corner. loops: a square with a fast small circle riding on it.
+   Lows swell the figure, mids deepen its modulation, highs make it shiver, hits nudge its phase. Slew is the circuit's slowness: each jump
+   becomes a curve that eases into its target (X slower than Y, so the curves hook), and the beam lingers where it arrives */
+function tvFig(pa,gw,gh){const N=8192,o=new Float32Array(N*2),n=Math.round(S.v.vdet*5),lo=KV.sb[0],mi=KV.sb[1],hi=KV.sb[2],A=.42+.5*S.v.vsize*(.65+.6*lo),bd=S.v.vbend,ph=KV.sp+KV.ske,fig=S.w.vfig,TAU=6.2831853;
+  /* evolving, as real figures do: nothing on a scope holds still, because no two oscillators stay in step.
+     te is the slow clock of that drift (Drift, the mids and hits move it; Evolve sets how far it reaches). Each figure has parts that breathe on it.
+     Detune pulls the oscillators slightly off their ratio, so the beam does not land where it started: over several turns the line opens into a
+     ribbon that widens, closes and crosses itself. Last, the whole figure is a solid thing (each has a depth) that tumbles slowly, seen in perspective */
+  const E=S.v.vevo,dt2=S.v.vdetune,te=ph*6*(.3+1.4*E),sn=(f,p=0)=>Math.sin(te*f+p),M=1+Math.round(dt2*5),eps=dt2*(.004+.012*(.5+.5*sn(.21)))+(M>1?0:0);
+  const sq=th=>{const c=Math.cos(th),s=Math.sin(th),m=Math.max(Math.abs(c),Math.abs(s));return[c/m,s/m]};
+  const ry=E*.75*sn(.11),rx=E*.5*sn(.083,1),cay=Math.cos(ry),say=Math.sin(ry),cax=Math.cos(rx),sax=Math.sin(rx);
+  for(let i=0;i<N;i++){const s=i/N;let x=0,y=0,z=0;
+    if(fig===1){const k=8+4*n,th=s*TAU*M,Rr=A*.72*(1+E*.12*sn(.19)),r=A*(.3+.35*bd+.25*mi+E*.22*sn(.13)),r2=E*A*.22*Math.pow(sn(.09),2),w=(k+1)*(1+eps);
+      x=Rr*Math.cos(th+ph*.15)+r*Math.cos(w*th-ph*.6)+r2*Math.cos((k/2+1)*th+te*.4);y=Rr*Math.sin(th+ph*.15)+r*Math.sin(w*th-ph*.6)+r2*Math.sin((k/2+1)*th+te*.4);z=r*Math.sin(w*th-ph*.6)*.9}
+    else if(fig===2){const Fn=4+n,w=s*Fn,j=Math.floor(w),u=w-j,dp=((ph*.25)%1+1)%1,H=40+16*n,zt=1-Math.abs(2*((u*H)%1)-1),d=j+1-dp+zt,zz=A*2.6/(.3+d),tw=E*.5*sn(.1)*d*.35+dt2*.25*d,[cx,cy]=sq(u*TAU),k=1-Math.min(1,zz/(A*2.2)),
+        asq=1.3+E*.25*sn(.17),qx=cx*asq*zz,qy=cy*zz*(1+E*.15*sn(.23,2)),ct=Math.cos(tw),st=Math.sin(tw);
+      x=((bd*.5+E*.35)*Math.sin(ph*.13)+mi*.2)*k+qx*ct-qy*st;y=(.25*bd+E*.25)*Math.cos(ph*.17)*k+qx*st+qy*ct}
+    else if(fig===3){const K=3+n,w=s*K*4,j=Math.floor(w/4),v=Math.floor(w)%4,c=j-(K-1)/2,sc=A*(.7+.45*mi)*(1+E*.12*c*sn(.15)),V=[[-.55-E*.2*sn(.12,1),-.6],[-.05+(.25+E*.4)*Math.sin(ph*.3),.75+E*.15*sn(.2)],[.5+E*.15*sn(.14),-.6],[.82,-.15+(.2+E*.35)*Math.cos(ph*.23)]][v],
+        fan=c*(E*.16*sn(.2)+dt2*.12),cf=Math.cos(fan),sf=Math.sin(fan),vx=sc*V[0],vy=sc*V[1];
+      x=c*A*.2*(.6+bd)*(1+E*.5*sn(.1,2))+vx*cf-vy*sf;y=-c*A*.2*(1+E*.5*sn(.13))+vx*sf+vy*cf;z=c*A*.3}
+    else if(fig===4){const th=s*TAU*2,turn=s<.5?0:1,sc=turn?.55+E*.15*sn(.16):1,ro=turn?ph*.2+E*sn(.07)*1.2:0,[qx,qy]=sq(th),rd=.5+.5*sn(.15),mx=qx+(Math.cos(th)-qx)*E*rd,my=qy+(Math.sin(th)-qy)*E*rd,K=(30+14*n)*(1+eps*.3),r=A*(.05+.3*bd*(.4+mi)+E*.08*(1+sn(.27))),px=mx*A*1.05*sc,py=my*A*.95*sc,cr=Math.cos(ro),sr=Math.sin(ro);
+      x=px*cr-py*sr+r*Math.cos(K*th+ph+te*.5);y=px*sr+py*cr+r*Math.sin(K*th*(1.01+dt2*.02)+ph+te*.5);z=r*Math.cos(K*th+ph)*1.5+(turn?-A*.3:A*.2)}
+    else{const[ra,rb]=TVR[n],th=s*TAU*M,m=.6*mi+E*.35*(.5+.5*sn(.17)),rb2=rb*(1+eps);x=(A*Math.sin(ra*th+ph)+A*.3*m*Math.sin((ra*3+1)*th+ph*1.7+te*.2))*1.2;y=A*Math.sin(rb2*th+E*sn(.06)*1.5)+A*.3*m*Math.sin((rb*2+1)*th-ph*1.3);z=A*.7*Math.sin((ra+rb)*th+te*.3)}
+    if(fig!==2){const x1=x*cay+z*say,z1=-x*say+z*cay,y1=y*cax-z1*sax,z2=y*sax+z1*cax,pp=1/(1-z2*.28);x=x1*pp;y=y1*pp}
+    o[i*2]=x+hi*.012*Math.sin(s*TAU*11+T*1.3);o[i*2+1]=y+hi*.012*Math.sin(s*TAU*9+T*1.1)}
+  const tc=1+S.v.vslew*S.v.vslew*N*.006*(fig===2?.3:1),ay=1-Math.exp(-1/tc),ax=1-Math.exp(-1/(tc*1.8));let fx=o[N*2-2],fy=o[N*2-1];
+  for(let pass=0;pass<2;pass++)for(let i=0;i<N;i++){fx+=(o[i*2]-fx)*ax;fy+=(o[i*2+1]-fy)*ay;if(pass){o[i*2]=fx/pa;o[i*2+1]=fy}}
+  let Ln=0;for(let i=1;i<N;i++)Ln+=Math.hypot((o[i*2]-o[i*2-2])*gw*.5,(o[i*2+1]-o[i*2-1])*gh*.5);return{o,L:Ln,N}}
+function tvPts(){const N=96,a=new Float32Array(N*2),[ra,rb]=TVR[Math.round(S.v.vdet*5)],A=.32+.42*S.v.vsize*(.65+.6*KV.sb[0])+.06*S.v.vbend*KV.sb[0],m=.6*KV.sb[1],hi=KV.sb[2],ph=KV.sp+KV.ske;
+  for(let i=0;i<N;i++){const s=i/(N-1)*Math.PI*2;a[i*2]=(A*Math.sin(ra*s+ph)+A*.3*m*Math.sin((ra*3+1)*s+ph*1.7))*1.2+hi*.012*Math.sin(s*11+T*1.3);a[i*2+1]=A*Math.sin(rb*s)+A*.3*m*Math.sin((rb*2+1)*s-ph*1.3)+hi*.012*Math.sin(s*9+T*1.1)}return a}
 /* kaleidoscope: every burst turns the tube a notch, so the shards tumble into a new picture; now and then it turns back the other way */
 const KT={cur:0,to:0,ph:0,dir:1,n:0,sb:[0,0,0],fl:0,ht:0,he:0,cn:0,cs:0,cf:0,lv:0,lp:0,pe:0,pp:0};
 const kalLfo=v=>60*Math.pow(1/30,v);
@@ -870,6 +1216,35 @@ function renderGL(W,H,dt){if(!glOK)return;
     gl.uniform1f(ps.u('rot'),KP.rot);gl.uniform1f(ps.u('psy'),ppsy);gl.uniform1f(ps.u('pph'),KP.pp);gl.uniform1f(ps.u('vis'),S.v.pvis);gl.uniform1f(ps.u('haze'),S.v.phaze);gl.uniform1f(ps.u('ash'),S.v.pash);gl.uniform1i(ps.u('surf'),S.w.psurface);
     gl.uniform1i(ps.u('mir'),m);gl.uniform1f(ps.u('bx'),KP.bx);gl.uniform1f(ps.u('dent'),S.v.pdent*1.1);gl.uniform1f(ps.u('ringk'),S.v.ppuff*.35);gl.drawArrays(gl.TRIANGLES,0,3);
     trailOut(W,H,dt,asp,S.v.ptrails,S.w.ptrails===1,Math.abs(ppsy),1);
+  }else if(S.style==='tv'){ensureTrail(W,H);
+    /* the sound is slowed right down before it touches the set: about half a second to rise, over a second to fall */
+    {const e=(a,b,up,dn)=>a+(b-a)*(1-Math.exp(-dt*(b>a?up:dn)));[F.low,F.mid,F.high].forEach((v,i)=>KV.sb[i]=e(KV.sb[i],v,2.2,.8));KV.lv=e(KV.lv,F.lvl,2,.8);KV.ht*=Math.exp(-dt*1.1);KV.he=e(KV.he,KV.ht,3,1.2)}
+    if(KV.cn-KV.cs>2)KV.cn=Math.floor(KV.cs)+2;KV.cs+=Math.min(KV.cn-KV.cs,dt*1.5);KV.cf+=dt*S.v.vwash*(.03+KV.lv*.9);
+    KV.lp+=dt*6.2831853/kalLfo(S.v.vprate);const vpsy=S.v.vpsy;KV.pe=vpsy;KV.pp+=dt*.5*vpsy;
+    /* motion: the picture drifts on its own, faster with the mids; hits nudge the scope round and, now and then, roll the picture a whole frame */
+    const drift=(.05+S.v.vdrift*.9)*(.4+S.v.speed*1.2)*(1+KV.sb[1]*.8+M.stir*S.v.stir*.4);KV.sp+=dt*drift*.6;KV.dph+=dt*drift;KV.ske+=(KV.sk-KV.ske)*(1-Math.exp(-dt*2.5));
+    KV.rt+=dt*S.v.vhold*.12;KV.ro+=(KV.rt-KV.ro)*(1-Math.exp(-dt*1.6));
+    /* the tape transport (tracking error and tension) and the set's sync, both knocked by hits */
+    {const tp=KV.tp,y=KV.sy,ds=Math.min(dt,.03);tp.k*=Math.exp(-dt*.5);tp.ten*=Math.exp(-dt*.8);tp.trk=Math.max(-1,Math.min(1,(Math.sin(T*.11)+.6*Math.sin(T*.043+1.3))*.4+tp.k));tp.y=((tp.y+dt*tp.trk*.3)%1+1)%1;
+     if(y.hold>0)y.hold-=dt;else{y.skv+=(-y.sk*200-y.skv*9)*ds;y.sk+=y.skv*ds}y.vyv+=(-y.vy*70-y.vyv*6)*ds;y.vy+=y.vyv*ds;if(R()<dt*S.v.vsig*S.v.vlock*1.5)tvUnlock(.5);KV.fr++;
+     /* head clog builds up as the tape runs and a hit knocks it clear; the colour reference drifts one way and snaps back when it has gone too far */
+     KV.cg=S.v.vclog>0?Math.min(1,KV.cg+dt*S.v.vclog*.14*(.4+KV.lv)):0;{const q=KV.cl;q.h+=dt*q.dir*S.v.vclock*.35*(.5+KV.sb[1]*2);if(Math.abs(q.h)>.2+1.9*S.v.vclock||S.v.vclock<=0){q.h=0;q.dir=R()<.5?-1:1}if(q.lost>0)q.lost-=dt}KV.sh.pos+=dt*KV.sh.v}
+    const pasp=S.w.vaspect?Math.min(asp,4/3):asp,gh=Math.round((48+S.v.vpix*232)*(S.w.vform===0?2:1)),gw=Math.round(gh*pasp);ensureTv(gw,gh);const ta=tvb.t[tvb.i],tb=tvb.t[1-tvb.i];if(KV.fm!==S.w.vform){KV.fm=S.w.vform;gl.clearColor(0,0,0,0);[ta,tb].forEach(x=>{gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);gl.clear(gl.COLOR_BUFFER_BIT)});gl.clearColor(0,0,0,1)}
+    if(S.w.vform===0){/* scope: lines carry the trace, points add the dwell (they pile up wherever the beam is slow) */
+      const B=tvBeam(),f=tvFig(pasp,gw,gh),base=Math.min(.8,9*gh/Math.max(f.L,1));gl.bindFramebuffer(gl.FRAMEBUFFER,tvb.s.f);gl.viewport(0,0,gw,gh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.clearColor(0,0,0,1);
+      gl.useProgram(B.p);gl.bindVertexArray(B.va);gl.bindBuffer(gl.ARRAY_BUFFER,B.b);gl.bufferData(gl.ARRAY_BUFFER,f.o,gl.DYNAMIC_DRAW);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+      gl.uniform1f(B.e,base);gl.drawArrays(gl.LINE_STRIP,0,f.N);gl.uniform1f(B.e,base*S.v.vdwell*1.1*Math.max(f.L,1)/f.N);gl.drawArrays(gl.POINTS,0,f.N);gl.disable(gl.BLEND);gl.bindVertexArray(null)}
+    {const pr=PR.tvsrc;common(pr);gl.bindFramebuffer(gl.FRAMEBUFFER,tb.f);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tvb.s.t);gl.uniform1i(pr.u('bm'),2);gl.uniform1f(pr.u('grid'),S.v.vgrid);gl.viewport(0,0,gw,gh);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ta.t);gl.uniform1i(pr.u('prev'),0);gl.uniform1f(pr.u('asp'),gw/gh);
+     const fb=S.w.vform===3,tv=S.v.vtrails;gl.uniform2f(pr.u('res'),gw,gh);gl.uniform1i(pr.u('form'),S.w.vform);gl.uniform1i(pr.u('colm'),S.w.vcolour);gl.uniform1i(pr.u('npt'),96);gl.uniform2fv(pr.u('pts'),tvPts());
+     gl.uniform1f(pr.u('det'),S.v.vdet);gl.uniform1f(pr.u('size'),S.v.vsize);gl.uniform1f(pr.u('bend'),S.v.vbend);gl.uniform1f(pr.u('dec'),tv<.02?0:Math.pow(fb?.6+.25*tv:.72+.27*tv,dt*60));
+     KV.fp+=dt*drift*(.35+1.2*KV.sb[0]);KV.gk*=Math.exp(-dt*2.2);KV.gt+=dt*(.25+drift*.8);gl.uniform1f(pr.u('gt'),KV.gt);gl.uniform1f(pr.u('gk'),KV.gk);gl.uniform1f(pr.u('tear'),S.v.vtear);gl.uniform1f(pr.u('fold'),S.v.vfold);gl.uniform1f(pr.u('smear'),S.v.vsmear);gl.uniform1f(pr.u('pink'),S.v.vpink);gl.uniform1f(pr.u('track'),S.v.vtrack);gl.uniform1f(pr.u('steps'),S.v.vsteps);gl.uniform1i(pr.u('pat'),S.w.vpat);gl.uniform1i(pr.u('tape'),S.w.vtape);gl.uniform1i(pr.u('fsh'),S.w.vfshape);gl.uniform1i(pr.u('lsh'),S.w.vlshape);gl.uniform1f(pr.u('zones'),S.v.vzone);gl.uniform1f(pr.u('vary'),S.v.vvary);gl.uniform1f(pr.u('stk'),S.v.vstk);gl.uniform1f(pr.u('rain'),S.v.vrain);gl.uniform1f(pr.u('vnz'),S.v.vnoise);gl.uniform1f(pr.u('jit'),S.v.vjit);gl.uniform1f(pr.u('head'),S.v.vhead);gl.uniform1f(pr.u('tpy'),KV.tp.y);gl.uniform1f(pr.u('tpk'),Math.min(1,.3+Math.abs(KV.tp.trk)*1.2));gl.uniform1f(pr.u('ten'),Math.min(1,KV.tp.ten+.12*(1+Math.sin(T*.3))));gl.uniform1f(pr.u('flag'),S.v.vflag);if(S.w.vform===5&&R()<dt*(.15+.5*S.v.vstk)*(S.w.vtape===1?2:1))tvStreak(.25+R()*.4);{const a=new Float32Array(24);for(let i=0;i<6;i++){const q=KV.st[i];if(q){a[i*4]=q.y;a[i*4+1]=T-q.t;a[i*4+2]=q.x;a[i*4+3]=q.s}else a[i*4+1]=-1}gl.uniform4fv(pr.u('strk'),a)}gl.uniform1i(pr.u('mir'),S.w.vmirror);gl.uniform1f(pr.u('fz'),KV.fp);gl.uniform1f(pr.u('fr'),.12+.3*S.v.vbend+.35*KV.sb[1]);gl.uniform1f(pr.u('fh'),.04+S.v.vwash*.25);
+     gl.uniform1f(pr.u('wash'),S.v.vwash);gl.uniform1f(pr.u('cstep'),KV.cs);gl.uniform1f(pr.u('cflow'),KV.cf);gl.uniform1f(pr.u('dph'),KV.dph);gl.uniform1f(pr.u('psy'),vpsy);gl.uniform1f(pr.u('pph'),KV.pp);gl.uniform3fv(pr.u('sb'),KV.sb);
+     {const ons=new Float32Array(6).fill(-1);onsets.forEach((o,i)=>ons[i]=T-o.t);gl.uniform1fv(pr.u('ons'),ons)}gl.drawArrays(gl.TRIANGLES,0,3);tvb.i=1-tvb.i}
+    {const pr=PR.tvshow;common(pr);gl.bindFramebuffer(gl.FRAMEBUFFER,tr.c.f);gl.viewport(0,0,W,H);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tb.t);gl.uniform1i(pr.u('src'),0);
+     gl.uniform2f(pr.u('res'),gw,gh);gl.uniform2f(pr.u('scr'),W*pasp/asp,H);gl.uniform1i(pr.u('look'),S.w.vsurface);gl.uniform1f(pr.u('curve'),S.v.vcurve);gl.uniform1f(pr.u('scan'),S.v.vscan);gl.uniform1f(pr.u('mask'),S.v.vmask);gl.uniform1f(pr.u('bloomk'),S.v.vglow*G);
+     if((S.w.vform===1||S.w.vform===5)&&R()<dt*S.v.voften*.5)tvEvent(.3);KV.ev=KV.ev.filter(e=>T-e.t<e.d);{const a=new Float32Array(16),b=new Float32Array(16);KV.ev.forEach((e,i)=>{a.set([e.ty,(T-e.t)/e.d,e.y,e.h],i*4);b.set([e.a,e.sl,e.sd,e.d],i*4)});gl.uniform4fv(pr.u('ev'),a);gl.uniform4fv(pr.u('ev2'),b);gl.uniform1i(pr.u('evon'),S.w.vform===1||S.w.vform===5?1:0)}gl.uniform1f(pr.u('glass'),S.v.vglass);gl.uniform1f(pr.u('bleed'),S.v.vbleed);gl.uniform1f(pr.u('ghost'),S.v.vghost);gl.uniform1f(pr.u('snow'),S.v.vsnow);gl.uniform1f(pr.u('roll'),(((KV.ro+KV.sy.vy)%1)+1)%1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ta.t);gl.uniform1i(pr.u('old'),1);gl.activeTexture(gl.TEXTURE0);gl.uniform1f(pr.u('par'),pasp);gl.uniform1f(pr.u('clog'),Math.max(0,(KV.cg-.15)/.85)*Math.min(1,.5+S.v.vclog));gl.uniform1f(pr.u('chue'),KV.cl.h);gl.uniform1f(pr.u('cband'),KV.cl.lost>0?1:0);gl.uniform1f(pr.u('hum'),S.v.vhum);gl.uniform4f(pr.u('shut'),T-KV.sh.t0<KV.sh.d?1:0,KV.sh.pos,KV.sh.n,KV.sh.sd);gl.uniform1f(pr.u('pink'),S.w.vform===1||S.w.vform===5?S.v.vpink:0);gl.uniform1f(pr.u('chroma'),S.v.vchroma);gl.uniform1f(pr.u('age'),S.v.vage);gl.uniform1f(pr.u('sig'),S.v.vsig);gl.uniform1f(pr.u('skw'),KV.sy.sk);gl.uniform1f(pr.u('pull'),S.v.vpull);gl.uniform1f(pr.u('lace'),S.v.vlace);gl.uniform1f(pr.u('ring'),S.v.vring);gl.uniform1f(pr.u('fld'),KV.fr%2);gl.uniform1f(pr.u('wob'),S.v.vsync);gl.uniform1f(pr.u('split'),S.v.vsplit);gl.uniform1f(pr.u('streak'),S.v.vstreak);gl.uniform1f(pr.u('scram'),S.v.vscram);gl.uniform1f(pr.u('burn'),S.v.vburn);gl.uniform1f(pr.u('keyk'),S.v.vkey);gl.uniform1f(pr.u('gt'),KV.gt);gl.uniform1f(pr.u('tear'),S.v.vsync*KV.he);gl.uniform3fv(pr.u('sb'),KV.sb);
+     gl.drawArrays(gl.TRIANGLES,0,3)}
+    trailOut(W,H,dt,asp,S.w.vtrails===1?S.v.vtrails*.8:0,S.w.vtrails===1,Math.abs(vpsy),0);
   }else if(S.style==='lotus'){const pr=PR.lotus;common(pr);ensureTrail(W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,tr.c.f);gl.viewport(0,0,W,H);
     /* the sound is slowed right down before it touches the flower: about half a second to rise, over a second to fall */
     {const e=(a,b,up,dn)=>a+(b-a)*(1-Math.exp(-dt*(b>a?up:dn)));[F.low,F.mid,F.high].forEach((v,i)=>KZ.sb[i]=e(KZ.sb[i],v,2.2,.8));KZ.lv=e(KZ.lv,F.lvl,2,.8);KZ.ht*=Math.exp(-dt*1.1);KZ.he=e(KZ.he,KZ.ht,3,1.2)}
@@ -948,14 +1323,16 @@ function layout(){let sw=stage.clientWidth,sh=stage.clientHeight;Z=S.view==='ful
   /* a row of section cards is only as tall as its cards need, so the screen gets the rest */
   const rowH=n=>routing?AH*.45:Math.min(AH*.44,(AW-g*(n-1))/n/392*306+6);
   if(S.lay==='monitor'){/* big screen top left, an L of controls round it */
-    const bh=rowH(5),sh=Math.round(AH-g-bh),rw=clamp(AW*.25,300,480);L.screen={x:X0,y:Y0,w:AW-rw-g,h:sh};stack(['head','pics','scenes'],X0+AW-rw,Y0,rw,sh);if(routing){const yy=Y0+sh+g,w1=Math.round(AW*.23),w2=Math.round(AW*.25);put('bands',X0,yy,w1,bh);put('gates',X0+w1+g,yy,w2,bh);put('route',X0+w1+w2+2*g,yy,AW-w1-w2-2*g,bh)}else if(S.style==='kaleido'||S.style==='lotus'||S.style==='picture'){/* kaleidoscope and lotus have more shape and colour controls: those cards are wider, and trails gives up the room */
-      const wt=S.style==='picture'?[1.05,1.4,1.1,.42,1.03]:S.style==='lotus'?[1.08,1.45,1,.42,1.05]:[1.35,1.45,.9,.42,.88],un=(AW-4*g)/5;let xx=X0;['shape','colour','motion','trails','special'].forEach((n,i)=>{L.cards.push({n,x:xx,y:Y0+sh+g,w:un*wt[i],h:bh,vw:392*wt[i]});xx+=un*wt[i]+g})}
-    else rowOf(['shape','colour','motion','trails','special'],X0,Y0+sh+g,AW,bh)}
+    /* a bar along the top (modes, looks, channels, scenes), then a large shape card on the left with the screen beside it */
+    const bh=rowH(5),sh=Math.round(AH-g-bh),th=clamp(AH*.105,84,104),y1=Y0+th+g,ssh=sh-th-g,rw=clamp(AW*.27,320,520),h1=ssh,kc=rw/392;
+    put('top',X0,Y0,AW,th);L.screen={x:X0+rw+g,y:y1,w:AW-rw-g,h:ssh};L.cards.push({n:routing?'follow':'shape',x:X0,y:y1,w:rw,h:h1,vh:Math.max(306,h1/kc)});L.shH=Math.max(244,h1/kc-84);if(routing){const yy=Y0+sh+g,w1=Math.round(AW*.23),w2=Math.round(AW*.25);put('bands',X0,yy,w1,bh);put('gates',X0+w1+g,yy,w2,bh);put('route',X0+w1+w2+2*g,yy,AW-w1-w2-2*g,bh)}else{/* the bottom row: shape has moved up beside the screen, so these cards are wider; tv adds its signal card */
+      const tvm=S.style==='tv',names=tvm?['colour','motion','signal','trails','special']:['colour','motion','trails','special'],wt=tvm?[1.36,1.04,1.04,.42,1.14]:S.style==='picture'?[1.4,1.1,.42,1.03]:S.style==='lotus'?[1.45,1,.42,1.05]:S.style==='kaleido'?[1.45,.9,.42,.88]:[1.2,1.2,.6,1],tot=wt.reduce((a,b)=>a+b,0),un=(AW-(names.length-1)*g)/tot;let xx=X0;
+      names.forEach((n,i)=>{L.cards.push({n,x:xx,y:Y0+sh+g,w:un*wt[i],h:bh,vw:392*wt[i]*5/tot});xx+=un*wt[i]+g})}}
   else if(S.lay==='desk'){/* screen in the middle with a wing each side and a desk of sections below */
-    const bh=rowH(4),sh=Math.round(AH-g-bh),sw=Math.round(Math.min(AW*.46,sh*16/9)),ww=(AW-sw-2*g)/2;L.screen={x:X0+ww+g,y:Y0,w:sw,h:sh};stack(['head','scenes'],X0,Y0,ww,sh);stack(['pics','special'],X0+ww+2*g+sw,Y0,ww,sh);rowOf(routing?['route']:['shape','colour','motion','trails'],X0,Y0+sh+g,AW,bh)}
+    const bh=rowH(4),sh=Math.round(AH-g-bh),sw=Math.round(Math.min(AW*.46,sh*16/9)),ww=(AW-sw-2*g)/2;L.screen={x:X0+ww+g,y:Y0,w:sw,h:sh};stack(['head','scenes'],X0,Y0,ww,sh);stack([routing?'follow':'shape','special'],X0+ww+2*g+sw,Y0,ww,sh);rowOf(routing?['route']:S.style==='tv'?['colour','motion','signal','trails']:['colour','motion','trails'],X0,Y0+sh+g,AW,bh)}
   else{/* small screen in a side column, controls take the rest of the window */
-    const lw=clamp(AW*.3,330,640),sh=Math.round(Math.min(lw*9/16,AH*.4));L.screen={x:X0,y:Y0,w:lw,h:sh};stack(['head','scenes'],X0,Y0+sh+g,lw,AH-sh-g);const rx=X0+lw+g,rw=AW-lw-g;
-    if(routing)put('route',rx,Y0,rw,AH);else{const rh=(AH-2*g)/3;rowOf(['pics','shape'],rx,Y0,rw,rh);rowOf(['colour','motion'],rx,Y0+rh+g,rw,rh);rowOf(['trails','special'],rx,Y0+2*(rh+g),rw,rh)}}}
+    const lw=clamp(AW*.3,330,640),sh=Math.round(Math.min(lw*9/16,AH*.4));L.screen={x:X0,y:Y0,w:lw,h:sh};stack(routing?['head','follow','scenes']:['head','scenes'],X0,Y0+sh+g,lw,AH-sh-g);const rx=X0+lw+g,rw=AW-lw-g;
+    if(routing)put('route',rx,Y0,rw,AH);else{const rh=(AH-2*g)/3;rowOf(S.style==='tv'?['shape','signal']:['shape'],rx,Y0,rw,rh);rowOf(['colour','motion'],rx,Y0+rh+g,rw,rh);rowOf(['trails','special'],rx,Y0+2*(rh+g),rw,rh)}}}
 const toV=(x,y)=>L.vt?[L.vt.ox+(x-L.vt.ox)/L.vt.K,L.vt.oy+(y-L.vt.oy)/L.vt.K]:[x,y];
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);layout();for(const c of[cv,stat]){c.width=Math.round(W*DPR);c.height=Math.round(H*DPR)}cv.style.width=W*Z+'px';cv.style.height=H*Z+'px';dirty=true}
 function fader(c,k,x,y,w,col){const v=S.v[k];if(k==='hue'){col=inkPal()[0]}word(c,P[k][1],x,y-14,16,col,true);
@@ -988,6 +1365,15 @@ const ICON={
   p_beats:(cx,cy)=>[ring(cx,cy,a=>5.5+1.2*Math.sin(a*3+.6)),...[10.5,15.5].map(r=>[-1,1].map(s=>Array.from({length:9},(_,i)=>{const a=(s<0?Math.PI:0)-.75+i*.1875;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]}))).flat()],
   p_parts:(cx,cy)=>[ring(cx,cy,()=>4.5,14),...[-1,1].map(s=>Array.from({length:17},(_,i)=>{const t=-16+i*2;return[cx+t,cy+s*(4+6.5*Math.exp(-t*t/60))]})),...[-1,1].map(s=>Array.from({length:17},(_,i)=>{const t=-16+i*2;return[cx+t,cy+s*(11+4*Math.exp(-t*t/90))]}))],
   p_melts:(cx,cy)=>[[[cx-10,cy+1],[cx-10,cy+13],[cx+10,cy+13],[cx+10,cy+1]],...[-10,-3.3,3.3,10].map((o,k)=>Array.from({length:9},(_,i)=>[cx+o+Math.sin(i*.8+k)*(i*.45),cy+1-i*(1.5+.25*(k%2))]))],
+  v_tube:(cx,cy)=>[rrPts(cx-17,cy-11,34,24,6),rrPts(cx-13,cy-7.5,22,17,4),[[cx+13,cy-4],[cx+13,cy-3]],[[cx+13,cy+3],[cx+13,cy+4]],[[cx-6,cy-11],[cx-11,cy-19]],[[cx+2,cy-11],[cx+7,cy-19]]],
+  v_grille:(cx,cy)=>[rrPts(cx-16,cy-13,32,26,5),...[-10,-5,0,5,10].map(o=>[[cx+o,cy-9],[cx+o,cy+9]])],
+  v_mono:(cx,cy)=>[rrPts(cx-16,cy-14,32,23,5),[[cx-6,cy+13],[cx+6,cy+13]],[[cx,cy+9],[cx,cy+13]],Array.from({length:21},(_,i)=>[cx-11+i*1.1,cy-2.5+5*Math.sin(i*.6)*Math.exp(-i*.05)])],
+  v_scope:(cx,cy)=>[Array.from({length:61},(_,i)=>{const s=i/60*Math.PI*2;return[cx+14*Math.sin(2*s+.7),cy+12*Math.sin(3*s)]})],
+  v_glitch:(cx,cy)=>[[[cx-16,cy-12],[cx+8,cy-12]],[[cx-10,cy-6],[cx+16,cy-6]],[[cx-16,cy],[cx+2,cy]],[[cx+6,cy],[cx+12,cy]],[[cx-6,cy+6],[cx+16,cy+6]],[[cx-16,cy+12],[cx+4,cy+12]],[[cx-3,cy-16],[cx-3,cy-9]],[[cx+9,cy+3],[cx+9,cy+9]]],
+  v_synth:(cx,cy)=>[-8,0,8].map((o,j)=>Array.from({length:25},(_,i)=>[cx-16+i*32/24,cy+o+3.2*Math.sin(i*.55+j*1.3)])),
+  v_feedback:(cx,cy)=>[0,1,2,3].map(j=>{const s=15-j*3.6,a=j*.28;return[0,1,2,3,4].map(i=>{const t=a+Math.PI/4+i*Math.PI/2;return[cx+Math.cos(t)*s,cy+Math.sin(t)*s]})}),
+  v_vhs:(cx,cy)=>[rrPts(cx-17,cy-11,34,22,3),ring(cx-8,cy-2,()=>4.5,16),ring(cx+8,cy-2,()=>4.5,16),[[cx-3,cy-5],[cx+3,cy-5]],[[cx-3,cy+1],[cx+3,cy+1]],[[cx-10,cy+11],[cx-7,cy+6],[cx+7,cy+6],[cx+10,cy+11]]],
+  v_scan:(cx,cy)=>[-10,-4,2,8,14].map((o,j)=>Array.from({length:25},(_,i)=>{const x=i/24;return[cx-16+x*32,cy+o-7*Math.exp(-Math.pow((x-.5)*3.2,2))*(1-j*.12)]})),
   z_soft:(cx,cy)=>[ring(cx,cy,a=>13+2.5*Math.sin(a*3)),ring(cx-2,cy+1,a=>6+1.5*Math.sin(a*2+1))],
   z_glass:(cx,cy)=>[ring(cx,cy,()=>15),[[cx,cy-15],[cx,cy+15]],[[cx-13,cy-7.5],[cx+13,cy+7.5]],[[cx-13,cy+7.5],[cx+13,cy-7.5]]],
   z_neon:(cx,cy)=>[ring(cx,cy,a=>9+7*Math.abs(Math.cos(a*2.5)))],
@@ -1026,7 +1412,7 @@ function iconRow(c,key,x,y,bw,col,stack){const pre=PREF[S.style]?PREF[S.style]+'
   const fw=bw-8,fh=stack?74:46,fy=stack?y-24:y-23;
   if(on)tube(c,rrPts(bx,fy,fw,fh,10),col,{w:.7});else{c.save();rr(c,bx,fy,fw,fh,10);c.fillStyle='rgba(10,10,12,.45)';c.fill();c.strokeStyle='#3a3c42';c.lineWidth=1;c.stroke();c.restore()}
   const cx=stack?bx+fw/2:bx+26,cy=y;ICON[pre+name](cx,cy).forEach(pl=>tube(c,pl.map(([px,py])=>[cx+(px-cx)*sc,cy+(py-cy)*sc]),col,{off:!on,w:.85}));
-  if(stack)word(c,name,cx,cy+40,16,col,on,'center');else word(c,name,bx+52,cy+8,21,col,on);
+  if(stack)word(c,name,cx,cy+40,S.style==='tv'&&form?14:16,col,on,'center');else word(c,name,bx+52,cy+8,21,col,on);
   hits.push({x:bx,y:fy,w:fw,h:fh,kind:'opt',key,i})})}
 /* ---------- interactive neon widgets ---------- */
 const RB=['#ff6b8f','#4cc9f0','#ffd27a','#a78bfa','#4ade80','#ffa94d'];
@@ -1082,6 +1468,37 @@ function liqTab(c,tab,x,y,w,wrow){const hw=(w-28)/2;
   else if(tab==='colour')COLTAB(c,x,y,w,wrow);
   else if(tab==='motion'){wheel(c,'lidle',x+58,y+50,44,nc(),()=>-theta,'idle spin');const rx=x+172,rw=w-172;sfader(c,'lspin',rx,y+24,rw,nc(),'');sfader(c,'lflow',rx,y+80,rw,nc(),'wave');sfader(c,'lswell',x,y+166,w,nc(),'rings')}
   else{wrow('trails',x,nc());sfader(c,'ltrails',x,y+52,w,nc(),'comet')}}
+const VCAP=[['each hit sends a ring of new','colour out across the screen'],['each hit, parts of the picture','trade to their next colour'],['colours drift round, faster','when the music is louder'],['lows, mids and highs each','shift their own colours']];
+const VDET=['how many loops the trace makes','how busy the patterns are','how many bands of colour','how many loops the trace makes','how many lines in the raster','how many bands of colour'];
+function tvTab(c,tab,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;
+  const row=(lbl,key,lx,yy)=>{const cc=nc(),kw=word(c,lbl,lx,yy,15,cc,false);words(c,WORDS.tv.find(o=>o.key===key).opts,lx+kw+12,yy,17,cc,S.w[key],'opt',11,key)};
+  if(tab==='shape'&&S.w.vform===5){/* vhs: the tape's own controls take the shape card */
+    const SH=L.shH||244,rg=Math.min(40,26+(SH-244)/9),fy=y+4*rg+26,sp=Math.min(66,(SH-4*rg-34)/4);row('tape','vtape',x,y+2);row('fields','vfshape',x,y+2+rg);row('lines','vlshape',x,y+2+rg*2);row('mirror','vmirror',x,y+2+rg*3);
+    const tw=(w-40)/3,G3=[['vpix','vtrack','vdet'],['vstk','vrain','vnoise'],['vjit','vhead','vflag'],['vzone','vvary'],['vsmear','vpink']],K3=[['jag','',''],['rings','','jag'],['wave','','wave'],['jag','wave'],['','']];
+    G3.forEach((rw,i)=>rw.forEach((k,j)=>sfader(c,k,x+j*(tw+20),fy+i*sp,tw,nc(),K3[i][j])));}
+  else if(tab==='shape'&&S.w.vform===1){/* glitch: the circuit's own controls take the shape card */
+    const SH=L.shH||244,rg=Math.min(48,32+(SH-244)/8),sp=Math.min(74,(SH-2*rg-32)/4);row('pattern','vpat',x,y+4);row('mirror','vmirror',x,y+4+rg);
+    const G2=[['vpix','vsize'],['vdet','vtear'],['vfold','vsteps'],['vtrack','vsmear'],['vpink']],K2=[['jag',''],['wave','jag'],['rings','jag'],['',''],['']];
+    G2.forEach(([a,b],i)=>{const yy=y+2*rg+24+i*sp;sfader(c,a,x,yy,hw,nc(),K2[i][0]);if(b)sfader(c,b,x2,yy,hw,nc(),K2[i][1])})}
+  else if(tab==='shape'&&S.w.vform===0){/* scope: the figure the beam draws, and how the beam behaves */
+    const SH=L.shH||244,sp=Math.min(74,(SH-70)/4.4);row('figure','vfig',x,y+4);[['vpix','vsize'],['vdet','vbend'],['vevo','vdetune'],['vdwell','vslew'],['vgrid']].forEach(([a,b],i)=>{const yy=y+62+i*sp;sfader(c,a,x,yy,hw,nc(),i===0?'jag':i===1?'wave':i===2?'rings':'');if(b)sfader(c,b,x2,yy,hw,nc(),i===1?'rings':i>1?'wave':'')});
+    cap(c,'evolve: the figure morphs and tumbles',x2,y+62+4*sp-8);cap(c,'detune: the line opens into a ribbon',x2,y+62+4*sp+6)}
+  else if(tab==='shape'){const f=Math.min(1.45,(L.shH||244)/244),y2=y+24+78*f,y3=y+24+152*f;sfader(c,'vpix',x,y+24,w,nc(),'jag');cap(c,'how many lines the picture is made of: '+Math.round(48+S.v.vpix*232)+' now',x,y+46);
+    sfader(c,'vdet',x,y2,hw,nc(),'wave');cap(c,VDET[S.w.vform],x,y2+22);sfader(c,'vsize',x2,y2,hw,nc(),'');cap(c,'how much of the screen it fills',x2,y2+22);
+    sfader(c,'vbend',x,y3,w,nc(),'rings');cap(c,'how far the lows bend and swell the picture',x,y3+22)}
+  else if(tab==='colour'){wrow('tones',x,nc());hueWheel(c,x+56,y+98,48);cap(c,'round for hue,',x+12,y+172);cap(c,'in and out for tint',x+12,y+186);
+    const bx=x+140,cw=218,cx=x+w-cw,bw=cx-26-bx;
+    sfader(c,'vpsy',bx,y+50,bw,null,'rainbow');sfader(c,'vsplit',bx,y+98,bw,nc(),'');sfader(c,'vscram',bx,y+146,bw,nc(),'jag');sfader(c,'vburn',bx,y+194,bw,nc(),'wave');
+    sfader(c,'vstreak',cx,y+50,cw,nc(),'');sfader(c,'vkey',cx,y+98,cw,nc(),'');
+    row('colours','vcolour',cx,y+136);sfader(c,'vwash',cx,y+176,cw,nc(),'rings');VCAP[S.w.vcolour].forEach((t,i)=>cap(c,t,cx,y+198+i*14))}
+  else if(tab==='motion'&&(S.w.vform===1||S.w.vform===5)){/* glitch and vhs: disturbances join the motion card */
+    wheel(c,'vroll',x+50,y+44,38,nc(),()=>KV.ro*6.2832,'roll');const rx=x+150,rw=w-150;sfader(c,'vdrift',rx,y+18,rw,nc(),'');sfader(c,'vhold',rx,y+60,rw,nc(),'');sfader(c,'vsync',rx,y+102,rw,nc(),'wave');
+    const hw2=(w-28)/2;sfader(c,'vmelt',x,y+150,hw2,nc(),'');sfader(c,'vhook',x+hw2+28,y+150,hw2,nc(),'wave');sfader(c,'vbars',x,y+194,hw2,nc(),'jag');sfader(c,'voften',x+hw2+28,y+194,hw2,nc(),'rings');
+    cap(c,'disturbances: each one lands in its own place, size and length',x,y+218)}
+  else if(tab==='motion'){wheel(c,'vroll',x+58,y+50,44,nc(),()=>KV.ro*6.2832,'roll');cap(c,'hits roll it a frame, slowly',x,y+140);
+    const rx=x+172,rw=w-172;sfader(c,'vdrift',rx,y+24,rw,nc(),'');cap(c,'how fast it moves on its own',rx,y+46);sfader(c,'vhold',rx,y+92,rw,nc(),'');cap(c,'a loose hold: the picture creeps up',rx,y+114);
+    sfader(c,'vsync',x,y+184,w,nc(),'wave');cap(c,'lows wobble the lines sideways; hits tear the top a little',x,y+206)}
+  else{words(c,TRL,x,y,17,nc(),S.w.vtrails,'opt',12,'vtrails');sfader(c,'vtrails',x,y+52,w,nc(),'comet');cap(c,'phosphor glowing on',x,y+74);cap(c,'after the beam',x,y+88)}}
 const ZCAP=[['each hit sends a ring of new','colour out through the petals'],['each hit, petals trade','to their next colour'],['colours drift round, faster','when the music is louder'],['lows, mids and highs each','shift their own petals']];
 function lotusTab(c,tab,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;
   const row=(lbl,key,lx,yy)=>{const cc=nc(),kw=word(c,lbl,lx,yy,15,cc,false);words(c,WORDS.lotus.find(o=>o.key===key).opts,lx+kw+12,yy,17,cc,S.w[key],'opt',11,key)};
@@ -1199,30 +1616,44 @@ const SPECIAL={
     const tw0=word(c,'try',rx,y+66,15,col,false);words(c,PICS,rx+tw0+12,y+66,17,col,PIC.sample,'picsample',11);cap(c,PIC.plain?'plain ground found: the shape is cut out':'fills its frame: what stands out is the shape',rx,y+86);
     cap(c,'Now: '+pa[0]+'.',x,y+124);
     const tw=(w-40)/3,xa=x+tw+20,xb=x+2*(tw+20);sfader(c,'psmoke',x,y+166,tw,nc(),'');cap(c,pa[1],x,y+188);sfader(c,'pfeed',xa,y+166,tw,nc(),'rings');cap(c,pa[2],xa,y+188);sfader(c,'preach',xb,y+166,tw,nc(),'');cap(c,'how far smoke strays',xb,y+188)},
+  tv(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28,F2=[['vcurve','bulge of the glass'],['vscan','dark gaps between lines'],['vmask','phosphor dots or stripes'],['vglow','light spreads, brights bloom'],['vlace','two fields: flicker and combing']],F3=[['vglass','window sheen, dark corners'],['vbleed','colour smears sideways'],['vghost','a faint echo to the right'],['vsnow','static on the signal'],['vring','echoes after sharp edges']];
+    F2.forEach(([k,t],i)=>sfader(c,k,x,y+22+i*48,hw,nc(),i===1?'jag':''));F3.forEach(([k,t],i)=>sfader(c,k,x2,y+22+i*48,hw,nc(),i===3?'jag':i===1?'wave':''))},
   lotus(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;cap(c,'These three shape the glass look.',x,y+10);sfader(c,'zlight',x,y+50,hw,nc(),'');cap(c,'a steady lamp',x,y+72);sfader(c,'zfrost',x2,y+50,hw,nc(),'wave');cap(c,'clear to seedy glass',x2,y+72);sfader(c,'zlead',x,y+124,hw,nc(),'');cap(c,'the lines between petals',x,y+146)},
   kaleido(c,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;sfader(c,'klight',x,y+24,hw,nc(),'');cap(c,'a steady lamp',x,y+46);sfader(c,'kbreathe',x2,y+24,hw,nc(),'wave');cap(c,'a slow swell with the sound',x2,y+46);sfader(c,'kfrost',x,y+98,hw,nc(),'wave');cap(c,'clear to seedy glass',x,y+120);sfader(c,'kspark',x2,y+98,hw,nc(),'jag');cap(c,'slow glints',x2,y+120);},
   bloom(c,x,y,w,wrow){branchW(c,'bbranch',x,y+34,w,nc());cap(c,'from round spots to long branches',x,y+72);const rw=w-124;sfader(c,'brings',x,y+124,rw,nc(),'rings');cap(c,'each hit sends a ring of light',x,y+146);cap(c,'through the growth',x,y+160);wheel(c,'bhalo',x+w-48,y+130,36,nc(),()=>T*.4,'halo');
     cap(c,'Mirror now goes to 6 and 8, in the shape section.',x,y+206)}};
 /* ---------- the cards of the persistent UI ---------- */
-const CARDH={head:356,pics:250,shape:306,colour:306,motion:306,trails:306,special:306,scenes:128,route:556};
+const CARDH={head:356,pics:250,shape:306,colour:306,motion:306,trails:306,special:306,scenes:128,route:556};Object.assign(CARDH,{top:118,head:326,follow:306,signal:306});
 const hd=(c,t,x,y,note)=>{c.save();c.font=`500 12.5px 'Cormorant Garamond',serif`;c.letterSpacing='3.5px';c.fillStyle='#a3a5ac';c.fillText(t.toUpperCase(),x,y);const tw=c.measureText(t.toUpperCase()).width;c.restore();if(note)cap(c,note,x+tw+10,y-1)};
-const wrowAt=(c,yy)=>(k,lx,cc)=>{const wd=WORDS[S.style].find(o=>o.key===KK(k));const kw=word(c,wd.key.replace(/^[tlsbkzp](?=tones|trails|mirror)/,''),lx,yy,15,cc,false);const end=words(c,wd.opts,lx+kw+14,yy,17,cc,S.w[wd.key],'opt',12,wd.key);if(wd.key.endsWith('tones'))inkPal().forEach((h,i)=>bulb(c,end+4+i*16,yy-6,h,1,5))};
-const TABF=()=>({ink:inkTab,tunnel:tunTab,liquid:liqTab,sand:sandTab,bloom:bloomTab,kaleido:kalTab,lotus:lotusTab,picture:picTab})[S.style];
+const wrowAt=(c,yy)=>(k,lx,cc)=>{const wd=WORDS[S.style].find(o=>o.key===KK(k));const kw=word(c,wd.key.replace(/^[tlsbkzpv](?=tones|trails|mirror)/,''),lx,yy,15,cc,false);const end=words(c,wd.opts,lx+kw+14,yy,17,cc,S.w[wd.key],'opt',12,wd.key);if(wd.key.endsWith('tones'))inkPal().forEach((h,i)=>bulb(c,end+4+i*16,yy-6,h,1,5))};
+const TABF=()=>({ink:inkTab,tunnel:tunTab,liquid:liqTab,sand:sandTab,bloom:bloomTab,kaleido:kalTab,lotus:lotusTab,picture:picTab,tv:tvTab})[S.style];
 const sec=tab=>(c,x,y,w)=>{hd(c,tab,x,y+28);TABF()(c,tab,x,y+62,w,wrowAt(c,y+62))};
 const CARD={
-  head(c,x,y0,w){const col=S.rainbow?'#bfeaff':S.theme;let y=y0+40;words(c,STYLES,x,y,19,nc(),STYLES.indexOf(S.style),'style',9);
-    y+=34;L.meters={x,y,w};['low','mid','high'].forEach((b,i)=>{word(c,b,x,y+i*26+5,15,col,false)});dyn.push(cx=>drawMeters(cx));y+=3*26+28;
-    words(c,['controls','routing'],x,y,20,nc(),S.page==='routing'?1:0,'page',20);
+  head(c,x,y0,w){let y=y0+40;words(c,STYLES,x,y,18,nc(),STYLES.indexOf(S.style),'style',8);
+    y+=32;words(c,['controls','routing'],x,y,20,nc(),S.page==='routing'?1:0,'page',20);CARD.pics(c,x,y-2,w);if(S.last){c.save();c.font=`11.5px ${SANS}`;c.fillStyle='#b8bac0';c.fillText(S.last,x,y+244);c.restore()}},
+  /* the bar along the top: which mode, which page, and the mode's looks and forms (tv: channels, and the shape of its screen) */
+  top(c,x,y0,w){words(c,STYLES,x,y0+42,18,nc(),STYLES.indexOf(S.style),'style',8);words(c,['controls','routing'],x,y0+82,20,nc(),S.page==='routing'?1:0,'page',20);
+    const yb=y0-10,x1=x+420,nl=WORDS[S.style].find(o=>o.key===KK('surface')).opts.length,nf=WORDS[S.style].find(o=>o.key===KK('form')).opts.length,bw=Math.min(112,(w-520)/(nl+nf+2.2)),x2=x1+nl*bw+40,x3=x2+nf*bw+44;
+    hd(c,'look',x1,yb+28);iconRow(c,'surface',x1,yb+66,bw,nc(),true);hd(c,S.style==='bloom'?'kind':S.style==='sand'?'plate':S.style==='kaleido'?'mirrors':S.style==='lotus'?'petals':S.style==='picture'?'the shape':S.style==='tv'?'channel':'form',x2,yb+28);iconRow(c,'form',x2,yb+66,bw,nc(),true);
+    if(S.style==='tv'){hd(c,'screen',x3,yb+28);words(c,['wide','4:3'],x3,y0+62,19,nc(),S.w.vaspect,'opt',14,'vaspect')}
+    if(S.last){c.save();c.font=`11.5px ${SANS}`;c.fillStyle='#b8bac0';c.fillText(S.last,x,y0+106);c.restore()}CARD.scenes(c,x+w-340,y0-10,340)},
+  /* routing page: what the music is doing (low, mid, high) and how hard the picture follows it */
+  follow(c,x,y0,w){const col=S.rainbow?'#bfeaff':S.theme;hd(c,'music follow',x,y0+28);let y=y0+62;L.meters={x,y,w};['low','mid','high'].forEach((b,i)=>{word(c,b,x,y+i*26+5,15,col,false)});dyn.push(cx=>drawMeters(cx));y+=3*26+10;
     const th2=84,ty=y+22,g=Math.min(64,(w-120)/4+8);vtube(c,'pulse',x+18,ty,th2,nc(),()=>M.pulse);vtube(c,'flash',x+18+g,ty,th2,nc(),()=>M.flash);vtube(c,'stir',x+18+g*2,ty,th2,nc(),()=>M.stir*.6);vtube(c,'react',x+18+g*3,ty,th2,nc(),()=>F.lvl,'gain');
-    wheel(c,'speed',x+w-46,ty+th2*.46,38,nc(),()=>ph*1.3);if(S.last){c.save();c.font=`11.5px ${SANS}`;c.fillStyle='#b8bac0';c.fillText(S.last,x,ty+th2+56);c.restore()}},
-  pics(c,x,y,w){hd(c,'look',x,y+28);iconRow(c,'surface',x,y+66,Math.min(w/4,124),nc(),true);hd(c,S.style==='bloom'?'kind':S.style==='sand'?'plate':S.style==='kaleido'?'mirrors':S.style==='lotus'?'petals':S.style==='picture'?'the shape':'form',x,y+146);iconRow(c,'form',x,y+184,Math.min(w/4,124),nc(),true)},
+    wheel(c,'speed',x+w-46,ty+th2*.46,38,nc(),()=>ph*1.3)},
+  /* tv: what the signal has been through on its way to the tube */
+  signal(c,x,y0,w){hd(c,'signal',x,y0+28,'new');const y=y0+62,hw=(w-28)/2,x2=x+hw+28;
+    [['vchroma',''],['vage','jag'],['vsig','jag'],['vclog','jag'],['vhum','wave']].forEach(([k,kd],i)=>sfader(c,k,x,y+18+i*46,hw,nc(),kd));
+    [['vlock','wave'],['vpull','rings'],['vclock','rainbow'],['vshut','jag']].forEach(([k,kd],i)=>sfader(c,k,x2,y+18+i*46,hw,nc(),kd));
+    cap(c,'clog, colour lock and shuttle',x2,y+18+4*46-10);cap(c,'are set off or cleared by hits',x2,y+18+4*46+4)},
+  pics(c,x,y,w){hd(c,'look',x,y+28);iconRow(c,'surface',x,y+66,Math.min(w/4,124),nc(),true);hd(c,S.style==='bloom'?'kind':S.style==='sand'?'plate':S.style==='kaleido'?'mirrors':S.style==='lotus'?'petals':S.style==='picture'?'the shape':S.style==='tv'?'channel':'form',x,y+146);iconRow(c,'form',x,y+184,Math.min(w/(S.style==='tv'?6:4),124),nc(),true)},
   shape:sec('shape'),colour:sec('colour'),motion:sec('motion'),trails:sec('trails'),
   special(c,x,y,w){hd(c,'only in '+S.style,x,y+28,'new');SPECIAL[S.style](c,x,y+62,w,wrowAt(c,y+62))},
   scenes(c,x,y,w){hd(c,'scenes',x,y+28);const sc=nc(),sw=word(c,'store',x+w,y+30,17,sc,S.storing,'right');hits.push({x:x+w-sw-6,y:y+10,w:sw+12,h:28,kind:'storing'});
     const gap=Math.min(46,(w-20)/7);for(let i=0;i<8;i++){const bx=x+12+i*gap,by=y+66,has=!!S.scenes[i];bulb(c,bx,by,sc,S.scene===i&&has?1:has?.45:0,8);c.save();c.font=`10.5px ${SANS}`;c.fillStyle=has?'#b8bac0':'#6d7078';c.textAlign='center';c.fillText(String(i+1),bx,by+24);c.restore();hits.push({x:bx-gap/2,y:by-16,w:gap,h:46,kind:'scene',i})}
     cap(c,S.storing?'Now pick a lamp to keep this look in.':'Click store, then a lamp, to keep a look. Click a lit lamp to bring it back.',x,y+112)},
 };
-function drawCard(c,cd){const vh=CARDH[cd.n],K=Math.min(cd.w/(cd.vw||392),cd.h/vh),wv=Math.min(cd.w/K-32,cd.n==='route'?840:cd.n==='head'?470:cd.vw>392?640:560),cw=(wv+32)*K;
+function drawCard(c,cd){const vh=cd.vh||CARDH[cd.n],K=Math.min(cd.w/(cd.vw||392),cd.h/vh),wv=Math.min(cd.w/K-32,cd.n==='route'?840:cd.n==='top'?4000:cd.n==='head'?470:cd.vw>392?640:560),cw=(wv+32)*K;
   const ox=cd.x+(cd.w-cw)/2+16*K,oy=cd.y+Math.min((cd.h-vh*K)/2,cd.h*.06);glassBox(c,cd.x,cd.y,cd.w,cd.h);
   const n0=hits.length,d0=dyn.length;c.save();c.translate(ox,oy);c.scale(K,K);c.translate(-ox,-oy);CARD[cd.n](c,ox,oy,wv);c.restore();
   for(let i=n0;i<hits.length;i++){const h=hits[i];h.x=ox+(h.x-ox)*K;h.y=oy+(h.y-oy)*K;h.w*=K;h.h*=K;if(h.set){const f=h.set;h.set=(px,py)=>f(ox+(px-ox)/K,oy+(py-oy)/K)}if(h.kind==='fader'){h.x0=ox+(h.x0-ox)*K;h.w0*=K}}
@@ -1410,7 +1841,7 @@ function buildStatic(){layout();const c=sctx;hits=[];dyn=[];ci=0;c.setTransform(
   hits.push({x:s.x,y:s.y,w:s.w,h:s.h,kind:'screen'})}
 /* the control section, drawn in its own coordinates and scaled up to fit the window */
 function column(c){const col=S.rainbow?'#bfeaff':S.theme,C=L.col,x=C.x,w=C.w;let y=C.y+36;
-  words(c,STYLES,x,y,19,nc(),STYLES.indexOf(S.style),'style',9);
+  words(c,STYLES,x,y,18,nc(),STYLES.indexOf(S.style),'style',8);
   y+=34;L.meters={x,y,w};['low','mid','high'].forEach((b,i)=>{word(c,b,x,y+i*26+5,15,col,false)});dyn.push(cx=>drawMeters(cx));
   y+=3*26+28;
   words(c,['controls','routing'],x,y,20,nc(),S.page==='routing'?1:0,'page',20);
@@ -1419,11 +1850,11 @@ function column(c){const col=S.rainbow?'#bfeaff':S.theme,C=L.col,x=C.x,w=C.w;let
     vtube(c,'pulse',x+18,ty,th2,nc(),()=>M.pulse);vtube(c,'flash',x+18+g,ty,th2,nc(),()=>M.flash);vtube(c,'stir',x+18+g*2,ty,th2,nc(),()=>M.stir*.6);vtube(c,'react',x+18+g*3,ty,th2,nc(),()=>F.lvl,'gain');
     wheel(c,'speed',x+w-46,ty+th2*.46,38,nc(),()=>ph*1.3);y=ty+th2+62}
   word(c,S.style,x,y,20,nc(),true);
-  const wrow=(wd,lx,cc)=>{if(typeof wd==='string')wd=WORDS[S.style].find(o=>o.key===KK(wd));const kw=word(c,wd.key.replace(/^[tlsbkzp](?=tones|trails|mirror)/,''),lx,y,15,cc,false);const end=words(c,wd.opts,lx+kw+14,y,17,cc,S.w[wd.key],'opt',12,wd.key);if(wd.key.endsWith('tones'))inkPal().forEach((h,i)=>bulb(c,end+4+i*16,y-6,h,1,5))};
-  if(S.style!=='fractal'&&!L.strip){y+=45;iconRow(c,'surface',x,y,w/4,nc(),true);y+=84;iconRow(c,'form',x,y,w/4,nc(),true);y+=84}
+  const wrow=(wd,lx,cc)=>{if(typeof wd==='string')wd=WORDS[S.style].find(o=>o.key===KK(wd));const kw=word(c,wd.key.replace(/^[tlsbkzpv](?=tones|trails|mirror)/,''),lx,y,15,cc,false);const end=words(c,wd.opts,lx+kw+14,y,17,cc,S.w[wd.key],'opt',12,wd.key);if(wd.key.endsWith('tones'))inkPal().forEach((h,i)=>bulb(c,end+4+i*16,y-6,h,1,5))};
+  if(S.style!=='fractal'&&!L.strip){y+=45;iconRow(c,'surface',x,y,w/4,nc(),true);y+=84;iconRow(c,'form',x,y,w/(S.style==='tv'?6:4),nc(),true);y+=84}
   if(S.style!=='fractal'){const tabs=Object.keys(INKSEC);const ct=nc();words(c,tabs,x+70,y,19,ct,tabs.indexOf(S.tab),'tab',16);
     tube(c,[[x,y+12],[x+w,y+12]],ct,{off:true,w:.6});y+=46;const y0=y;
-    ({ink:inkTab,tunnel:tunTab,liquid:liqTab,sand:sandTab,bloom:bloomTab,kaleido:kalTab,lotus:lotusTab,picture:picTab})[S.style](c,S.tab,x,y0,w,(k,lx,cc)=>{const yy=y;y=y0;wrow(k,lx,cc);y=yy});y=y0+250}
+    ({ink:inkTab,tunnel:tunTab,liquid:liqTab,sand:sandTab,bloom:bloomTab,kaleido:kalTab,lotus:lotusTab,picture:picTab,tv:tvTab})[S.style](c,S.tab,x,y0,w,(k,lx,cc)=>{const yy=y;y=y0;wrow(k,lx,cc);y=yy});y=y0+250}
   else{WORDS[S.style].forEach((wd,ri)=>{const lx=x+(ri?0:90);wrow(wd,lx,nc());y+=33});y+=24;
     if(S.style==='fractal'){bulbCount(c,'sym',10,x,y,w,nc(),3);y+=30;xyPad(c,'zoom','detail',x,y,w,96,nc());y+=140}
     else{wheel(c,'twist',x+58,y+44,44,nc(),()=>T*(S.v.twist*2-.4)*1.2,'twist');const rx=x+172,rw=w-172;sfader(c,'spacing',rx,y+14,rw,nc(),'rings');sfader(c,'stars',rx,y+70,rw,nc(),'comet');y+=140}}
@@ -1491,7 +1922,7 @@ if(drag&&drag.screen&&S.style==='tunnel'){const s0=steer.slice(),t0=performance.
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 cv.addEventListener('dblclick',e=>{const[x,y]=pt(e);const h=hitAt(x,y);if(h&&h.kind==='screen'){S.panel=!S.panel;resize()}});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape'&&!S.panel){S.panel=true;resize()}
-  if(['1','2','3','4','5','6','7'].includes(e.key))setStyle(STYLES[+e.key-1]);if(e.key===' '){e.preventDefault();playing?stopAll():(fileBuf&&mode!=='demo'?startFile():startDemo())}});
+  if(['1','2','3','4','5','6','7','8'].includes(e.key))setStyle(STYLES[+e.key-1]);if(e.key===' '){e.preventDefault();playing?stopAll():(fileBuf&&mode!=='demo'?startFile():startDemo())}});
 function setStyle(st){S.style=st;S.last='';onsets=[];if(st==='ink'||st==='bloom')seed=true;if(st==='bloom')bclr=true;dirty=true;save()}
 function setView(v){S.view=v;save();resize()}
 const swEl=$('#sw');THEMES.forEach(t=>{const b=document.createElement('button');b.style.setProperty('--s',t);b.setAttribute('aria-label','Theme '+t);b.dataset.c=t;b.onclick=()=>{S.theme=t;S.rainbow=false;applyTheme()};swEl.appendChild(b)});

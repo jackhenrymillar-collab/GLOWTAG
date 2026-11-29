@@ -158,6 +158,69 @@
     X (poff, .5f, "Offset", pct) \
     X (pdent, .5f, "Depth", pct) \
     X (preach, .25f, "Reach", pct) \
+    X (vpix, .22f, "Pixels", pct) \
+    X (vdet, .45f, "Detail", pct) \
+    X (vsize, .55f, "Size", pct) \
+    X (vbend, .4f, "Bend", pct) \
+    X (vcurve, .55f, "Curve", pct) \
+    X (vscan, .6f, "Scanlines", pct) \
+    X (vmask, .55f, "Mask", pct) \
+    X (vglow, .45f, "Glow", pct) \
+    X (vglass, .4f, "Glass", pct) \
+    X (vbleed, .3f, "Bleed", pct) \
+    X (vghost, .12f, "Ghost", pct) \
+    X (vsnow, .06f, "Snow", pct) \
+    X (vhue, .38f, "Hue", hue) \
+    X (vtint, .5f, "Tint", pct) \
+    X (vpsy, 0.0f, "Psychedelic", pct) \
+    X (vplfo, 0.0f, "LFO", pct) \
+    X (vprate, .5f, "LFO rate", lfo) \
+    X (vpsway, 0.0f, "Sway", pct) \
+    X (vwash, .4f, "Colour wash", pct) \
+    X (vtrails, .45f, "Afterglow", pct) \
+    X (vroll, .25f, "Roll", pct) \
+    X (vdrift, .35f, "Drift", pct) \
+    X (vhold, 0.0f, "Hold", pct) \
+    X (vsync, .35f, "Wobble", pct) \
+    X (vtear, .4f, "Tear", pct) \
+    X (vfold, .3f, "Fold", pct) \
+    X (vsmear, .18f, "Smear", pct) \
+    X (vtrack, .3f, "Tracking", pct) \
+    X (vsteps, .6f, "Steps", pct) \
+    X (vstk, .55f, "Streaks", pct) \
+    X (vrain, .5f, "Rainbow", pct) \
+    X (vnoise, .3f, "Noise", pct) \
+    X (vjit, .35f, "Jitter", pct) \
+    X (vhead, .5f, "Head", pct) \
+    X (vzone, .3f, "Zones", pct) \
+    X (vvary, .4f, "Vary", pct) \
+    X (vmelt, .4f, "Melt", pct) \
+    X (vhook, .4f, "Hooks", pct) \
+    X (vbars, .25f, "Bars", pct) \
+    X (voften, .35f, "Often", pct) \
+    X (vsplit, .25f, "Split", pct) \
+    X (vstreak, .2f, "Streak", pct) \
+    X (vscram, .15f, "Scramble", pct) \
+    X (vburn, 0.0f, "Burn", pct) \
+    X (vkey, 0.0f, "Key", pct) \
+    X (vchroma, .35f, "Chroma", pct) \
+    X (vage, .2f, "Tape age", pct) \
+    X (vsig, 0.0f, "Weak signal", pct) \
+    X (vlock, .3f, "Sync loss", pct) \
+    X (vpull, .3f, "Pull", pct) \
+    X (vlace, .3f, "Interlace", pct) \
+    X (vring, .25f, "Ring", pct) \
+    X (vflag, .35f, "Flag", pct) \
+    X (vpink, .35f, "Pink", pct) \
+    X (vdwell, .5f, "Dwell", pct) \
+    X (vslew, .3f, "Slew", pct) \
+    X (vgrid, .35f, "Grid", pct) \
+    X (vevo, .5f, "Evolve", pct) \
+    X (vdetune, .3f, "Detune", pct) \
+    X (vclog, .15f, "Head clog", pct) \
+    X (vclock, .1f, "Colour lock", pct) \
+    X (vhum, .15f, "Hum bars", pct) \
+    X (vshut, .2f, "Shuttle", pct) \
 
 #define VIS_CHOICES(Y) \
     Y (surface, 0) \
@@ -208,4 +271,17 @@
     Y (pdir, 0) \
     Y (psrc, 0) \
     Y (pmirror, 0) \
+    Y (vtones, 0) \
+    Y (vtrails, 0) \
+    Y (vsurface, 0) \
+    Y (vform, 0) \
+    Y (vcolour, 0) \
+    Y (vpsyon, 0) \
+    Y (vpat, 0) \
+    Y (vmirror, 0) \
+    Y (vtape, 0) \
+    Y (vfshape, 0) \
+    Y (vlshape, 0) \
+    Y (vaspect, 0) \
+    Y (vfig, 0) \
 
