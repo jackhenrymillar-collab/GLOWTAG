@@ -221,6 +221,32 @@
     X (vclock, .1f, "Colour lock", pct) \
     X (vhum, .15f, "Hum bars", pct) \
     X (vshut, .2f, "Shuttle", pct) \
+    X (iplfo, 0.0f, "LFO", pct) \
+    X (iprate, .5f, "LFO rate", lfo) \
+    X (ipsway, 0.0f, "Sway", pct) \
+    X (iwash, .3f, "Colour wash", pct) \
+    X (ihitk, .5f, "Force", pct) \
+    X (idry, 0.0f, "Dry edge", pct) \
+    X (ipig, 0.0f, "Pigment", pct) \
+    X (iwhirl, .25f, "Whirl", pct) \
+    X (imorph, .25f, "Morph", pct) \
+    X (ilows, .5f, "Lows move it", pct) \
+    X (lplfo, 0.0f, "LFO", pct) \
+    X (lprate, .5f, "LFO rate", lfo) \
+    X (lpsway, 0.0f, "Sway", pct) \
+    X (lwash, .3f, "Colour wash", pct) \
+    X (lhitk, .5f, "Force", pct) \
+    X (lthick, .5f, "Thickness", pct) \
+    X (lstr, .5f, "Stretch", pct) \
+    X (bplfo, 0.0f, "LFO", pct) \
+    X (bprate, .5f, "LFO rate", lfo) \
+    X (bpsway, 0.0f, "Sway", pct) \
+    X (bwash, .3f, "Colour wash", pct) \
+    X (bhitk, .5f, "Force", pct) \
+    X (bage, .35f, "Age", pct) \
+    X (bwither, .3f, "Wither", pct) \
+    X (blean, 0.0f, "Lean", pct) \
+    X (bsap, .3f, "Sap", pct) \
 
 #define VIS_CHOICES(Y) \
     Y (surface, 0) \
@@ -284,4 +310,15 @@
     Y (vlshape, 0) \
     Y (vaspect, 0) \
     Y (vfig, 0) \
+    Y (icolour, 0) \
+    Y (ipsyon, 0) \
+    Y (ihit, 0) \
+    Y (isrc, 0) \
+    Y (lcolour, 0) \
+    Y (lpsyon, 0) \
+    Y (lhit, 0) \
+    Y (bcolour, 0) \
+    Y (bpsyon, 0) \
+    Y (bhit, 0) \
+    Y (broot, 0) \
 

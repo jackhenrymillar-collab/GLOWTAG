@@ -157,7 +157,7 @@ private:
 
     // The cards of the panel. Each keeps its steady art as a picture of its own, so moving one control
     // only draws its own card again.
-    enum Card { cTop, cFollow, cShape, cColour, cMotion, cSignal, cTrails, cSpecial, cBands, cGates, cRoute, cChrome, numPieces };
+    enum Card { cTop, cFollow, cShape, cColour, cMotion, cSignal, cHits, cTrails, cSpecial, cBands, cGates, cRoute, cChrome, numPieces };
     struct Piece
     {
         juce::Rectangle<float> box;             // where it sits

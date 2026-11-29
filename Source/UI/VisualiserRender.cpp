@@ -484,6 +484,13 @@ void Renderer::burst (float strength, const Settings& S)
         tv.glitchKick = juce::jmin (1.0f, tv.glitchKick + 0.4f + strength * 0.5f);
         if (strength > 0.5f) tv.glitchTime = std::floor (tv.glitchTime) + 1.0f;
     }
+    else if (S.style == ink || S.style == liquid || S.style == bloom)
+    {
+        auto& s = S.style == ink ? inkMore.s : S.style == liquid ? liq.s : blm.s;
+        s.swaps += 1.0f;
+        s.hit = juce::jmin (1.0f, s.hit + 0.45f + strength * 0.4f);
+        if (S.style == liquid) liq.kick = juce::jmin (1.6f, liq.kick + (0.4f + strength) * (0.4f + S.v[F::lhitk] * 1.2f));
+    }
     else if (S.style == pictureStyle)
     {
         pic.s.hit = juce::jmin (1.0f, pic.s.hit + 0.45f + strength * 0.4f);
@@ -492,23 +499,91 @@ void Renderer::burst (float strength, const Settings& S)
     }
     onsets.insert (onsets.begin(), { T, strength, ph });
     if (onsets.size() > 6) onsets.resize (6);
-    if (S.style == ink && sim[0].h > 0)
+    if (S.style == ink && sim[0].h > 0) inkBurst (strength, S);
+}
+
+// The loudest lows push ink's whirl along: each one is a shove that eases off, now and then the other way
+void Renderer::inkLow (float strength, const Settings& S)
+{
+    auto& k = inkMore;
+    k.lows = juce::jmin (1.5f, k.lows + strength);
+    if (++k.count % 5 == 0) k.dir = -k.dir;
+    k.whirlSpeed += strength * S.v[F::ilows] * 2.2f * k.dir;
+}
+
+// Where ink comes in. With a mirror the middle of the screen is the corner of the ink, so 'centre' and
+// 'edges' are worked out from there
+juce::Point<float> Renderer::inkAt (int kind, const Settings& S)
+{
+    auto rnd = [this] { return random.nextFloat(); };
+    const int m = S.w[C::mirror];
+    const float a = (float) sim[0].w / (float) juce::jmax (1, sim[0].h);
+    const bool fx = m > 0, fy = m >= 2;
+    auto mid = [&] (bool f) { return f ? rnd() * 0.13f : 0.5f + (rnd() - 0.5f) * 0.24f; };
+    auto far = [&] (bool f) { return f ? 0.88f + rnd() * 0.1f : (rnd() < 0.5f ? 0.02f + rnd() * 0.08f : 0.9f + rnd() * 0.08f); };
+    if (kind == 1) { const float x = mid (fx) * a; return { x, mid (fy) }; }
+    if (kind == 2)
     {
-        // With a mirror the middle of the screen is the corner of the ink, so bursts start near the fold
-        const int m = S.w[C::mirror];
-        const float a = (float) sim[0].w / (float) sim[0].h;
-        const float x = m > 0 ? random.nextFloat() * a * 0.35f : a * (0.3f + random.nextFloat() * 0.4f);
-        const float y = m >= 2 ? random.nextFloat() * 0.35f : 0.3f + random.nextFloat() * 0.4f;
-        const int ch = random.nextInt (2);
-        splats.push_back ({ x, y, 0.09f + 0.12f * strength, (0.5f + strength) * (0.35f + S.v[F::drops]), { ch == 0 ? 1.0f : 0.0f, ch == 1 ? 1.0f : 0.0f, 0.0f } });
-        if (strength > 0.5f) splats.push_back ({ x + 0.05f, y + 0.05f, 0.04f, 0.6f * S.v[F::drops] + 0.2f, { 0.0f, 0.0f, 1.0f } });
+        if (rnd() < 0.5f) { const float x = far (fx) * a; return { x, rnd() }; }
+        const float x = rnd() * a; return { x, far (fy) };
     }
+    const float x = rnd() * a; return { x, rnd() };
+}
+
+void Renderer::inkBurst (float strength, const Settings& S)
+{
+    auto rnd = [this] { return random.nextFloat(); };
+    auto channel = [] (int i) { return std::array<float, 3> { i == 0 ? 1.0f : 0.0f, i == 1 ? 1.0f : 0.0f, i == 2 ? 1.0f : 0.0f }; };
+    auto splat = [&] (float x, float y, float r, float amount, int ch) { const auto col = channel (ch); splats.push_back ({ x, y, r, amount, { col[0], col[1], col[2] } }); };
+    const int m = S.w[C::mirror], from = S.w[C::isrc], does = S.w[C::ihit];
+    const float a = (float) sim[0].w / (float) sim[0].h, k = 0.4f + S.v[F::ihitk] * 1.2f, drops = S.v[F::drops];
+    // With a mirror the middle of the screen is the corner of the ink, so bursts start near the fold
+    auto usual = [&] { const float x = m > 0 ? rnd() * a * 0.35f : a * (0.3f + rnd() * 0.4f); return juce::Point<float> (x, m >= 2 ? rnd() * 0.35f : 0.3f + rnd() * 0.4f); };
+    if (does == 1)          // a ripple through the ink that is already there
+    {
+        const auto p = from == 0 ? usual() : inkAt (from, S);
+        inkMore.ripple[0] = p.x; inkMore.ripple[1] = p.y; inkMore.ripple[2] = 0.0f; inkMore.ripple[3] = strength * k;
+        return;
+    }
+    if (does == 2)          // a quick stroke across the picture
+    {
+        const auto p = inkAt (from == 1 ? 1 : 3, S);
+        const float an = rnd() * juce::MathConstants<float>::twoPi, len = (0.12f + 0.3f * strength) * k;
+        for (int i = 0; i < 6; ++i)
+        {
+            const float along = len * ((float) i / 5.0f - 0.5f);
+            splat (juce::jlimit (0.0f, a, p.x + std::cos (an) * along), clamp01 (p.y + std::sin (an) * along), 0.03f + 0.03f * strength, (0.4f + strength) * (0.2f + drops) * k * 0.5f, i % 3);
+        }
+        return;
+    }
+    const auto p = from > 0 ? inkAt (from, S) : usual();
+    splat (p.x, p.y, (0.09f + 0.12f * strength) * std::sqrt (k), (0.5f + strength) * (0.35f + drops) * k, random.nextInt (2));
+    if (strength > 0.5f) splat (p.x + 0.05f, p.y + 0.05f, 0.04f, (0.6f * drops + 0.2f) * k, 2);
+}
+
+// One step of the moving colours for ink, liquid and bloom: returns where psychedelic stands now
+float Renderer::moreColours (Program& p, Slow& s, const Settings& S, float dt, int psyKey, int lfoKey, int rateKey, int swayKey, int washKey, int withKey, int colourKey, Readout& readout)
+{
+    s.follow (dt, band, level);
+    s.colours (dt, S.v[(size_t) washKey]);
+    const float now = s.psy (dt, S.v[(size_t) psyKey], S.v[(size_t) lfoKey], S.v[(size_t) rateKey], S.v[(size_t) swayKey], S.w[(size_t) withKey]);
+    glUniform1f (p.u ("wash"), S.v[(size_t) washKey]);
+    glUniform1f (p.u ("cstep"), s.swapEased);
+    glUniform1f (p.u ("cflow"), s.flow);
+    glUniform3fv (p.u ("sb"), 1, s.sb);
+    glUniform1i (p.u ("colm"), S.w[(size_t) colourKey]);
+    float ages[6] = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
+    for (size_t i = 0; i < onsets.size() && i < 6; ++i) ages[i] = (float) (T - onsets[i].time);
+    glUniform1fv (p.u ("hon"), 6, ages);
+    readout.psyNow.store (now);
+    return now;
 }
 
 void Renderer::hitSignal (int source, float strength, const Settings& S)
 {
     signal[(size_t) source] = juce::jmax (signal[(size_t) source], strength);
     if (source == sTrans) lastTransient = T;
+    if (source == sBig && S.style == ink) inkLow (strength, S);
     for (int d = 0; d < numDests; ++d)
     {
         const float amount = S.route[(size_t) source][(size_t) d];
@@ -745,10 +820,55 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         const float t = (float) std::fmod (T, 3600.0);
         for (int i = 0; i < 3; ++i)
         {
-            const float b = band[i], wv = 0.13f + (float) i * 0.07f;
-            const float x = sw * (0.5f + 0.42f * std::cos (t * wv + (float) i * 2.1f + chaos * 1.5f * std::sin (t * 1.1f + (float) i)));
-            const float y = 0.5f + 0.42f * std::sin (t * wv * 1.3f + (float) i + chaos * 1.5f * std::cos (t * 0.9f + (float) i * 2.0f));
-            if (b > 0.15f) splats.push_back ({ x, y, 0.04f + 0.07f * b, d * b * (i == 0 ? 2.2f : 1.5f), { i == 0 ? 1.0f : 0.0f, i == 1 ? 1.0f : 0.0f, i == 2 ? 1.0f : 0.0f } });
+            const float b = band[i], wv = 0.13f + (float) i * 0.07f, fi = (float) i;
+            float x = sw * (0.5f + 0.42f * std::cos (t * wv + fi * 2.1f + chaos * 1.5f * std::sin (t * 1.1f + fi)));
+            float y = 0.5f + 0.42f * std::sin (t * wv * 1.3f + fi + chaos * 1.5f * std::cos (t * 0.9f + fi * 2.0f));
+            float amount = d * b * (i == 0 ? 2.2f : 1.5f), radius = 0.04f + 0.07f * b;
+            const int from = S.w[C::isrc];
+            if (from == 1)          // from the middle
+            {
+                x = std::abs ((m > 0 ? 0.0f : sw * 0.5f) + 0.12f * std::cos (t * wv * 2.0f + fi * 2.1f));
+                y = std::abs ((m >= 2 ? 0.0f : 0.5f) + 0.12f * std::sin (t * wv * 2.6f + fi));
+            }
+            else if (from == 2)     // round the outer edge of the picture (with a mirror, the sides that are not the fold)
+            {
+                float e[4][4] = { { 0.97f, 0.0f, 0.97f, 1.0f }, { 0.0f, 0.97f, 1.0f, 0.97f } };
+                int n = 2;
+                if (m == 0) { const float left[] = { 0.03f, 1.0f, 0.03f, 0.0f }; std::copy (left, left + 4, e[n++]); }
+                if (m < 2)  { const float top[] = { 1.0f, 0.03f, 0.0f, 0.03f };  std::copy (top, top + 4, e[n++]); }
+                const float q = std::fmod (t * wv * 0.35f + fi / 3.0f, 1.0f) * (float) n;
+                const int side = juce::jlimit (0, n - 1, (int) q);
+                const float along = q - std::floor (q);
+                x = sw * (e[side][0] + (e[side][2] - e[side][0]) * along);
+                y = e[side][1] + (e[side][3] - e[side][1]) * along;
+            }
+            else if (from == 3)     // falling drops: the ink saves up, then lands all at once somewhere new
+            {
+                auto& saved = inkMore.saved[i];
+                if (b > 0.15f) saved += amount;
+                if (saved > 0.5f + 0.3f * fi)
+                {
+                    const auto p = inkAt (3, S);
+                    splats.push_back ({ p.x, p.y, 0.05f + 0.07f * b, saved * 0.9f, { i == 0 ? 1.0f : 0.0f, i == 1 ? 1.0f : 0.0f, i == 2 ? 1.0f : 0.0f } });
+                    saved = 0.0f;
+                }
+                continue;
+            }
+            else if (from == 4)     // brush strokes: each dropper sweeps a short straight line, then lifts and starts another
+            {
+                auto& st = inkMore.strokes[i];
+                if (T - st.from > (double) st.length)
+                {
+                    const auto p = inkAt (3, S);
+                    const float an = rnd() * juce::MathConstants<float>::twoPi, len = 0.18f + rnd() * 0.3f;
+                    st = { p.x, p.y, std::cos (an) * len, std::sin (an) * len, 0.35f + rnd() * 0.5f, T };
+                }
+                const float along = (float) (T - st.from) / st.length;
+                x = juce::jlimit (0.0f, sw, st.x0 + st.dx * along);
+                y = clamp01 (st.y0 + st.dy * along);
+                amount *= 1.6f; radius = 0.03f + 0.04f * b;
+            }
+            if (b > 0.15f) splats.push_back ({ x, y, radius, amount, { i == 0 ? 1.0f : 0.0f, i == 1 ? 1.0f : 0.0f, i == 2 ? 1.0f : 0.0f } });
         }
         if (dragging)
         {
@@ -802,6 +922,12 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         glUniform1f (p.u ("scale"), 0.6f + S.v[F::scale] * 2.4f);
         glUniform1f (p.u ("detail"), S.v[F::idetail]);
         glUniform1f (p.u ("chaos"), chaos * (1.0f + reaction[dStir] * 0.35f));
+        {
+            auto& r = inkMore.ripple;
+            r[2] += dt;
+            if (r[2] > 1.6f) r[3] = 0.0f;
+            glUniform4f (p.u ("rip"), r[0], r[1], r[2], r[3] * std::exp (-r[2] * 2.2f));
+        }
         glUniform1f (p.u ("fade"), std::pow (0.982f + S.v[F::fade] * 0.0175f, dt * 60.0f));
         glUniform4fv (p.u ("sp"), 8, sp);
         glUniform3fv (p.u ("sc"), 8, sc);
@@ -830,13 +956,30 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         glUniform1f (s.u ("lsp"), S.v[F::depth] * (0.45f + reaction[dPulse] * 0.5f));
         glUniform1f (s.u ("segs"), (float) juce::roundToInt (3.0f + S.v[F::seg] * 9.0f));
         glUniform1f (s.u ("tw"), twist);
-        glUniform1f (s.u ("psy"), psy);
+        const float ipsy = moreColours (s, inkMore.s, S, dt, F::psy, F::iplfo, F::iprate, F::ipsway, F::iwash, C::ipsyon, C::icolour, readout);
+        glUniform1f (s.u ("psy"), ipsy);
+        {
+            // The whole pattern whirls and morphs, slowly on its own and further with each of the loudest lows
+            auto& k = inkMore;
+            const float pace = 0.4f + S.v[F::speed] * 1.4f;
+            k.lows *= std::exp (-dt * 1.6f);
+            k.whirlSpeed *= std::exp (-dt * 1.2f);
+            k.whirlKick = (k.whirlKick + k.whirlSpeed * dt * 3.0f) * std::exp (-dt * 0.25f);
+            k.whirlPhase += dt * 0.35f * pace;
+            k.morphPhase += dt * pace * (0.5f + 2.5f * S.v[F::ilows] * k.lows);
+            glUniform1f (s.u ("wa"), S.v[F::iwhirl] * (1.5f * std::sin (k.whirlPhase * 0.6f) + k.whirlKick * 2.2f));
+            glUniform1f (s.u ("wb"), S.v[F::iwhirl] * 0.3f);
+            glUniform1f (s.u ("morph"), S.v[F::imorph] * (1.0f + S.v[F::ilows] * k.lows * 1.2f));
+            glUniform1f (s.u ("mph"), k.morphPhase);
+            glUniform1f (s.u ("dry"), S.v[F::idry]);
+            glUniform1f (s.u ("pig"), S.v[F::ipig]);
+        }
         glUniform1f (s.u ("trip"), S.v[F::trip]);
         glUniform1f (s.u ("marble"), S.v[F::marble]);
         glUniform1f (s.u ("bleed"), S.v[F::bleed]);
         glUniform1f (s.u ("breathe"), S.v[F::breathe]);
         glDrawArrays (GL_TRIANGLES, 0, 3);
-        trailOut (W, H, dt, aspect, trailAmount, echo, psy, 1.0f, o);
+        trailOut (W, H, dt, aspect, trailAmount, echo, std::abs (ipsy), 1.0f, o);
     }
     else if (S.style == liquid)
     {
@@ -846,8 +989,13 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         glBindFramebuffer (GL_FRAMEBUFFER, fresh.fbo);
         glViewport (0, 0, W, H);
         if (liquidLast < 0.0f) liquidLast = ph;
-        liquidPhase += (ph - liquidLast) * (0.3f + S.v[F::lflow] * 1.7f);
+        // Thickness slows the oil and makes each blob lag behind where it is headed
+        const float thick = S.v[F::lthick];
+        liquidPhase += (ph - liquidLast) * (0.3f + S.v[F::lflow] * 1.7f) * std::pow (1.8f, (0.5f - thick) * 2.0f);
         liquidLast = ph;
+        liq.kick *= std::exp (-dt * (1.2f + (1.0f - thick) * 2.4f));
+        const int onHit = S.w[C::lhit];
+        const float lag = 1.0f - std::exp (-dt * (2.0f + (1.0f - thick) * 30.0f)), kick = liq.kick;
         const int count = 4 + juce::roundToInt (S.v[F::lcount] * 8.0f), form = S.w[C::lform];
         const float size = 0.45f + S.v[F::lsize] * 0.9f, swell = S.v[F::lswell] * 2.0f, lp = liquidPhase, t = (float) std::fmod (T, 3600.0);
         float bl[48] = {};
@@ -873,11 +1021,21 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
                 by = 0.78f * std::cos (lp * 0.09f * (1.0f + (float) (i % 4) * 0.17f) + a * 2.1f) + 0.12f * std::cos (t * 0.17f + fi * 2.0f);
             }
             by += S.v[F::lheat] * 0.6f * std::sin (lp * 0.34f * (1.0f + (float) (i % 3) * 0.35f) + fi * 2.3f);    // heat: they rise and fall faster
+            if (onHit == 1)       // a hit knocks the blobs apart; they drift back together
+            {
+                const float apart = 1.0f + kick * (i % 2 ? 0.42f : 0.2f);
+                bx = bx * apart + kick * 0.12f * std::cos (a * 3.1f);
+                by = by * apart + kick * 0.12f * std::sin (a * 3.1f);
+            }
+            if (! liq.placed[i]) { liq.placed[i] = true; liq.pos[i][0] = bx; liq.pos[i][1] = by; }
+            bx = liq.pos[i][0] += (bx - liq.pos[i][0]) * lag;
+            by = liq.pos[i][1] += (by - liq.pos[i][1]) * lag;
             bl[n * 3] = bx; bl[n * 3 + 1] = by;
-            bl[n * 3 + 2] = (0.17f + 0.11f * (float) ((i * 7) % 5) / 5.0f) * size * (1.0f + (band[0] * 0.3f + reaction[dPulse] * (i % 2 ? 0.45f : 0.25f)) * swell);
+            bl[n * 3 + 2] = (0.17f + 0.11f * (float) ((i * 7) % 5) / 5.0f) * size * (1.0f + (band[0] * 0.3f + reaction[dPulse] * (i % 2 ? 0.45f : 0.25f)) * swell)
+                            * (onHit == 2 ? 1.0f + kick * 0.35f * (i % 2 ? 1.0f : 0.6f) : onHit == 1 ? 1.0f - juce::jmin (0.3f, kick * 0.15f) : 1.0f);
         }
         // Each burst spits a droplet out from the middle
-        const int drops = juce::jmin ((int) onsets.size(), juce::roundToInt (S.v[F::ldrops] * 6.0f));
+        const int drops = onHit != 0 ? 0 : juce::jmin ((int) onsets.size(), juce::roundToInt (S.v[F::ldrops] * 6.0f));
         for (int i = 0; i < drops && n < 16; ++i)
         {
             const auto& on = onsets[(size_t) i];
@@ -885,14 +1043,17 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
             if (age > 2.6f) continue;
             const float d = on.phase * 7.3f;
             bl[n * 3] = std::cos (d) * age * 0.6f; bl[n * 3 + 1] = std::sin (d) * age * 0.6f;
-            bl[n * 3 + 2] = 0.2f * size * on.strength * (0.5f + S.v[F::ldrops]) * juce::jmax (0.0f, 1.0f - age / 2.6f);
+            bl[n * 3 + 2] = 0.2f * size * on.strength * (0.5f + S.v[F::ldrops]) * (0.4f + S.v[F::lhitk] * 1.2f) * juce::jmax (0.0f, 1.0f - age / 2.6f);
             ++n;
         }
         if (dragging && n < 16) { bl[n * 3] = (drag.x - 0.5f) * 2.0f * aspect; bl[n * 3 + 1] = (drag.y - 0.5f) * 2.0f; bl[n * 3 + 2] = 0.2f * size; ++n; }
         glUniform3fv (p.u ("bl"), 16, bl);
         glUniform1i (p.u ("nb"), n);
         glUniform1f (p.u ("rot"), theta);
-        glUniform1f (p.u ("psy"), psy);
+        const float lpsy = moreColours (p, liq.s, S, dt, F::lpsy, F::lplfo, F::lprate, F::lpsway, F::lwash, C::lpsyon, C::lcolour, readout);
+        glUniform1f (p.u ("psy"), lpsy);
+        glUniform1f (p.u ("se"), std::pow (2.0f, (0.5f - S.v[F::lstr]) * 1.6f));
+        glUniform1f (p.u ("thin"), std::pow (3.0f, (0.5f - thick) * 2.0f));
         glUniform1f (p.u ("stirv"), reaction[dStir] * S.v[F::stir]);
         glUniform1i (p.u ("surf"), S.w[C::lsurface]);
         glUniform1i (p.u ("form"), form);
@@ -902,7 +1063,7 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         glUniform1f (p.u ("TH"), 1.01f * std::pow (1.9f, (0.5f - S.v[F::lmerge]) * 2.0f));
         glUniform1f (p.u ("shim"), S.v[F::lshim]);
         glDrawArrays (GL_TRIANGLES, 0, 3);
-        trailOut (W, H, dt, aspect, trailAmount, echo, psy, 1.6f, o);
+        trailOut (W, H, dt, aspect, trailAmount, echo, std::abs (lpsy), 1.6f, o);
     }
     else if (S.style == sand)
     {
@@ -1183,18 +1344,73 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         const int kind = juce::jlimit (0, 2, S.w[C::btype]);
         auto seedSize = [&] { return (kind == 1 ? 0.038f : 0.02f) + rnd() * 0.016f; };
         bool clear = false;
+        auto& k = blm;
+        const int root = S.w[C::broot], onHit = S.w[C::bhit];
+        // Where growth starts: anywhere, the middle, the edges, or in a cluster that moves to a new place with each hit
+        auto at = [&]() -> juce::Point<float>
+        {
+            if (root == 1) { const float an = rnd() * juce::MathConstants<float>::twoPi, r = rnd() * 0.16f; return { sw * 0.5f + std::cos (an) * r, 0.5f + std::sin (an) * r }; }
+            if (root == 2)
+            {
+                const float side = rnd() * 4.0f, e = 0.04f + rnd() * 0.07f;
+                if (side < 1.0f) return { sw * side, e };
+                if (side < 2.0f) return { sw * (side - 1.0f), 1.0f - e };
+                if (side < 3.0f) return { sw * e, side - 2.0f };
+                return { sw * (1.0f - e), side - 3.0f };
+            }
+            if (root == 3) { const float x = juce::jlimit (0.04f, 0.96f, k.cx + (rnd() - 0.5f) * 0.2f) * sw; return { x, juce::jlimit (0.04f, 0.96f, k.cy + (rnd() - 0.5f) * 0.2f) }; }
+            const float x = (0.06f + rnd() * 0.88f) * sw; return { x, 0.06f + rnd() * 0.88f };
+        };
+        // Quiet for a while and the growth withers; the next big hit brings it back in a rush. Long silence
+        // (nothing playing) is left alone, so the picture at rest stays as it was.
+        {
+            if (level >= 0.14f) k.heard = T;
+            const bool quietNow = level < 0.14f && T - k.heard < 30.0;
+            k.quietFor = quietNow ? k.quietFor + dt : 0.0f;
+            const bool withering = k.quietFor > 1.2f;
+            k.quiet += ((withering ? 1.0f : 0.0f) - k.quiet) * (1.0f - std::exp (-dt * (withering ? 0.8f : 3.0f)));
+        }
         if (seed)
         {
             seed = false; clear = true; bloomTime = T;
-            for (int i = 0; i < 4; ++i) splats.push_back ({ (0.15f + rnd() * 0.7f) * sw, 0.15f + rnd() * 0.7f, seedSize(), 1.0f, {} });
+            for (int i = 0; i < 4; ++i)
+            {
+                const auto p = root != 0 ? at() : juce::Point<float> ((0.15f + rnd() * 0.7f) * sw, 0.15f + rnd() * 0.7f);
+                splats.push_back ({ p.x, p.y, seedSize(), 1.0f, {} });
+            }
         }
         if (rnd() < band[2] * 0.03f * dt * 60.0f) splats.push_back ({ rnd() * sw, rnd(), 0.01f, 1.0f, {} });
         const double idleGap = 2.8 - (double) S.v[F::bseeds] * 2.0;
         if ((reaction[dBurst] > 0.4f && T - bloomTime > 0.22) || T - bloomTime > idleGap)
         {
-            const int n = T - bloomTime > idleGap ? 1 : 1 + juce::roundToInt (reaction[dBurst] * S.v[F::bseeds] * 4.0f);
+            const bool hit = T - bloomTime <= idleGap;
+            const float force = 0.4f + S.v[F::bhitk] * 1.2f;
+            const int n = ! hit ? 1 : 1 + juce::roundToInt (reaction[dBurst] * S.v[F::bseeds] * 4.0f * force + k.quiet * S.v[F::bwither] * 6.0f);
             bloomTime = T;
-            for (int i = 0; i < n; ++i) splats.push_back ({ (0.06f + rnd() * 0.88f) * sw, 0.06f + rnd() * 0.88f, seedSize(), 1.0f, {} });
+            if (hit)
+            {
+                k.cx = 0.12f + rnd() * 0.76f; k.cy = 0.12f + rnd() * 0.76f;
+                if (k.quiet > 0.3f) k.quiet *= 0.2f;
+            }
+            if (hit && onHit == 1)          // a ring of seeds that grow toward each other
+            {
+                const auto p = at();
+                const float rr = 0.07f + 0.13f * rnd() * force;
+                const int count = 5 + juce::roundToInt (force * 7.0f);
+                for (int i = 0; i < count; ++i)
+                {
+                    const float an = (float) i / (float) count * juce::MathConstants<float>::twoPi;
+                    splats.push_back ({ juce::jlimit (0.02f * sw, 0.98f * sw, p.x + std::cos (an) * rr), juce::jlimit (0.02f, 0.98f, p.y + std::sin (an) * rr), seedSize() * 0.8f, 1.0f, {} });
+                }
+            }
+            else if (hit && onHit == 2)     // burns a hole in the growth and leaves one seed in it
+            {
+                const auto p = at();
+                splats.push_back ({ p.x, p.y, (0.05f + 0.09f * reaction[dBurst]) * force, -1.0f, {} });
+                splats.push_back ({ p.x, p.y, seedSize(), 1.0f, {} });
+            }
+            else
+                for (int i = 0; i < n; ++i) { const auto p = at(); splats.push_back ({ p.x, p.y, seedSize(), 1.0f, {} }); }
         }
         if (dragging) splats.push_back ({ drag.x * sw, drag.y, 0.018f, 1.0f, {} });
 
@@ -1208,6 +1424,7 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         glUniform2f (p.u ("px"), 1.0f / (float) sim[0].w, 1.0f / (float) sim[0].h);
         glUniform1f (p.u ("fd"), types[kind][0] + (level - 0.4f) * 0.0025f);
         glUniform1f (p.u ("kl"), types[kind][1] - (S.v[F::bbranch] - 0.5f) * 0.005f);
+        glUniform2f (p.u ("lean"), 0.0f, S.v[F::blean] * 0.85f);
         glViewport (0, 0, sim[0].w, sim[0].h);
         glActiveTexture (GL_TEXTURE0);
         glUniform1i (p.u ("prev"), 0);
@@ -1225,7 +1442,7 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
             glUniform4fv (p.u ("sp"), 8, sp);
             glUniform1i (p.u ("ns"), use);
             glUniform1f (p.u ("clr"), it == 0 && clear ? 1.0f : 0.0f);
-            glUniform1f (p.u ("up"), it == 0 ? (float) steps / span : 0.0f);
+            glUniform1f (p.u ("up"), it == 0 ? (float) steps / span + k.quiet * S.v[F::bwither] * (float) steps / 260.0f : 0.0f);
             glUniform1f (p.u ("dn"), it == 0 ? (float) steps / 900.0f : 0.0f);
             auto& a = sim[simIndex];
             auto& b = sim[1 - simIndex];
@@ -1245,7 +1462,10 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         glUniform1i (s.u ("dye"), 0);
         glUniform2f (s.u ("px"), 1.2f / (float) sim[0].w, 1.2f / (float) sim[0].h);
         glUniform1f (s.u ("rot"), theta);
-        glUniform1f (s.u ("psy"), psy);
+        const float bpsy = moreColours (s, k.s, S, dt, F::bpsy, F::bplfo, F::bprate, F::bpsway, F::bwash, C::bpsyon, C::bcolour, readout);
+        glUniform1f (s.u ("psy"), bpsy);
+        glUniform1f (s.u ("agek"), S.v[F::bage]);
+        glUniform1f (s.u ("sap"), S.v[F::bsap]);
         glUniform1f (s.u ("fresh"), S.v[F::bfresh]);
         glUniform1i (s.u ("surf"), S.w[C::bsurface]);
         glUniform1i (s.u ("mir"), S.w[C::bmirror]);
@@ -1255,7 +1475,7 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         for (size_t i = 0; i < onsets.size() && i < 6; ++i) ages[i] = (float) (T - onsets[i].time);
         glUniform1fv (s.u ("ons"), 6, ages);
         glDrawArrays (GL_TRIANGLES, 0, 3);
-        trailOut (W, H, dt, aspect, trailAmount, echo, psy, 1.0f, o);
+        trailOut (W, H, dt, aspect, trailAmount, echo, std::abs (bpsy), 1.0f, o);
     }
 
     glActiveTexture (GL_TEXTURE1); glBindTexture (GL_TEXTURE_2D, 0);

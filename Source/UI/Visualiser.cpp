@@ -494,9 +494,9 @@ void Visualiser::renderOpenGL()
 namespace
 {
     // Each card's own height when it is 392 wide, and the widest its contents are allowed to spread
-    //                              top     follow  shape   colour  motion  signal  trails  special bands   gates   route
-    constexpr float cardHeight[] = { 118.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 452.0f, 452.0f, 452.0f };
-    constexpr float cardSpread[] = { 4000.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 840.0f };
+    //                              top     follow  shape   colour  motion  signal  hits    trails  special bands   gates   route
+    constexpr float cardHeight[] = { 118.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 306.0f, 452.0f, 452.0f, 452.0f };
+    constexpr float cardSpread[] = { 4000.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 560.0f, 840.0f };
     constexpr float designWidth = 1700.0f, designHeight = 894.0f;       // smaller windows shrink the whole panel to fit
 
     float cardScale (juce::Rectangle<float> box, float drawnWide, float drawnTall) { return juce::jmin (box.getWidth() / drawnWide, box.getHeight() / drawnTall); }
@@ -559,8 +559,10 @@ Visualiser::Layout Visualiser::layout() const
                          kaleidoRow { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.45f, 0.9f, 0.42f, 0.88f, 0.0f } },
                          lotusRow   { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.45f, 1.0f, 0.42f, 1.05f, 0.0f } },
                          pictureRow { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.4f, 1.1f, 0.42f, 1.03f, 0.0f } },
-                         tvRow      { 5, { cColour, cMotion, cSignal, cTrails, cSpecial }, { 1.36f, 1.04f, 1.04f, 0.42f, 1.14f } };
-        const auto& row = settings.style == tvStyle ? tvRow : settings.style == pictureStyle ? pictureRow : settings.style == lotus ? lotusRow : settings.style == kaleido ? kaleidoRow : plainRow;
+                         tvRow      { 5, { cColour, cMotion, cSignal, cTrails, cSpecial }, { 1.36f, 1.04f, 1.04f, 0.42f, 1.14f } },
+                         hitsRow    { 5, { cColour, cMotion, cHits, cTrails, cSpecial }, { 1.42f, 1.0f, 0.7f, 0.5f, 1.08f } };    // ink, liquid and bloom
+        const bool withHits = settings.style == ink || settings.style == liquid || settings.style == bloom;
+        const auto& row = withHits ? hitsRow : settings.style == tvStyle ? tvRow : settings.style == pictureStyle ? pictureRow : settings.style == lotus ? lotusRow : settings.style == kaleido ? kaleidoRow : plainRow;
         float total = 0.0f;
         for (int i = 0; i < row.count; ++i) total += row.weight[i];
         const float unit = (AW - (float) (row.count - 1) * g) / total;
@@ -1079,13 +1081,13 @@ struct Visualiser::Draw
     }
     // Kaleidoscope, lotus and picture: the ring, then psychedelic with its slow LFO, then what sways it.
     // Returns where the last column starts; each mode puts its own colour controls under it (218 wide).
-    float wideColour (float x, float y, float w, int lfoKey, int rateKey, int swayKey, int swayWithKey)
+    float wideColour (float x, float y, float w, int lfoKey, int rateKey, int swayKey, int swayWithKey, float from = 140.0f, float cw = 218.0f, float gap = 26.0f)
     {
         wrow ("tones", S().tonesKey(), { "one", "complement", "split", "triad" }, x, y, nc(), true);
         hueWheel (x + 56.0f, y + 98.0f, 48.0f);
         cap ("round for hue,", x + 12.0f, y + 172.0f);
         cap ("in and out for tint", x + 12.0f, y + 186.0f);
-        const float bx = x + 140.0f, cw = 218.0f, cx = x + w - cw, bw = cx - 26.0f - bx;
+        const float bx = x + from, cx = x + w - cw, bw = cx - gap - bx;
         const int psyKey = S().psyKey();
         gfader (psyKey, bx, y + 56.0f, bw, {}, rainbow);
         gfader (lfoKey, bx, y + 110.0f, bw, nc(), wave);
@@ -1102,6 +1104,35 @@ struct Visualiser::Draw
         gfader (swayKey, cx, y + 56.0f, cw, nc(), wave);
         row ("with", swayWithKey, { "lows", "mids", "highs", "hits" }, cx, y + 84.0f);
         return cx;
+    }
+    // Ink, liquid and bloom: the same fuller colour card
+    void moreColour (float x, float y, float w, int lfoKey, int rateKey, int swayKey, int swayWithKey, int colourKey, int washKey)
+    {
+        static const char* const says[4][2] = { { "each hit sends a ring of new", "colour out across the screen" }, { "each hit, patches of the picture", "trade to their next colour" },
+                                                { "colours drift round, faster", "when the music is louder" }, { "lows, mids and highs each", "shift their own patches" } };
+        const float cx = wideColour (x, y, w, lfoKey, rateKey, swayKey, swayWithKey, 132.0f, 222.0f, 20.0f);
+        row ("colours", colourKey, { "ring", "swap", "flow", "bands" }, cx, y + 122.0f);
+        gfader (washKey, cx, y + 164.0f, 222.0f, nc(), rings);
+        for (int i = 0; i < 2; ++i) cap (says[juce::jlimit (0, 3, S().w[(size_t) colourKey])][i], cx, y + 186.0f + (float) i * 14.0f);
+    }
+    // The hits card: what a hit does to the picture, and how hard
+    void hitsCard (float x, float y0, float w)
+    {
+        static const char* const says[3][3][2] = {
+            { { "a hit drops a splash of new ink", "where the ink comes in" }, { "a hit sends a ripple out through", "the ink that is already there" }, { "a hit drags a quick stroke", "of ink across the picture" } },
+            { { "a hit spits a droplet out", "from the middle" }, { "a hit knocks the blobs apart;", "they drift back together" }, { "a hit makes every blob", "swell, then settle" } },
+            { { "a hit plants new seeds", "where growth starts" }, { "a hit plants a ring of seeds", "that grow toward each other" }, { "a hit burns a hole in the growth", "and leaves one seed in it" } } };
+        const int style = S().style, mode = style == ink ? 0 : style == liquid ? 1 : 2;
+        const int key = mode == 0 ? (int) C::ihit : mode == 1 ? (int) C::lhit : (int) C::bhit, force = mode == 0 ? (int) F::ihitk : mode == 1 ? (int) F::lhitk : (int) F::bhitk;
+        static const juce::StringArray options[] = { { "splash", "ripple", "streak" }, { "droplet", "split", "throb" }, { "seeds", "ring", "burn" } };
+        heading ("hits", x, y0 + 28.0f);
+        const float y = y0 + 62.0f;
+        picRow (key, x, y + 14.0f, (w + 6.0f) / 3.0f, options[mode]);
+        for (int i = 0; i < 2; ++i) cap (says[mode][juce::jlimit (0, 2, S().w[(size_t) key])][i], x, y + 76.0f + (float) i * 14.0f);
+        gfader (force, x, y + 138.0f, w, nc(), rings);
+        cap ("how hard each hit lands", x, y + 160.0f);
+        cap ("Which sounds count as a hit is", x, y + 192.0f);
+        cap ("set on the routing page (burst).", x, y + 206.0f);
     }
     void trailWords (float x, float y)
     {
@@ -1204,7 +1235,8 @@ struct Visualiser::Draw
 
     // Drawings shared by controls that do the same job in different modes
     enum Glyph { gNone = -1, gSpin, gTrip, gDetail, gChaos, gDrops, gHold, gSize, gWob, gFlow, gSwell, gSpark, gGrain, gSharp, gScatter, gChange, gShiver, gGrow, gCover, gSeeds, gRings, gShatter, gLead, gTwist,
-                 gBulge, gLayer, gTumble, gLight, gFrost, gLfo, gSway, gPoint, gOpen, gZoom, gOffset, gVis, gHaze, gSmoke, gAsh, gRise, gWisp, gReach, gMarble, gBleed };
+                 gBulge, gLayer, gTumble, gLight, gFrost, gLfo, gSway, gPoint, gOpen, gZoom, gOffset, gVis, gHaze, gSmoke, gAsh, gRise, gWisp, gReach, gMarble, gBleed,
+                 gForce, gLows, gDry, gStretch, gThick, gWither, gLean };
     static int glyphKind (int k)
     {
         struct Use { int key, kind; };
@@ -1218,7 +1250,10 @@ struct Visualiser::Draw
             { F::kjag, gShatter }, { F::klead, gLead }, { F::zlead, gLead }, { F::ktwist, gTwist }, { F::ztwist, gTwist }, { F::pswirl, gTwist }, { F::kbulge, gBulge }, { F::klayer, gLayer }, { F::pdent, gLayer },
             { F::ktumble, gTumble }, { F::klight, gLight }, { F::zlight, gLight }, { F::kfrost, gFrost }, { F::zfrost, gFrost }, { F::kplfo, gLfo }, { F::zplfo, gLfo }, { F::pplfo, gLfo },
             { F::kpsway, gSway }, { F::zpsway, gSway }, { F::ppsway, gSway }, { F::zpoint, gPoint }, { F::zopen, gOpen }, { F::zspeed, gZoom }, { F::poff, gOffset }, { F::pvis, gVis }, { F::phaze, gHaze },
-            { F::pamt, gSmoke }, { F::psmoke, gSmoke }, { F::pfeed, gSmoke }, { F::pash, gAsh }, { F::prise, gRise }, { F::pwisp, gWisp }, { F::preach, gReach }, { F::marble, gMarble }, { F::bleed, gBleed } };
+            { F::pamt, gSmoke }, { F::psmoke, gSmoke }, { F::pfeed, gSmoke }, { F::pash, gAsh }, { F::prise, gRise }, { F::pwisp, gWisp }, { F::preach, gReach }, { F::marble, gMarble }, { F::bleed, gBleed },
+            { F::iplfo, gLfo }, { F::lplfo, gLfo }, { F::bplfo, gLfo }, { F::iprate, gDetail }, { F::lprate, gDetail }, { F::bprate, gDetail }, { F::ipsway, gSway }, { F::lpsway, gSway }, { F::bpsway, gSway },
+            { F::iwash, gRings }, { F::lwash, gRings }, { F::bwash, gRings }, { F::iwhirl, gTwist }, { F::imorph, gWob }, { F::ipig, gGrain }, { F::bage, gHold }, { F::bsap, gRise }, { F::depth, gLayer },
+            { F::ihitk, gForce }, { F::lhitk, gForce }, { F::bhitk, gForce }, { F::ilows, gLows }, { F::idry, gDry }, { F::lstr, gStretch }, { F::lthick, gThick }, { F::bwither, gWither }, { F::blean, gLean } };
         for (const auto& u : uses) if (u.key == k) return u.kind;
         return gNone;
     }
@@ -1429,6 +1464,52 @@ struct Visualiser::Draw
                 }
                 break;
             }
+            case gForce:
+                Neon::bulb (g, x, y, col, 1.0f, 2.0f + val * 2.5f);
+                for (int i = 0; i < 8; ++i)
+                {
+                    const float a = (float) i * 0.7854f, r0 = 5.0f + val * 2.0f, r1 = r0 + 2.0f + val * 6.0f;
+                    T (seg (x + std::cos (a) * r0 * 1.2f, y + std::sin (a) * r0, x + std::cos (a) * r1 * 1.2f, y + std::sin (a) * r1), col, none, 0.45f);
+                }
+                break;
+            case gLows:
+                for (int i = 0; i < 3; ++i)
+                {
+                    static const float tall[] = { 1.0f, 0.6f, 0.35f };
+                    const float o = (float) (i - 1) * 10.0f;
+                    T (seg (x + o, y + 10.0f, x + o, y + 10.0f - (4.0f + val * 16.0f * tall[i])), col, i > 0 && none, 0.8f);
+                }
+                T (seg (x - 15.0f, y + 10.0f, x + 15.0f, y + 10.0f), col, true, 0.4f);
+                break;
+            case gDry:
+                T (fn (31, [&] (int i) { const float a = (float) i / 30.0f * tau, r = 8.0f + 1.4f * std::sin (3.0f * a); return P (x + std::cos (a) * r * 1.3f, y + std::sin (a) * r); }), col, false, 0.35f + val * 0.7f);
+                T (fn (21, [&] (int i) { const float a = (float) i / 20.0f * tau, r = 4.0f + 0.7f * std::sin (3.0f * a); return P (x + std::cos (a) * r * 1.3f, y + std::sin (a) * r); }), col, val > 0.5f, 0.4f);
+                break;
+            case gStretch:
+            {
+                const float d = 5.0f + val * 8.0f;
+                T (oval (x - d, y, 5.5f, 5.5f), col, false, 0.5f);
+                T (oval (x + d, y, 5.5f, 5.5f), col, false, 0.5f);
+                T (seg (x - d + 5.0f, y, x + d - 5.0f, y), col, val < 0.3f, 0.2f + val * 0.5f);
+                break;
+            }
+            case gThick:
+                T (fn (17, [&] (int i) { return P (x - 16.0f + (float) i * 2.0f, y + 5.0f * std::sin ((float) i * 0.8f) * (1.0f - val * 0.65f)); }), col, false, 0.3f + val * 1.1f);
+                break;
+            case gWither:
+                for (int i = 0; i < 4; ++i)
+                {
+                    const float xx = x - 12.0f + (float) i * 8.0f, part = (float) i / 3.0f, tall = 16.0f * (1.0f - val * 0.75f * part);
+                    T (seg (xx, y + 10.0f, xx + (i % 2 ? 2.0f : -2.0f) * val, y + 10.0f - tall), col, part > 1.15f - val, 0.5f);
+                }
+                break;
+            case gLean:
+                for (int i = 0; i < 3; ++i)
+                {
+                    const float xx = x - 9.0f + (float) i * 9.0f;
+                    T (fn (9, [&] (int j) { const float t = (float) j / 8.0f; return P (xx + val * 9.0f * t * t, y + 10.0f - 20.0f * t); }), col, false, 0.5f);
+                }
+                break;
             case gMarble:
                 fr();
                 for (int j = 0; j < 2; ++j) T (fn (13, [&] (int i) { return P (x - 15.0f + (float) i * 2.5f, y - 4.0f + (float) j * 8.0f + std::sin ((float) i * 0.9f + (float) j * 2.0f) * 3.0f); }), col, none, 0.3f + 0.5f * val);
@@ -1844,6 +1925,43 @@ struct Visualiser::Draw
             if (i == 1) for (int j = 0; j < 6; ++j) out.push_back (fn (4, [&] (int n) { const float a = ((float) j + (float) n / 3.0f * 0.55f) / 6.0f * 6.2832f, r = blob (a); return P (x + std::cos (a) * r, y + std::sin (a) * r); }));
             if (i == 2) for (auto o : { P (-7.0f, 3.0f), P (1.0f, -5.0f), P (8.0f, 4.0f) }) out.push_back (ring (x + o.x, y + o.y, [] (float) { return 2.3f; }, 10));
         }
+        else if (key == C::ihit)
+        {
+            if (i == 0) out.push_back (ring (x, y, [] (float a) { return 5.0f + 2.2f * std::sin (5.0f * a); }, 30));
+            if (i == 1) for (float r : { 9.0f, 5.5f, 2.2f }) out.push_back (ring (x, y, [r] (float) { return r; }));
+            if (i == 2) { out.push_back (seg (x - 11.0f, y + 5.0f, x + 11.0f, y - 5.0f)); out.push_back (seg (x - 9.0f, y + 8.0f, x + 2.0f, y + 3.0f)); }
+        }
+        else if (key == C::isrc)
+        {
+            if (i == 0) { out.push_back (fn (25, [&] (int j) { return P (x - 11.0f + (float) j * 0.92f, y + 5.0f * std::sin ((float) j * 0.5f)); })); out.push_back (ring (x + 8.0f, y - 3.0f, [] (float) { return 2.0f; }, 10)); }
+            if (i == 1) { out.push_back (ring (x, y, [] (float) { return 3.0f; }, 12)); out.push_back (ring (x, y, [] (float) { return 8.0f; })); }
+            if (i == 2) { out.push_back (Neon::roundRect (x - 12.0f, y - 8.0f, 24.0f, 16.0f, 2.0f)); out.push_back (Neon::roundRect (x - 8.0f, y - 4.5f, 16.0f, 9.0f, 1.0f)); }
+            if (i == 3) for (auto o : { P (-7.0f, -4.0f), P (1.0f, 2.0f), P (8.0f, -6.0f) }) { out.push_back (ring (x + o.x, y + o.y + 4.0f, [] (float) { return 2.4f; }, 10)); out.push_back (seg (x + o.x, y + o.y - 5.0f, x + o.x, y + o.y)); }
+            if (i == 4) { out.push_back (seg (x - 11.0f, y + 6.0f, x + 3.0f, y - 7.0f)); out.push_back (seg (x - 4.0f, y + 7.0f, x + 11.0f, y - 3.0f)); }
+        }
+        else if (key == C::lhit)
+        {
+            if (i == 0) { out.push_back (ring (x - 4.0f, y, [] (float) { return 6.0f; })); out.push_back (ring (x + 9.0f, y - 4.0f, [] (float) { return 2.2f; }, 10)); }
+            if (i == 1) { out.push_back (ring (x - 7.0f, y, [] (float) { return 5.0f; }, 18)); out.push_back (ring (x + 7.0f, y, [] (float) { return 5.0f; }, 18)); out.push_back (seg (x - 1.0f, y, x + 1.0f, y)); }
+            if (i == 2) { out.push_back (ring (x, y, [] (float) { return 4.5f; }, 18)); out.push_back (ring (x, y, [] (float) { return 8.5f; }, 24)); }
+        }
+        else if (key == C::bhit)
+        {
+            if (i == 0) for (auto o : { P (-8.0f, 3.0f), P (-2.0f, -5.0f), P (4.0f, 4.0f), P (9.0f, -3.0f) }) out.push_back (ring (x + o.x, y + o.y, [] (float) { return 1.8f; }, 8));
+            if (i == 1) for (int j = 0; j < 8; ++j) out.push_back (ring (x + std::cos ((float) j * 0.7854f) * 8.5f, y + std::sin ((float) j * 0.7854f) * 7.0f, [] (float) { return 1.5f; }, 8));
+            if (i == 2)
+            {
+                out.push_back (ring (x, y, [] (float) { return 6.5f; }));
+                for (float sx : { -1.0f, 1.0f }) for (float sy : { -1.0f, 1.0f }) out.push_back (seg (x + sx * 10.0f, y + sy * 7.0f, x + sx * 6.0f, y + sy * 4.0f));
+            }
+        }
+        else if (key == C::broot)
+        {
+            if (i == 0) for (auto o : { P (-9.0f, 4.0f), P (-3.0f, -5.0f), P (3.0f, 5.0f), P (9.0f, -4.0f), P (0.0f, 0.0f) }) out.push_back (ring (x + o.x, y + o.y, [] (float) { return 1.6f; }, 8));
+            if (i == 1) { out.push_back (ring (x, y, [] (float) { return 2.4f; }, 10)); out.push_back (seg (x, y - 3.0f, x, y - 8.0f)); out.push_back (seg (x + 3.0f, y + 2.0f, x + 8.0f, y + 5.0f)); out.push_back (seg (x - 3.0f, y + 2.0f, x - 8.0f, y + 5.0f)); }
+            if (i == 2) { out.push_back (Neon::roundRect (x - 12.0f, y - 8.0f, 24.0f, 16.0f, 2.0f)); out.push_back (seg (x - 12.0f, y, x - 7.0f, y)); out.push_back (seg (x + 12.0f, y, x + 7.0f, y)); out.push_back (seg (x, y - 8.0f, x, y - 4.0f)); out.push_back (seg (x, y + 8.0f, x, y + 4.0f)); }
+            if (i == 3) for (auto o : { P (-2.0f, -2.0f), P (3.0f, -4.0f), P (1.0f, 3.0f), P (-4.0f, 2.0f), P (5.0f, 1.0f) }) out.push_back (ring (x + o.x - 3.0f, y + o.y, [] (float) { return 1.5f; }, 8));
+        }
         else if (key == C::vaspect)
         {
             out.push_back (i == 0 ? Neon::roundRect (x - 13.0f, y - 7.5f, 26.0f, 15.0f, 2.0f) : Neon::roundRect (x - 9.5f, y - 7.5f, 19.0f, 15.0f, 2.0f));
@@ -2112,17 +2230,35 @@ struct Visualiser::Draw
         if (style == lotus)        { lotusSection (which, x, y, w); return; }
         if (style == pictureStyle) { pictureSection (which, x, y, w); return; }
         if (style == tvStyle)      { tvSection (which, x, y, w); return; }
-        if (which == 1) { colourSection (x, y, w); return; }
+        if (which == 1)
+        {
+            if (style == ink)         moreColour (x, y, w, F::iplfo, F::iprate, F::ipsway, C::ipsyon, C::icolour, F::iwash);
+            else if (style == liquid) moreColour (x, y, w, F::lplfo, F::lprate, F::lpsway, C::lpsyon, C::lcolour, F::lwash);
+            else if (style == bloom)  moreColour (x, y, w, F::bplfo, F::bprate, F::bpsway, C::bpsyon, C::bcolour, F::bwash);
+            else                      colourSection (x, y, w);
+            return;
+        }
+        const float room = juce::jmax (244.0f, piece.designHeight - 84.0f);      // the shape card is as tall as the screen
         if (style == ink)
         {
             if (which == 0)
             {
+                // Mirror and its folds, where the ink comes in, then the whirl and morph of the whole pattern
+                const float sp = juce::jmin (58.0f, (room - 150.0f) / 4.6f);
+                float yy = y + 46.0f;
                 mirrorRow (x, y);
-                bulbCount (F::seg, 10, x, y + 46.0f, w, nc(), false);
-                gfader (F::trip, x, y + 100.0f, w, nc(), wave);
-                const auto cd = nc();
-                layersPic (x, y + 142.0f, cd, F::depth);
-                gfader (F::depth, x + 86.0f, y + 158.0f, w - 86.0f, cd, plain);
+                bulbCount (F::seg, 10, x, yy, w, nc(), false);
+                yy += sp;
+                gfader (F::trip, x, yy, hw, nc(), wave);
+                gfader (F::depth, x + hw + 28.0f, yy, hw, nc(), plain);
+                yy += sp + 8.0f;
+                picRow (C::isrc, x, yy, (w + 6.0f) / 5.0f, { "drift", "centre", "edges", "drops", "strokes" });
+                yy += sp + 34.0f;
+                gfader (F::iwhirl, x, yy, hw, nc(), wave);
+                gfader (F::imorph, x + hw + 28.0f, yy, hw, nc(), wave);
+                yy += sp;
+                gfader (F::ilows, x, yy, w, nc(), rings);
+                if (sp >= 50.0f) cap ("the loudest lows push the whirl and the morph along", x, yy + 22.0f);
             }
             else if (which == 2)
             {
@@ -2137,8 +2273,8 @@ struct Visualiser::Draw
             {
                 trailsRow (x, y);
                 gfader (F::trails, x, y + 52.0f, w, nc(), comet);
-                gfader (F::drops, x, y + 108.0f, hw, nc(), plain);
-                gfader (F::fade, x + hw + 28.0f, y + 108.0f, hw, nc(), plain);
+                gfader (F::drops, x, y + 108.0f, w, nc(), plain);
+                gfader (F::fade, x, y + 160.0f, w, nc(), plain);
             }
         }
         else if (style == liquid)
@@ -2152,6 +2288,12 @@ struct Visualiser::Draw
                 const auto cd = nc();
                 layersPic (x, y + 184.0f, cd, F::ldepth);
                 gfader (F::ldepth, x + 86.0f, y + 200.0f, w - 86.0f, cd, plain);
+                if (const float sp = juce::jmin (62.0f, room - 222.0f); sp >= 40.0f)
+                {
+                    gfader (F::lthick, x, y + 200.0f + sp, hw, nc(), plain);
+                    gfader (F::lstr, x + hw + 28.0f, y + 200.0f + sp, hw, nc(), wave);
+                    if (sp >= 60.0f) { cap ("from water to honey", x, y + 222.0f + sp); cap ("how far blobs pull into threads", x + hw + 28.0f, y + 222.0f + sp); }
+                }
             }
             else if (which == 2)
             {
@@ -2184,6 +2326,20 @@ struct Visualiser::Draw
                 gfader (F::bcover, x + hw + 28.0f, y + 56.0f, hw, nc(), wave);
                 gfader (F::bseeds, x, y + 114.0f, hw, nc(), jag);
                 gfader (F::bfresh, x + hw + 28.0f, y + 114.0f, hw, nc(), plain);
+                picRow (C::broot, x, y + 176.0f, (w + 6.0f) / 4.0f, { "scatter", "centre", "edges", "cluster" });
+                if (const float sp = juce::jmin (60.0f, (room - 236.0f) / 2.0f); sp >= 40.0f)
+                {
+                    const float x2 = x + hw + 28.0f;
+                    gfader (F::blean, x, y + 250.0f, hw, nc(), wave);
+                    gfader (F::bsap, x2, y + 250.0f, hw, nc(), comet);
+                    gfader (F::bage, x, y + 250.0f + sp, hw, nc(), plain);
+                    gfader (F::bwither, x2, y + 250.0f + sp, hw, nc(), jag);
+                    if (sp >= 58.0f)
+                    {
+                        cap ("growth leans upward", x, y + 272.0f); cap ("light runs out along the branches", x2, y + 272.0f);
+                        cap ("old growth changes colour", x, y + 272.0f + sp); cap ("dies back when the music goes quiet", x2, y + 272.0f + sp);
+                    }
+                }
             }
             else if (which == 2) { idleWheel (x, y); gfader (F::bspin, rx, y + 40.0f, rw, nc(), plain); }
             else { trailsRow (x, y); gfader (F::btrails, x, y + 52.0f, w, nc(), comet); }
@@ -2226,11 +2382,12 @@ struct Visualiser::Draw
         {
             breatheRing (F::breathe, x + 58.0f, y + 50.0f, 44.0f, nc());
             const float rx = x + 150.0f, rw = w - 150.0f;
-            gfader (F::marble, rx, y + 24.0f, rw, nc(), wave);
-            small ("veins run through the ink", rx, y + 46.0f, dim);
-            gfader (F::bleed, rx, y + 96.0f, rw, nc(), rings);
-            small ("colour soaks out past the edges", rx, y + 118.0f, dim);
-            small ("Breathe: the whole blot slowly swells and shrinks.", x, y + 170.0f, dim);
+            gfader (F::marble, rx, y + 20.0f, rw, nc(), wave);
+            gfader (F::bleed, rx, y + 66.0f, rw, nc(), rings);
+            gfader (F::idry, rx, y + 112.0f, rw, nc(), plain);
+            gfader (F::ipig, rx, y + 158.0f, rw, nc(), jag);
+            small ("Marble: veins in the ink. Bleed: colour soaks out past the edges.", x, y + 196.0f, dim);
+            small ("Dry edge: ink gathers at its rim. Pigment: colour settles into grain.", x, y + 210.0f, dim);
         }
         else if (S().style == liquid)
         {
@@ -2645,6 +2802,7 @@ struct Visualiser::Draw
                 case cTop:     top (0.0f, 0.0f, w); break;
                 case cFollow:  follow (0.0f, 0.0f, w); break;
                 case cSignal:  signalCard (0.0f, 0.0f, w); break;
+                case cHits:    hitsCard (0.0f, 0.0f, w); break;
                 case cShape:   section (0, 0.0f, 0.0f, w); break;
                 case cColour:  section (1, 0.0f, 0.0f, w); break;
                 case cMotion:  section (2, 0.0f, 0.0f, w); break;
@@ -3036,6 +3194,13 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     choice ("tv", "figure", C::vfig, 5); choice ("tv", "pattern", C::vpat, 5); choice ("tv", "mirror", C::vmirror, 5);
     choice ("tv", "tape", C::vtape, 3); choice ("tv", "fields", C::vfshape, 4); choice ("tv", "lines", C::vlshape, 4);
     choice ("tv", "tones", C::vtones, 4); choice ("tv", "colours", C::vcolour, 4); choice ("tv", "trail kind", C::vtrails, 2);
+    // Added later, so they sit after everything that was there before
+    for (int k : { F::iplfo, F::iprate, F::ipsway, F::iwash, F::ihitk, F::idry, F::ipig, F::iwhirl, F::imorph, F::ilows }) fader ("ink", k);
+    choice ("ink", "colours", C::icolour, 4); choice ("ink", "sway with", C::ipsyon, 4); choice ("ink", "hit", C::ihit, 3); choice ("ink", "ink from", C::isrc, 5);
+    for (int k : { F::lplfo, F::lprate, F::lpsway, F::lwash, F::lhitk, F::lthick, F::lstr }) fader ("liquid", k);
+    choice ("liquid", "colours", C::lcolour, 4); choice ("liquid", "sway with", C::lpsyon, 4); choice ("liquid", "hit", C::lhit, 3);
+    for (int k : { F::bplfo, F::bprate, F::bpsway, F::bwash, F::bhitk, F::bage, F::bwither, F::blean, F::bsap }) fader ("bloom", k);
+    choice ("bloom", "colours", C::bcolour, 4); choice ("bloom", "sway with", C::bpsyon, 4); choice ("bloom", "hit", C::bhit, 3); choice ("bloom", "grows from", C::broot, 4);
     for (int s = 0; s < numSources; ++s)
         for (int d = 0; d < numDests; ++d)
         {
