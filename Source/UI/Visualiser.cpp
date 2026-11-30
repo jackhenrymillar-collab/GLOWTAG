@@ -344,9 +344,7 @@ void Visualiser::loadPicture (const juce::File& file)
         return;
     }
     setPicture (read);
-    // Inkwell keeps a dropped picture and puts it to use; any other mode goes to Picture
-    if (settings.style == inkwell) inkwellUsePicture();
-    else settings.style = pictureStyle;
+    settings.style = pictureStyle;
     last = "picture: " + file.getFileName();
     edited = true;
     relayout();
@@ -598,7 +596,7 @@ Visualiser::Layout Visualiser::layout() const
                          tvRow      { 5, { cColour, cMotion, cSignal, cTrails, cSpecial }, { 1.36f, 1.04f, 1.04f, 0.42f, 1.14f } },
                          hitsRow    { 5, { cColour, cMotion, cHits, cTrails, cSpecial }, { 1.42f, 1.0f, 0.7f, 0.5f, 1.08f } },    // ink, liquid and bloom
                          // inkwell: colour, pattern, light and dark, mirrors, picture, trails
-                         inkwellRow6 { 6, { cColour, cMotion, cSignal, cHits, cSpecial, cTrails }, { 1.0f, 1.1f, 1.04f, 1.16f, 1.04f, 0.62f } };
+                         inkwellRow6 { 6, { cColour, cMotion, cSignal, cHits, cSpecial, cTrails }, { 1.0f, 1.1f, 1.04f, 1.16f, 1.12f, 0.62f } };
         const bool withHits = settings.style == ink || settings.style == liquid || settings.style == bloom;
         const auto& row = settings.style == inkwell ? inkwellRow6 : withHits ? hitsRow : settings.style == tvStyle ? tvRow : settings.style == pictureStyle ? pictureRow : settings.style == lotus ? lotusRow : settings.style == kaleido ? kaleidoRow : plainRow;
         float total = 0.0f;
@@ -2433,16 +2431,18 @@ struct Visualiser::Draw
         const int glow = S().w[C::wglow];
         const bool moving = glow >= 2 && glow <= 4;
         struct Pair { int a; Shape ka; int b; Shape kb; };
-        const Pair rows[] = { { F::wlight, plain, F::wopen, rings }, { F::wswell, plain, F::wlinger, plain }, { F::wspill, plain, F::wdepth, plain },
-                              { F::wheat, plain, F::wgdet, plain }, { F::wtravel, wave, F::wflick, jag }, { F::wlhue, rainbow, F::wltint, plain } };
+        // Attack, Hold and Release are the envelope that whatever wakes the glow goes through
+        const Pair rows[] = { { F::wlight, plain, F::wopen, rings }, { F::wswell, plain, F::wlhold, plain }, { F::wlinger, plain, F::wflick, jag },
+                              { F::wspill, plain, F::wdepth, plain }, { F::wheat, plain, F::wgdet, plain }, { F::wlhue, rainbow, F::wltint, plain }, { F::wtravel, wave, -1, plain } };
         auto off = [&] (int k) { return ((k == F::wgdet || k == F::wtravel) && ! moving) || (k == F::wlhue && S().v[F::wltint] < 0.02f); };
-        for (int i = 0; i < 6; ++i)
+        for (int i = 0; i < 7; ++i)
         {
-            const float yy = y + 160.0f + (float) i * 40.0f;
+            const float yy = y + 158.0f + (float) i * 35.0f;
             iwFader (rows[i].a, x, yy, hw, rows[i].ka, off (rows[i].a));
-            iwFader (rows[i].b, x2, yy, hw, rows[i].kb, off (rows[i].b));
+            if (rows[i].b >= 0) iwFader (rows[i].b, x2, yy, hw, rows[i].kb, off (rows[i].b));
         }
-        cap (S().w[C::wlfrom] == 1 ? "routing: plug sounds into the light column" : "each loudest low wakes the glow; it swells in and lingers out", x, y + 160.0f + 5.0f * 40.0f + 28.0f);
+        cap (S().w[C::wlfrom] == 1 ? "routing: plug sounds into the light column; Hold and Release keep each hit lit" : "each loudest low wakes the glow: Attack, then Hold, then Release",
+             x, y + 158.0f + 6.0f * 35.0f + 26.0f);
     }
 
     void iwColour (float x, float y0, float w)
@@ -2459,7 +2459,6 @@ struct Visualiser::Draw
         iwWords ("mix like", C::wmix, { "paint", "light", "layers" }, bx, y + 102.0f, 11.0f, cc);
         gfader (F::wblend, bx, y + 150.0f, bw, nc(), wave);
         gfader (F::wbleed, bx, y + 196.0f, bw, nc(), rings);
-        iwWords ("colours from", C::wpcol, { "the ink", "the picture" }, x, y + 232.0f, 11.0f, cc);
         gfader (F::wdrift, x, y + 274.0f, w, nc(), plain);
         static const char* const mixCaps[] = { "paint: blue and yellow make green", "light: colours add up and glow", "layers: the thickest ink shows on top" };
         cap (mixCaps[juce::jlimit (0, 2, S().w[C::wmix])], x, y + 296.0f);
@@ -2471,11 +2470,13 @@ struct Visualiser::Draw
                                                 "each hit fires a ring of ink out from the middle", "a band of heavy ink hangs from the top in fingers" };
         heading ("pattern", x, y0 + 28.0f, "how the ink moves");
         const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
-        const std::pair<int, Shape> left[] = { { F::wweight, plain }, { F::wcurl, wave }, { F::wthick, plain }, { F::wtendril, jag }, { F::wbillow, rings }, { F::wcurrent, wave }, { F::wturb, jag } };
-        const std::pair<int, Shape> right[] = { { F::wink, plain }, { F::wdrop, plain }, { F::wspread, plain }, { F::wkick, rings }, { F::wfeather, jag }, { F::wdissolve, plain }, { F::wscale, wave } };
+        const std::pair<int, Shape> left[] = { { F::wweight, plain }, { F::wcurl, wave }, { F::wthick, plain }, { F::wtendril, jag }, { F::wbillow, rings }, { F::wturb, jag }, { F::wscale, wave } };
+        const std::pair<int, Shape> right[] = { { F::wpace, plain }, { F::wcurrent, wave }, { F::wcdir, plain }, { F::wcsway, wave }, { F::wwhirl, plain }, { F::wshear, plain }, { F::wkick, rings } };
+        const bool still = S().v[F::wcurrent] < 0.02f;     // no current: its direction and meander do nothing
         for (int i = 0; i < 7; ++i) gfader (left[i].first, x, y + 18.0f + (float) i * 40.0f, hw, nc(), left[i].second);
-        for (int i = 0; i < 7; ++i) gfader (right[i].first, x2, y + 18.0f + (float) i * 40.0f, hw, nc(), right[i].second);
+        for (int i = 0; i < 7; ++i) iwFader (right[i].first, x2, y + 18.0f + (float) i * 40.0f, hw, right[i].second, still && (right[i].first == F::wcdir || right[i].first == F::wcsway));
         cap (juce::String ("Now: ") + formCaps[juce::jlimit (0, 4, S().w[C::wform])] + ".", x, y + 292.0f);
+        if (S().v[F::wpace] < 0.97f) cap ("Pace slows the whole tank for slow, ambient pieces", x, y + 306.0f);
     }
 
     void iwShadows (float x, float y0, float w)
@@ -2542,80 +2543,22 @@ struct Visualiser::Draw
         cap (S().v[F::wtrails] < 0.02f ? "trails are off: raise Trails" : "with no music, trails still follow the ink", x, y + 250.0f);
     }
 
-    void iwImage (float x, float y0, float w)
+    // Where the ink comes from: the drops and plumes of the form at the top, and the extra sources
+    void iwSources (float x, float y0, float w)
     {
-        static const char* const useCaps[5][2] = { { "drop a picture on the visualiser,", "or pick one, then choose how it is used" }, { "the ink is drawn into the shape", "and pools there, in the picture’s colours" },
-                                                   { "the ink runs round the outline", "and keeps drawing it" }, { "the shape is solid: ink flows", "round it and leaves it dark" },
-                                                   { "light only gets through the shape,", "so the lit smoke shows the picture" } };
-        heading ("picture", x, y0 + 28.0f, "its shape becomes the pattern");
-        auto* self = &v;
-        const float y = y0 + 62.0f, ts = 78.0f;
-        const auto col = nc();
-        auto tile = [&] (float tx, auto&& draw)
-        {
-            const juce::Rectangle<float> frame (tx, y - 6.0f, ts, ts);
-            {
-                juce::Graphics::ScopedSaveState state (g);
-                juce::Path round;
-                round.addRoundedRectangle (frame, 8.0f);
-                g.reduceClipRegion (round);
-                g.setColour (juce::Colour (0xff0a0a0c));
-                g.fillRect (frame);
-                if (v.pic != nullptr) draw (frame);
-            }
-            tube (Neon::roundRect (tx, y - 6.0f, ts, ts, 8.0f), col, 0.6f);
-            ui (frame, [self] { self->choosePicture(); });
-        };
-        auto fit = [&] (juce::Rectangle<float> f)
-        {
-            const float a = v.pic->aspect, dw = a >= 1.0f ? ts : ts * a, dh = a >= 1.0f ? ts / a : ts;
-            return juce::Rectangle<float> (f.getX() + (ts - dw) * 0.5f, f.getY() + (ts - dh) * 0.5f, dw, dh);
-        };
-        tile (x, [&] (juce::Rectangle<float> f)
-        {
-            if (! v.pic->small.isValid()) return;
-            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-            g.drawImage (v.pic->small, fit (f));
-        });
-        // The shape that was found, in the card's colour
-        tile (x + ts + 12.0f, [&] (juce::Rectangle<float> f)
-        {
-            const int n = 128, step = Picture::size / n;
-            juce::Image shape (juce::Image::ARGB, n, n, true);
-            {
-                juce::Image::BitmapData px (shape, juce::Image::BitmapData::writeOnly);
-                for (int yy = 0; yy < n; ++yy)
-                    for (int xx = 0; xx < n; ++xx)
-                    {
-                        const auto a = v.pic->pixels[(size_t) (((Picture::size - 1 - yy * step) * Picture::size + xx * step) * 4 + 3)];
-                        px.setPixelColour (xx, yy, col.withAlpha ((float) a / 255.0f * 0.85f));
-                    }
-            }
-            g.drawImage (shape, fit (f));
-        });
-        cap ("picture", x + 4.0f, y + 86.0f);
-        cap ("shape found", x + ts + 16.0f, y + 86.0f);
-        const float rx = x + 2.0f * ts + 28.0f, cw = word ("choose", rx, y + 14.0f, 19.0f, col, true);
-        ui ({ rx - 4.0f, y - 8.0f, cw + 8.0f, 28.0f }, [self] { self->choosePicture(); });
-        cap ("or drop one", rx, y + 34.0f);
-        cap ("on the visualiser", rx, y + 48.0f);
-        const float tw0 = word ("try", x, y + 114.0f, 15.0f, col, false);
-        words ({ "moon", "flower", "sunset" }, x + tw0 + 12.0f, y + 114.0f, 17.0f, col, v.pic != nullptr ? v.pic->sample : -1, 11.0f,
-               [self] (int i)
-               {
-                   self->setPicture (Picture::builtIn (i));
-                   self->inkwellUsePicture();
-                   self->edited = true;
-                   self->changed();
-                   self->last = {};
-               }, false);
-        picRow (C::wpuse, x, y + 156.0f, (w - 34.0f) / 5.0f, { "off", "pools", "traces", "carves", "casts" }, "use");
-        for (int i = 0; i < 2; ++i) cap (useCaps[juce::jlimit (0, 4, S().w[C::wpuse])][i], x, y + 206.0f + (float) i * 13.0f);
-        const float hw = (w - 28.0f) / 2.0f;
-        gfader (F::wphold, x, y + 256.0f, hw, nc(), plain);
-        gfader (F::wpsz, x + hw + 28.0f, y + 256.0f, hw, nc(), plain);
-        gfader (F::wpfeed, x, y + 296.0f, hw, nc(), plain);
-        gfader (F::wreform, x + hw + 28.0f, y + 296.0f, hw, nc(), rings);
+        heading ("the ink", x, y0 + 28.0f, "where it comes from");
+        const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
+        const int src = juce::jlimit (0, 3, S().w[C::wsrc]);
+        picRow (C::wsrc, x, y + 12.0f, (w - 86.0f) / 4.0f, { "only the ink", "anywhere", "the centre", "both" }, "also from");
+        const bool none = src == 0, noAim = src < 2, unlit = src != 1 && src != 3;
+        auto off = [&] (int k) { return (none && (k == F::wsrate || k == F::wssize || k == F::wspush || k == F::wslen)) || (noAim && (k == F::waiml || k == F::waimm || k == F::waimh || k == F::waims))
+                                        || (unlit && (k == F::wplit || k == F::wplmus)); };
+        iwWords ("plumes lit by", C::wplby, { "loudness", "lows", "mids", "highs", "the glow" }, x, y + 66.0f, 10.0f, unlit ? dimmed : nc());
+        const int left[] = { F::wink, F::wdrop, F::wspread, F::wfeather, F::wdissolve, F::wsrate, F::wssize, F::waims };
+        const int right[] = { F::wspush, F::wslen, F::wplit, F::wplmus, F::waiml, F::waimm, F::waimh };
+        for (int i = 0; i < 8; ++i) iwFader (left[i], x, y + 92.0f + (float) i * 30.0f, hw, plain, off (left[i]));
+        for (int i = 0; i < 7; ++i) iwFader (right[i], x2, y + 92.0f + (float) i * 30.0f, hw, plain, off (right[i]));
+        iwWords ("aim", C::wside, { "one way", "both sides" }, x2, y + 92.0f + 7.0f * 30.0f, 11.0f, noAim ? dimmed : nc());
     }
 
     void trailsRow (float x, float y) { wrow ("trails", S().trailModeKey(), { "smooth", "echo" }, x, y, nc()); }
@@ -3238,7 +3181,7 @@ struct Visualiser::Draw
             case cMotion:  iwPattern (0.0f, 0.0f, w); return true;
             case cSignal:  iwShadows (0.0f, 0.0f, w); return true;
             case cHits:    iwMirrors (0.0f, 0.0f, w); return true;
-            case cSpecial: iwImage (0.0f, 0.0f, w); return true;
+            case cSpecial: iwSources (0.0f, 0.0f, w); return true;
             case cTrails:  iwTrails (0.0f, 0.0f, w); return true;
             default:       return false;
         }
@@ -3531,13 +3474,6 @@ void Visualiser::resized()
 // Inkwell's macros
 
 // A picture given to inkwell is put to use: pools, if it was not in use, with enough Hold and Feed to show it
-void Visualiser::inkwellUsePicture()
-{
-    if (settings.w[C::wpuse] != 0) return;
-    settings.w[C::wpuse] = 1;
-    if (settings.v[F::wphold] < 0.05f && settings.v[F::wpfeed] < 0.05f) { settings.v[F::wphold] = 0.6f; settings.v[F::wpfeed] = 0.5f; }
-}
-
 void Visualiser::toggleMacLearn (int i)
 {
     macLearn = macLearn == i ? -1 : i;
@@ -3745,7 +3681,7 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     choice ("inkwell", "outside light", C::wltype, 5); choice ("inkwell", "glow", C::wglow, 6); choice ("inkwell", "which ink", C::wgwho, 5);
     choice ("inkwell", "trail kind", C::wtrail, 4); choice ("inkwell", "glow comes in on", C::wlfrom, 3); choice ("inkwell", "through", C::wgobo, 5);
     choice ("inkwell", "mirrors", C::wmtype, 6); choice ("inkwell", "copies", C::wflip, 3); choice ("inkwell", "mix like", C::wmix, 3);
-    choice ("inkwell", "picture use", C::wpuse, 5); choice ("inkwell", "colours from", C::wpcol, 2);
+    choice ("inkwell", "also from", C::wsrc, 4); choice ("inkwell", "aim", C::wside, 2); choice ("inkwell", "plumes lit by", C::wplby, 5);
     for (int i = 0; i < numMacros; ++i)
     {
         P p; p.group = "inkwell"; p.name = "macro " + juce::String (i + 1); p.target = { AutoTarget::vis, 4, i };

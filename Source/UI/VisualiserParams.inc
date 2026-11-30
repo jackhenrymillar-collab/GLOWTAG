@@ -268,8 +268,8 @@
     X (wscale, 0.96f, "Swirl size", pct) \
     X (wlight, 0.306f, "Steady glow", pct) \
     X (wopen, 1.0f, "Music glow", pct) \
-    X (wswell, 0.429f, "Swell", pct) \
-    X (wlinger, 0.38f, "Linger", pct) \
+    X (wswell, 0.429f, "Attack", pct) \
+    X (wlinger, 0.38f, "Release", pct) \
     X (wsway, 1.0f, "Sway", pct) \
     X (wflick, 0.152f, "Flicker", pct) \
     X (wlhue, 0.0f, "Glow hue", hue) \
@@ -304,10 +304,22 @@
     X (wblend, 0.836f, "Blend", pct) \
     X (wbleed, 0.454f, "Bleed", pct) \
     X (wdrift, 0.0f, "Hue drift", pct) \
-    X (wphold, 0.0f, "Hold", pct) \
-    X (wpsz, 0.843f, "Size", pct) \
-    X (wpfeed, 0.0f, "Feed", pct) \
-    X (wreform, 1.0f, "Re-form", pct) \
+    X (wcdir, .25f, "Direction", dir) \
+    X (wcsway, .6f, "Meander", pct) \
+    X (wwhirl, 0.0f, "Whirlpool", pct) \
+    X (wshear, 0.0f, "Shear", pct) \
+    X (wpace, 1.0f, "Pace", pct) \
+    X (wsrate, .4f, "How often", pct) \
+    X (wssize, .4f, "Plume size", pct) \
+    X (wspush, .5f, "Push", pct) \
+    X (wslen, .4f, "Plume length", pct) \
+    X (waiml, .25f, "Lows go", dir) \
+    X (waimm, .125f, "Mids go", dir) \
+    X (waimh, 0.0f, "Highs go", dir) \
+    X (waims, .15f, "Aim spread", pct) \
+    X (wplit, .5f, "Plume light", pct) \
+    X (wplmus, .7f, "With music", pct) \
+    X (wlhold, 0.0f, "Hold", pct) \
     X (wspill, 0.983f, "Spill", pct) \
     X (wdepth, 0.1f, "Depth", pct) \
     X (wheat, 0.693f, "Heat", pct) \
@@ -400,8 +412,9 @@
     Y (wltype, 0) \
     Y (wmix, 0) \
     Y (wmtype, 3) \
-    Y (wpcol, 0) \
-    Y (wpuse, 0) \
+    Y (wplby, 0) \
+    Y (wside, 1) \
+    Y (wsrc, 0) \
     Y (wsurface, 0) \
     Y (wtones, 0) \
     Y (wtrail, 0) \

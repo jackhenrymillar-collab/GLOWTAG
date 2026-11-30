@@ -94,10 +94,10 @@ print(sum(len(r) for m in icons for r in m), 'picture buttons')
 # mockup's own drawing code is run with a pretend tube and lamp that write down what they were asked to draw.
 # A fader's drawing changes with its value, so it is kept at 17 steps from 0 to 1.
 steps = 16
-glyphs = re.search(r'\{const Tq=.*?\n  wreform\(.*?\n', html, re.S).group(0)
+glyphs = re.search(r'\{const Tq=.*?\}\}\)\}\n(?=/\* ---------- macros)', html, re.S).group(0)
 pics = re.search(r'/\* the small pictures on the light, gobo, mirror and picture buttons \*/\n(Object\.assign\(TVP,\{.*?\]\]\}\);)', html, re.S).group(1)
 glyphKeys = re.findall(r'^  (w\w+)\(c,x,y,v,col\)', glyphs, re.M)
-picKeys = ['wtrail', 'wglow', 'wltype', 'wgobo', 'wmtype', 'wpuse']
+picKeys = ['wtrail', 'wglow', 'wltype', 'wgobo', 'wmtype', 'wsrc']
 js = '\n'.join(helpers) + r'''
 let T=0,rec=null;const TVG={},TVP={};
 const tube=(c,p,col,o={})=>rec.push(['t',!!o.off,o.w||1,p]),bulb=(c,x,y,col,lv=1,r=4)=>rec.push(['b',x,y,lv,r]);

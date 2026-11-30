@@ -54,6 +54,12 @@ juce::String faderText (int fader, float v)
     if (f == "hue") return juce::String (juce::roundToInt (v * 360.0f)) + juce::String::fromUTF8 ("\xc2\xb0");
     if (f == "mp") return juce::String (juce::roundToInt (2.0f + v * 14.0f));
     if (f == "deg") return juce::String (juce::roundToInt (v * 180.0f)) + juce::String::fromUTF8 ("\xc2\xb0");
+    if (f == "dir")
+    {
+        const int d = juce::roundToInt (v * 360.0f) % 360;
+        static const char* const ways[] = { "up", "right", "down", "left" };
+        return d % 90 == 0 ? juce::String (ways[d / 90]) : juce::String (d) + juce::String::fromUTF8 ("\xc2\xb0");
+    }
     if (f == "seg") return juce::String (juce::roundToInt (3.0f + v * 9.0f));
     if (f == "vort") return juce::String (juce::roundToInt (v * 6.0f));
     if (f == "cnt") return juce::String (4 + juce::roundToInt (v * 8.0f));

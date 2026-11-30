@@ -246,7 +246,6 @@ private:
     void macroFaderUp();
     void macroKnobDrag (int macro, float px, float py);
     void toggleMacLearn (int macro);
-    void inkwellUsePicture();
     struct MacPress { bool pending = false; int kind = 0, macro = -1, key = -1; bool hi = false, moved = false; float x0 = 0.0f, y0 = 0.0f, v0 = 0.0f; } macPress;
     bool saveDue = false, edited = false;
     int frameCount = 0;
