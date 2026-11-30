@@ -175,6 +175,8 @@ void Settings::fromVar (const juce::var& var)
             const float a = juce::jlimit (lowestHz, highestHz / 1.25f, (float) r[0]);
             bandHz[(size_t) k] = { a, juce::jlimit (a * 1.25f, highestHz, (float) r[1]) };
         }
+    // Songs saved before inkwell came have no light cable: give them the default one
+    if (! var.hasProperty ("macros") && route[sLevel][dLight] <= 0.0f) route[sLevel][dLight] = 0.32f;
     if (auto* macros = var["macros"].getArray())
         for (int i = 0; i < numMacros && i < macros->size(); ++i)
         {

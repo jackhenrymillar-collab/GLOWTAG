@@ -292,6 +292,7 @@ void Visualiser::projectReplaced()
     for (auto& s : scenes) s.reset();
     scene = -1;
     storing = false;
+    macLearn = -1;
     if (ctx.project.visualiser.isObject())
     {
         settings.fromVar (ctx.project.visualiser);
@@ -344,7 +345,7 @@ void Visualiser::loadPicture (const juce::File& file)
     }
     setPicture (read);
     // Inkwell keeps a dropped picture and puts it to use; any other mode goes to Picture
-    if (settings.style == inkwell) { if (settings.w[C::wpuse] == 0) settings.w[C::wpuse] = 1; }
+    if (settings.style == inkwell) inkwellUsePicture();
     else settings.style = pictureStyle;
     last = "picture: " + file.getFileName();
     edited = true;
@@ -857,8 +858,11 @@ struct Visualiser::Draw
         const juce::Rectangle<float> box (x - 10.0f, y - 30.0f, w + 20.0f, 46.0f);
         if (S().style != inkwell) { hit (box, [set = setter (key), x, w] (float px, float) { set ((px - x) / w); }, {}, resetOf (key)); return; }
         auto* self = &v;
+        // A double-click leaves a fader alone while it follows a macro or while one is being mapped
         hit (box, [self, set = setter (key), key, x, w] (float px, float) { self->macroFaderDrag (key, (px - x) / w, px, set); },
-             [self] { self->macPress = {}; self->macPress.pending = true; }, resetOf (key), [self] { self->macroFaderUp(); });
+             [self] { self->macPress = {}; self->macPress.pending = true; },
+             [self, key, reset = resetOf (key)] { if (self->macLearn < 0 && self->settings.mapOf (key) == nullptr) reset(); },
+             [self] { self->macroFaderUp(); });
     }
     bool macroFader (int key, float x, float y, float w, juce::Colour c, Shape kind, const juce::String& label)
     {
@@ -2600,7 +2604,9 @@ struct Visualiser::Draw
                [self] (int i)
                {
                    self->setPicture (Picture::builtIn (i));
-                   if (self->settings.w[C::wpuse] == 0) { self->settings.w[C::wpuse] = 1; self->edited = true; self->changed(); }
+                   self->inkwellUsePicture();
+                   self->edited = true;
+                   self->changed();
                    self->last = {};
                }, false);
         picRow (C::wpuse, x, y + 156.0f, (w - 34.0f) / 5.0f, { "off", "pools", "traces", "carves", "casts" }, "use");
@@ -3423,6 +3429,7 @@ void Visualiser::sceneClicked (int i)
         settings.v = from.v;
         settings.w = from.w;
         settings.mac = from.mac;
+        macLearn = -1;
         for (int k : { F::gate, F::tgate, F::lgate, F::mgate, F::hgate, F::nudge, F::back }) settings.v[(size_t) k] = keep.v[(size_t) k];
         scene = i;
         last = "scene " + juce::String (i + 1);
@@ -3522,6 +3529,14 @@ void Visualiser::resized()
 
 //==============================================================================
 // Inkwell's macros
+
+// A picture given to inkwell is put to use: pools, if it was not in use, with enough Hold and Feed to show it
+void Visualiser::inkwellUsePicture()
+{
+    if (settings.w[C::wpuse] != 0) return;
+    settings.w[C::wpuse] = 1;
+    if (settings.v[F::wphold] < 0.05f && settings.v[F::wpfeed] < 0.05f) { settings.v[F::wphold] = 0.6f; settings.v[F::wpfeed] = 0.5f; }
+}
 
 void Visualiser::toggleMacLearn (int i)
 {
