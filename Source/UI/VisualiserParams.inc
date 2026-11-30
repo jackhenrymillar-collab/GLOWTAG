@@ -247,6 +247,76 @@
     X (bwither, .3f, "Wither", pct) \
     X (blean, 0.0f, "Lean", pct) \
     X (bsap, .3f, "Sap", pct) \
+    X (whue, 0.193f, "Hue", hue) \
+    X (wtint, 0.85f, "Tint", pct) \
+    X (wpsy, 0.49f, "Psychedelic", pct) \
+    X (wspin, 0.0f, "Spin", pct) \
+    X (widle, 0.279f, "Idle spin", pct) \
+    X (wweight, 0.77f, "Weight", pct) \
+    X (wcurl, 0.871f, "Curl", pct) \
+    X (wthick, 0.866f, "Thickness", pct) \
+    X (wtendril, 0.3f, "Tendrils", pct) \
+    X (wbillow, 1.0f, "Billow", pct) \
+    X (wcurrent, 0.711f, "Current", pct) \
+    X (wturb, 0.905f, "Turbulence", pct) \
+    X (wink, 0.983f, "Ink", pct) \
+    X (wdrop, 1.0f, "Drop size", pct) \
+    X (wspread, 0.946f, "Spread", pct) \
+    X (wkick, 0.788f, "Kick", pct) \
+    X (wfeather, 0.79f, "Feather", pct) \
+    X (wdissolve, 0.095f, "Dissolve", pct) \
+    X (wscale, 0.96f, "Swirl size", pct) \
+    X (wlight, 0.306f, "Steady glow", pct) \
+    X (wopen, 1.0f, "Music glow", pct) \
+    X (wswell, 0.429f, "Swell", pct) \
+    X (wlinger, 0.38f, "Linger", pct) \
+    X (wsway, 1.0f, "Sway", pct) \
+    X (wflick, 0.152f, "Flicker", pct) \
+    X (wlhue, 0.0f, "Glow hue", hue) \
+    X (wltint, 0.0f, "Glow colour", pct) \
+    X (wfill, 0.026f, "Fill", pct) \
+    X (wbeam, 0.102f, "Beam", pct) \
+    X (wlx, 0.536f, "Light", pct) \
+    X (wly, 0.511f, "Light", pct) \
+    X (wdark, 0.626f, "Darkness", pct) \
+    X (wshadow, 0.826f, "Shadow", pct) \
+    X (wsoft, 0.0f, "Softness", pct) \
+    X (wshaft, 0.84f, "Shafts", pct) \
+    X (whaze, 0.473f, "Haze", pct) \
+    X (wrim, 0.812f, "Rim", pct) \
+    X (wglowin, 0.1f, "Inner glow", pct) \
+    X (wsheen, 0.385f, "Sheen", pct) \
+    X (wgsize, 0.5f, "Gobo size", pct) \
+    X (wcontr, 0.813f, "Contrast", pct) \
+    X (wpieces, 0.165f, "Pieces", mp) \
+    X (wmang, 0.41f, "Angle", deg) \
+    X (wmx, 0.486f, "Centre", pct) \
+    X (wmy, 0.437f, "Centre", pct) \
+    X (wseam, 0.845f, "Seam", pct) \
+    X (wlines, 0.0f, "Lines", pct) \
+    X (wbend, 0.0f, "Bend", pct) \
+    X (wmturn, 0.0f, "Turn", pct) \
+    X (wmlows, 0.0f, "Lows twist it", pct) \
+    X (wmdrift, 0.0f, "Wander", pct) \
+    X (wnest, 0.0f, "Nest", pct) \
+    X (wlook, 0.819f, "Look in", pct) \
+    X (wzoom, 0.0f, "Zoom", pct) \
+    X (wblend, 0.836f, "Blend", pct) \
+    X (wbleed, 0.454f, "Bleed", pct) \
+    X (wdrift, 0.0f, "Hue drift", pct) \
+    X (wphold, 0.0f, "Hold", pct) \
+    X (wpsz, 0.843f, "Size", pct) \
+    X (wpfeed, 0.0f, "Feed", pct) \
+    X (wreform, 1.0f, "Re-form", pct) \
+    X (wspill, 0.983f, "Spill", pct) \
+    X (wdepth, 0.1f, "Depth", pct) \
+    X (wheat, 0.693f, "Heat", pct) \
+    X (wgdet, 0.12f, "Detail", pct) \
+    X (wtravel, 1.0f, "Travel", pct) \
+    X (wout, 0.637f, "Outside light", pct) \
+    X (wtrails, 0.0f, "Trails", pct) \
+    X (wtdrift, 0.793f, "Drift", pct) \
+    X (wtshift, 0.0f, "Colour shift", pct) \
 
 #define VIS_CHOICES(Y) \
     Y (surface, 0) \
@@ -321,4 +391,18 @@
     Y (bpsyon, 0) \
     Y (bhit, 0) \
     Y (broot, 0) \
+    Y (wflip, 0) \
+    Y (wform, 3) \
+    Y (wglow, 1) \
+    Y (wgobo, 0) \
+    Y (wgwho, 0) \
+    Y (wlfrom, 1) \
+    Y (wltype, 0) \
+    Y (wmix, 0) \
+    Y (wmtype, 3) \
+    Y (wpcol, 0) \
+    Y (wpuse, 0) \
+    Y (wsurface, 0) \
+    Y (wtones, 0) \
+    Y (wtrail, 0) \
 

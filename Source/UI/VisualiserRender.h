@@ -135,6 +135,34 @@ private:
     void tvFigure (const Settings&, float pictureAspect, int gw, int gh);
     void drawTv (const Settings&, float dt, int W, int H, float aspect, const Out&, Readout&);
 
+    // Inkwell: real fluid ink (velocity, pressure, dye) worked out small, then shown through its mirrors with the
+    // ink as its own light. Its macros are applied to a copy of the settings before anything reads them.
+    struct InkDrop { float x, y, r, a, ch[3], vx, vy; };
+    struct
+    {
+        float gph = 0.0f, gpk = 0.0f, gw[3] = { 1.0f, 1.0f, 1.0f }, sb[3] = {}, lo = 0.0f, lev = 0.0f, tw = 0.0f, tv = 0.0f, turn = 0.0f, brk = 0.0f, wd = 1.0f;
+        float acc = 0.0f, mc[2] = {}, hd = 0.0f, echo = 0.0f, dq[2] = {};
+        int wn = 0;
+        bool seed = true, dragging = false;
+        std::vector<InkDrop> q;
+    } iw;
+    Program iwVelProg, iwJacProg, iwProjProg, iwDyeProg, iwShowProg, iwTrailProg;
+    Target iwVel[2], iwPr[2], iwDye[2];
+    int iwV = 0, iwP = 0, iwD = 0;
+    Settings withMacros;
+    std::array<float, numMacros> macEff {};
+    void ensureInkwell (float aspect);
+    void iwSplat (float x, float y, float r, float a, const float* ch, float vx = 0.0f, float vy = 0.0f);
+    void iwChannel (float* ch);
+    void iwEmit (float dt, float sw, int form, const Settings&);
+    void iwRing (float strength, const Settings&);
+    void iwBurst (float strength, const Settings&);
+    void iwLow (float strength, const Settings&);
+    juce::Point<float> iwMap (float x, float y, const Settings&);
+    int iwPieces (const Settings&) const;
+    float iwZoom (const Settings&) const;
+    void drawInkwell (const Settings&, float dt, int W, int H, float aspect, const Out&, juce::Point<float> drag);
+
     std::shared_ptr<const Picture> picture;     // the one whose textures are on the card
     unsigned int picTex = 0, picDistTex = 0;
 };

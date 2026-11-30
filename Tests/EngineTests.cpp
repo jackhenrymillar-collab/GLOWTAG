@@ -1499,6 +1499,10 @@ int main()
         if (cut != nullptr)
             for (auto& c : cut->palette) { reds = reds && c[0] > c[1] && c[0] > c[2]; strongRed = strongRed || c[0] > c[2] * 2.0f; }
         check (reds && strongRed, "Visualiser picture: its main colours are the shape's (reds), not the ground's");
+        bool rawReds = cut != nullptr, rawRed = false;
+        if (cut != nullptr)
+            for (auto& c : cut->raw) { rawReds = rawReds && c[0] > c[1] && c[0] > c[2]; rawRed = rawRed || (c[0] > 0.7f && c[1] < 0.25f && c[2] < 0.25f); }
+        check (rawReds && rawRed, "Visualiser picture: keeps its main colours as they really are, for Inkwell to match its ink to");
         if (cut != nullptr)
         {
             const auto& d = cut->distance;

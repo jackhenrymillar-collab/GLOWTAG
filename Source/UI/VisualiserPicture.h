@@ -19,6 +19,7 @@ struct Picture
     std::vector<juce::uint8> pixels;        // size x size, red green blue and how much each point belongs to the shape; bottom row first
     std::vector<float> distance;            // grid x grid pairs: how far outside the shape's outline, how far inside (in parts of the picture's longer side); bottom row first
     std::array<std::array<float, 3>, 3> palette {};     // the shape's three main colours, bright enough to see as smoke
+    std::array<std::array<float, 3>, 3> raw { { { 0.8f, 0.8f, 0.8f }, { 0.5f, 0.5f, 0.5f }, { 0.2f, 0.2f, 0.2f } } };   // the same as they really are (Inkwell matches its ink to them)
     float aspect = 1.0f;                    // width over height of the picture as it was
     bool plain = true;                      // a shape on a plain ground (false: it fills its frame)
     bool lifted = false;                    // the shape is dark, so its smoke is lightened
