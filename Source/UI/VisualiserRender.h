@@ -138,13 +138,15 @@ private:
     // Inkwell: real fluid ink (velocity, pressure, dye) worked out small, then shown through its mirrors with the
     // ink as its own light. Its macros are applied to a copy of the settings before anything reads them.
     struct InkDrop { float x, y, r, a, ch[3], vx, vy; };
+    struct InkPlume { float x, y, dx, dy, ch[3], t, life, s; };
     struct
     {
-        float gph = 0.0f, gpk = 0.0f, gw[3] = { 1.0f, 1.0f, 1.0f }, sb[3] = {}, lo = 0.0f, lev = 0.0f, tw = 0.0f, tv = 0.0f, turn = 0.0f, brk = 0.0f, wd = 1.0f;
-        float acc = 0.0f, mc[2] = {}, hd = 0.0f, echo = 0.0f, dq[2] = {};
+        float gph = 0.0f, gpk = 0.0f, gw[3] = { 1.0f, 1.0f, 1.0f }, sb[3] = {}, lo = 0.0f, lev = 0.0f, tw = 0.0f, tv = 0.0f, turn = 0.0f, wd = 1.0f;
+        float acc = 0.0f, mc[2] = {}, hd = 0.0f, echo = 0.0f, dq[2] = {}, sacc[3] = {}, aacc = 0.0f, env = 0.0f, eh = 0.0f, cph = 0.0f;
         int wn = 0;
         bool seed = true, dragging = false;
         std::vector<InkDrop> q;
+        std::vector<InkPlume> plumes;
     } iw;
     Program iwVelProg, iwJacProg, iwProjProg, iwDyeProg, iwShowProg, iwTrailProg;
     Target iwVel[2], iwPr[2], iwDye[2];
@@ -156,6 +158,10 @@ private:
     void iwChannel (float* ch);
     void iwEmit (float dt, float sw, int form, const Settings&);
     void iwRing (float strength, const Settings&);
+    void iwPlume (float x, float y, float angle, const float* ch, float strength, const Settings&);
+    void iwCentre (int band, float strength, const Settings&);
+    void iwAnywhere (float strength, const Settings&);
+    void iwSources (float dt, const Settings&);
     void iwBurst (float strength, const Settings&);
     void iwLow (float strength, const Settings&);
     juce::Point<float> iwMap (float x, float y, const Settings&);

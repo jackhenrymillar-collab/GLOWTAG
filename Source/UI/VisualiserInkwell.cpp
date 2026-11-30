@@ -3,9 +3,9 @@
 using namespace juce::gl;
 
 // Inkwell, a second take on ink, made from the mockup (tools/visualiser/mockup.html: wkRender and its helpers).
-// The ink is a real fluid worked out on a small grid 240 rows high: its velocity is stirred by the drops, held by
-// the picture's shape and kept from squashing by twenty pressure passes; the dye rides on it. The picture is then
-// folded through the mirrors and lit from inside the ink.
+// The ink is a real fluid worked out on a small grid 240 rows high: its velocity is stirred by the drops and plumes
+// and kept from squashing by twenty pressure passes; the dye rides on it. The picture is then folded through the
+// mirrors and lit from inside the ink.
 namespace Vis
 {
 static float clampf (float v, float a = 0.0f, float b = 1.0f) { return juce::jlimit (a, b, v); }
@@ -36,7 +36,7 @@ void Renderer::iwSplat (float x, float y, float r, float a, const float* ch, flo
 {
     const float sw = iwVel[0].h > 0 ? (float) iwVel[0].w / (float) iwVel[0].h : 1.6f;
     iw.q.push_back ({ sw * tri (x / sw), tri (y), r, a, { ch[0], ch[1], ch[2] }, vx, vy });
-    if (iw.q.size() > 48) iw.q.erase (iw.q.begin());
+    if (iw.q.size() > 64) iw.q.erase (iw.q.begin());
 }
 
 // Which ink a new drop is: the louder a band, the likelier its ink (lows ink 1, mids ink 2, highs ink 3)
@@ -113,8 +113,63 @@ void Renderer::iwRing (float str, const Settings& S)
     iwSplat (sw * 0.5f + std::cos (a) * 0.03f, 0.5f + std::sin (a) * 0.03f, 0.03f + S.v[F::wdrop] * 0.04f, 0.9f, ch, std::cos (a) * sp, std::sin (a) * sp);
 }
 
-// A hit (burst on the routing page): a bigger drop, puff or ring depending on what the ink is doing; it also
-// loosens the picture's shape so it can re-form
+// More sources: plumes that open anywhere on the screen, or shoot out from the middle with each band aimed its own
+// way (lows to the sides, highs upward, as set). A plume is a jet: it pushes ink out along its way for its length.
+void Renderer::iwPlume (float x, float y, float a, const float* ch, float str, const Settings& S)
+{
+    if (iw.plumes.size() >= 6) iw.plumes.erase (iw.plumes.begin());
+    iw.plumes.push_back ({ x, y, std::sin (a), std::cos (a), { ch[0], ch[1], ch[2] }, 0.0f, (0.25f + S.v[F::wslen] * 1.8f) * (0.7f + random.nextFloat() * 0.6f), 0.6f + str * 0.6f });
+}
+
+void Renderer::iwCentre (int i, float str, const Settings& S)
+{
+    const float sw = iwVel[0].h > 0 ? (float) iwVel[0].w / (float) iwVel[0].h : 1.6f;
+    const float aim[] = { S.v[F::waiml], S.v[F::waimm], S.v[F::waimh] };
+    float a = aim[i] * juce::MathConstants<float>::twoPi + (random.nextFloat() - 0.5f) * S.v[F::waims] * 3.2f;
+    if (S.w[C::wside] == 1 && random.nextFloat() < 0.5f) a = -a;
+    const float ch[] = { i == 0 ? 1.0f : 0.0f, i == 1 ? 1.0f : 0.0f, i == 2 ? 1.0f : 0.0f };
+    iwPlume (sw * 0.5f + std::sin (a) * 0.02f, 0.5f + std::cos (a) * 0.02f, a, ch, str, S);
+}
+
+void Renderer::iwAnywhere (float str, const Settings& S)
+{
+    const float sw = iwVel[0].h > 0 ? (float) iwVel[0].w / (float) iwVel[0].h : 1.6f;
+    float ch[3];
+    iwChannel (ch);
+    const float x = sw * (0.08f + random.nextFloat() * 0.84f), y = 0.08f + random.nextFloat() * 0.84f;
+    iwPlume (x, y, random.nextFloat() * juce::MathConstants<float>::twoPi, ch, str, S);
+}
+
+void Renderer::iwSources (float dt, const Settings& S)
+{
+    const auto& V = S.v;
+    const int src = S.w[C::wsrc];
+    const bool any = src == 1 || src == 3, ctr = src == 2 || src == 3;
+    const float rate = 0.15f + V[F::wsrate] * V[F::wsrate] * 4.0f;
+    if (ctr)
+        for (int i = 0; i < 3; ++i)
+        {
+            const float b = iw.sb[i];
+            iw.sacc[i] += dt * rate * b * b * 2.2f;
+            if (iw.sacc[i] > 1.0f) { iw.sacc[i] = 0.0f; iwCentre (i, b, S); }
+        }
+    if (any)
+    {
+        iw.aacc += dt * rate * juce::jmax (0.0f, level - 0.08f) * 1.6f;
+        if (iw.aacc > 1.0f) { iw.aacc = 0.0f; iwAnywhere (level, S); }
+    }
+    const float ink = V[F::wink] * 2.0f, r = 0.012f + V[F::wssize] * 0.05f, push = 0.4f + V[F::wspush] * 4.5f;
+    for (auto& pl : iw.plumes)
+    {
+        pl.t += dt;
+        const float k = std::sin (juce::MathConstants<float>::pi * juce::jmin (1.0f, pl.t / pl.life)) * pl.s;
+        iwSplat (pl.x, pl.y, r * (0.8f + 0.4f * k), dt * ink * 1.6f * k, pl.ch, pl.dx * push * dt * k, pl.dy * push * dt * k);
+    }
+    iw.plumes.erase (std::remove_if (iw.plumes.begin(), iw.plumes.end(), [] (const InkPlume& pl) { return pl.t >= pl.life; }), iw.plumes.end());
+}
+
+// A hit (burst on the routing page): a bigger drop, puff or ring depending on what the ink is doing, and a plume
+// from the extra sources when they are on
 void Renderer::iwBurst (float str, const Settings& S)
 {
     if (iwVel[0].h == 0) return;
@@ -122,7 +177,9 @@ void Renderer::iwBurst (float str, const Settings& S)
     auto R = [this] { return random.nextFloat(); };
     const int fm = S.w[C::wform];
     const float sw = (float) iwVel[0].w / (float) iwVel[0].h, k = V[F::wkick] * 1.8f * (0.5f + str);
-    iw.brk = juce::jmin (1.0f, iw.brk + str * V[F::wreform] * 1.1f);
+    const int src = S.w[C::wsrc];
+    if (src == 1 || src == 3) iwAnywhere (str, S);
+    if (src == 2 || src == 3) iwCentre (iw.sb[0] >= iw.sb[1] && iw.sb[0] >= iw.sb[2] ? 0 : iw.sb[1] >= iw.sb[2] ? 1 : 2, str, S);
     float ch[3];
     if (fm == 0 || fm == 4) { iwChannel (ch); iwSplat (sw * (0.5f + (R() - 0.5f) * (0.2f + V[F::wspread] * 0.8f)), 0.93f, (0.02f + V[F::wdrop] * 0.055f) * (1.0f + str * 0.5f), 1.2f, ch, 0.0f, -k * 0.8f); }
     else if (fm == 1)
@@ -191,20 +248,22 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     ensureInkwell (std::round (asp * 20.0f) / 20.0f);
     ensureTrail (W, H);
     const int fm = S.w[C::wform];
-    const float sw = (float) iwVel[0].w / (float) iwVel[0].h, ds = juce::jmin (dt, 0.033f), px[2] = { 1.0f / (float) iwVel[0].w, 1.0f / (float) iwVel[0].h };
+    const float pace = 0.08f + 0.92f * V[F::wpace], sw = (float) iwVel[0].w / (float) iwVel[0].h, ds = juce::jmin (dt, 0.033f) * pace, px[2] = { 1.0f / (float) iwVel[0].w, 1.0f / (float) iwVel[0].h };
     const float t = (float) std::fmod (T, 3600.0), pi = juce::MathConstants<float>::pi, twoPi = juce::MathConstants<float>::twoPi;
     auto ex = [dt] (float a, float b, float up, float dn) { return a + (b - a) * (1.0f - std::exp (-dt * (b > a ? up : dn))); };
 
     for (int i = 0; i < 3; ++i) iw.sb[i] = ex (iw.sb[i], band[i], 3.0f, 0.9f);
     iw.hd += dt * V[F::wdrift] * V[F::wdrift] * 18.0f;
     if (V[F::wdrift] < 0.01f) { const float r0 = std::round (iw.hd / 360.0f) * 360.0f; iw.hd += (r0 - iw.hd) * (1.0f - std::exp (-dt * 0.8f)); }
-    iw.brk *= std::exp (-dt * (0.35f + 0.8f * V[F::wphold]));
 
-    // The glow: a steady amount, plus what the loudest lows (or the routing page's light column) wake; it swells in and lingers out
-    iw.lo *= std::exp (-dt * (0.4f + (1.0f - V[F::wlinger]) * 3.2f));
-    const float rt = juce::jmin (1.3f, reaction[dLight]), from[] = { iw.lo, rt, juce::jmax (iw.lo, rt) };
-    iw.lev = ex (iw.lev, clampf (V[F::wlight] * 0.7f + V[F::wopen] * from[juce::jlimit (0, 2, S.w[C::wlfrom])] * 1.35f, 0.0f, 1.6f),
-                 1.0f / (0.03f + V[F::wswell] * V[F::wswell] * 1.6f), 1.0f / (0.12f + V[F::wlinger] * 2.8f));
+    // The glow: a steady amount, plus what the loudest lows (or the routing page's light column) wake. An envelope
+    // shapes it: whatever wakes it is held for Hold, then lets go over Release; Attack is how fast it swells in
+    iw.lo *= std::exp (-dt * 5.0f);
+    const float rt = juce::jmin (1.3f, reaction[dLight]), from[] = { iw.lo, rt, juce::jmax (iw.lo, rt) }, src = from[juce::jlimit (0, 2, S.w[C::wlfrom])];
+    if (src >= iw.env) { iw.env = src; iw.eh = V[F::wlhold] * V[F::wlhold] * 4.0f; }
+    else if (iw.eh > 0.0f) iw.eh -= dt;
+    else iw.env = juce::jmax (src, iw.env * std::exp (-dt / (0.08f + V[F::wlinger] * V[F::wlinger] * 8.0f)));
+    iw.lev = ex (iw.lev, clampf (V[F::wlight] * 0.7f + V[F::wopen] * iw.env * 1.35f, 0.0f, 1.6f), 1.0f / (0.03f + V[F::wswell] * V[F::wswell] * 1.6f), 12.0f);
     iw.gph += dt * V[F::wtravel] * V[F::wtravel] * 0.8f + iw.gpk * dt * 3.0f;
     iw.gpk *= std::exp (-dt * 3.0f);
     {
@@ -228,7 +287,8 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     const float sy = V[F::wsway] * 0.16f;
     const float lp[2] = { (V[F::wlx] - 0.5f) * asp + sy * std::sin (t * 0.11f) + sy * 0.5f * iw.sb[1] * std::sin (t * 0.7f), (V[F::wly] - 0.5f) + sy * 0.7f * std::cos (t * 0.083f) };
 
-    iwEmit (dt, sw, fm, S);
+    iwEmit (dt * pace, sw, fm, S);
+    iwSources (dt * pace, S);
     if (drag.x >= 0.0f)
     {
         const auto q = iwMap ((drag.x - 0.5f) * asp, drag.y - 0.5f, S);
@@ -244,8 +304,8 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     }
     else iw.dragging = false;
 
-    const int ns = juce::jmin (12, (int) iw.q.size());
-    float sp[48] = {}, sv[24] = {}, sc[36] = {};
+    const int ns = juce::jmin (16, (int) iw.q.size());
+    float sp[64] = {}, sv[32] = {}, sc[48] = {};
     for (int i = 0; i < ns; ++i)
     {
         const auto& d = iw.q[(size_t) i];
@@ -256,7 +316,10 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     iw.q.erase (iw.q.begin(), iw.q.begin() + ns);
     static const float gravOf[] = { 1.0f, -1.0f, 0.3f, 0.0f, 1.3f };
     const float grav = gravOf[juce::jlimit (0, 4, fm)] * V[F::wweight] * 0.75f;
-    const float cur[2] = { (fm == 2 ? 0.1f : 0.0f) + V[F::wcurrent] * (fm == 2 ? 0.6f : 0.3f * std::sin (t * 0.04f)), fm == 2 ? 0.0f : V[F::wcurrent] * 0.08f * std::sin (t * 0.07f) };
+    // The current flows the way Direction points (0 is up, a quarter is right), and Meander swings it to and fro
+    iw.cph += dt * 0.04f * pace;
+    const float ca = V[F::wcdir] * twoPi + V[F::wcsway] * pi * std::sin (iw.cph), cm = V[F::wcurrent] * (fm == 2 ? 0.6f : 0.3f);
+    const float cur[2] = { (fm == 2 ? 0.1f : 0.0f) + cm * std::sin (ca), cm * std::cos (ca) };
 
     auto to = [] (Target& d) { glBindFramebuffer (GL_FRAMEBUFFER, d.fbo); glViewport (0, 0, d.w, d.h); };
     auto bind = [] (Program& p, std::initializer_list<std::pair<const char*, GLuint>> list)
@@ -265,12 +328,12 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
         for (auto& [n, tex] : list) { glActiveTexture (GL_TEXTURE0 + (GLenum) i); glBindTexture (GL_TEXTURE_2D, tex); glUniform1i (p.u (n), i); ++i; }
         glActiveTexture (GL_TEXTURE0);
     };
-    const float pictureAspect = picture != nullptr ? picture->aspect : 1.0f;
-    auto usePic = [&] (Program& p)
+    // Inkwell no longer uses a picture; the shaders keep their picture paths switched off
+    auto usePic = [] (Program& p)
     {
-        glUniform1f (p.u ("psz"), 0.3f + V[F::wpsz] * 0.75f);
-        glUniform1f (p.u ("pasp"), pictureAspect);
-        glUniform1i (p.u ("puse"), picture != nullptr ? S.w[C::wpuse] : 0);
+        glUniform1f (p.u ("psz"), 1.0f);
+        glUniform1f (p.u ("pasp"), 1.0f);
+        glUniform1i (p.u ("puse"), 0);
     };
 
     // 1 velocity
@@ -288,11 +351,13 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     glUniform1f (p->u ("turb"), V[F::wturb] * 1.4f);
     glUniform1f (p->u ("tsc"), 1.2f + (1.0f - V[F::wscale]) * 5.0f);
     glUniform1f (p->u ("tend"), V[F::wtendril] * (fm == 4 ? 1.6f : 1.0f));
-    glUniform1f (p->u ("hold"), V[F::wphold]);
-    glUniform1f (p->u ("brk"), iw.brk);
+    glUniform1f (p->u ("hold"), 0.0f);
+    glUniform1f (p->u ("brk"), 0.0f);
+    glUniform1f (p->u ("whirl"), V[F::wwhirl] * V[F::wwhirl]);
+    glUniform1f (p->u ("shear"), V[F::wshear]);
     glUniform1i (p->u ("ns"), ns);
-    glUniform4fv (p->u ("sp"), 12, sp);
-    glUniform2fv (p->u ("sv"), 12, sv);
+    glUniform4fv (p->u ("sp"), 16, sp);
+    glUniform2fv (p->u ("sv"), 16, sv);
     glDrawArrays (GL_TRIANGLES, 0, 3);
     iwV = 1 - iwV;
 
@@ -316,8 +381,6 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     iwV = 1 - iwV;
 
     // 4 the ink itself
-    static const std::array<std::array<float, 3>, 3> grey { { { 0.8f, 0.8f, 0.8f }, { 0.5f, 0.5f, 0.5f }, { 0.2f, 0.2f, 0.2f } } };
-    const auto& raw = picture != nullptr ? picture->raw : grey;
     p = &iwDyeProg;
     common (*p, S, sw);
     to (iwDye[1 - iwD]);
@@ -326,17 +389,16 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     static const int drainOf[] = { 0, 1, 2, 3, 0 };
     glUniform2f (p->u ("px"), px[0], px[1]);
     glUniform1f (p->u ("dt"), ds);
-    glUniform1f (p->u ("fade"), std::exp (-ds * (0.015f + V[F::wdissolve] * V[F::wdissolve] * 0.55f)));
+    glUniform1f (p->u ("fade"), std::exp (-ds * (0.015f + V[F::wdissolve] * V[F::wdissolve] * 0.55f + std::pow (V[F::wdissolve], 5.0f) * 1.5f)));
     glUniform1f (p->u ("bleed"), V[F::wbleed]);
-    glUniform1f (p->u ("feed"), V[F::wpfeed] * 2.0f);
+    glUniform1f (p->u ("feed"), 0.0f);
     glUniform1f (p->u ("detail"), 0.6f);
     glUniform1i (p->u ("drain"), drainOf[juce::jlimit (0, 4, fm)]);
-    glUniform1i (p->u ("pmatch"), S.w[C::wpcol]);
-    glUniform1f (p->u ("hold"), V[F::wphold] * (1.0f - iw.brk));
+    glUniform1i (p->u ("pmatch"), 0);
+    glUniform1f (p->u ("hold"), 0.0f);
     glUniform1i (p->u ("ns"), ns);
-    glUniform4fv (p->u ("sp"), 12, sp);
-    glUniform3fv (p->u ("sc"), 12, sc);
-    for (int i = 0; i < 3; ++i) { static const char* n[] = { "p1", "p2", "p3" }; glUniform3f (p->u (n[i]), raw[(size_t) i][0], raw[(size_t) i][1], raw[(size_t) i][2]); }
+    glUniform4fv (p->u ("sp"), 16, sp);
+    glUniform3fv (p->u ("sc"), 16, sc);
     glDrawArrays (GL_TRIANGLES, 0, 3);
     iwD = 1 - iwD;
 
@@ -346,13 +408,7 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     for (int i = 0; i < 3; ++i)
     {
         static const char* n[] = { "c1", "c2", "c3" };
-        if (S.w[C::wpcol] == 1 && picture != nullptr)
-        {
-            const auto& c = raw[(size_t) i];
-            const float m = juce::jmax (c[0], c[1], c[2], 0.05f);
-            glUniform3f (p->u (n[i]), juce::jmin (1.0f, c[0] / m * 0.92f), juce::jmin (1.0f, c[1] / m * 0.92f), juce::jmin (1.0f, c[2] / m * 0.92f));
-        }
-        else uniformColour (p->u (n[i]), S.palette (reaction[dHue] * 90.0f + iw.hd)[(size_t) i]);
+        uniformColour (p->u (n[i]), S.palette (reaction[dHue] * 90.0f + iw.hd)[(size_t) i]);
     }
     glBindFramebuffer (GL_FRAMEBUFFER, fresh.fbo);
     glViewport (0, 0, W, H);
@@ -396,7 +452,7 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     for (auto& [n, k] : plain) glUniform1f (p->u (n), V[(size_t) k]);
     glUniform1i (p->u ("mixm"), S.w[C::wmix]);
     glUniform1i (p->u ("surf"), S.w[C::wsurface]);
-    glUniform1f (p->u ("brk"), iw.brk);
+    glUniform1f (p->u ("brk"), 0.0f);
     glUniform1f (p->u ("psy"), V[F::wpsy]);
     glDrawArrays (GL_TRIANGLES, 0, 3);
 

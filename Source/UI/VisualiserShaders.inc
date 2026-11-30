@@ -839,7 +839,7 @@ vec2 wkE(){return pasp>=1.?vec2(psz,psz/pasp):vec2(psz*pasp,psz);}
 vec2 wkPU(vec2 q,float sa){return (q-vec2(sa*.5,.5))/wkE()+.5;}
 float wkSD(vec2 q,float sa){vec2 e=wkE(),u=(q-vec2(sa*.5,.5))/e+.5,s=texture(pic2,clamp(u,0.,1.)).rg;return (s.r-s.g)*psz+length(max(abs(u-.5)-.5,0.)*e);}
 vec2 wkSG(vec2 q,float sa){float e=.006;return vec2(wkSD(q+vec2(e,0),sa)-wkSD(q-vec2(e,0),sa),wkSD(q+vec2(0,e),sa)-wkSD(q-vec2(0,e),sa))/(2.*e);}
-uniform sampler2D vel,dye;uniform vec2 px,cur;uniform float dt,grav,curl,visc,turb,tsc,tend,hold,brk;uniform int puse,ns;uniform vec4 sp[12];uniform vec2 sv[12];
+uniform sampler2D vel,dye;uniform vec2 px,cur;uniform float dt,grav,curl,visc,turb,tsc,tend,hold,brk;uniform int puse,ns;uniform vec4 sp[16];uniform vec2 sv[16];uniform float whirl,shear;
 float cu(vec2 u){vec2 d=px*3.5;return texture(vel,u+vec2(d.x,0)).y-texture(vel,u-vec2(d.x,0)).y-texture(vel,u+vec2(0,d.y)).x+texture(vel,u-vec2(0,d.y)).x;}
 float dm(vec2 u){vec3 c=texture(dye,u).rgb;return c.r+c.g+c.b;}
 void main(){vec2 q=vec2(uv.x*asp,uv.y),v0=texture(vel,uv).xy,v=texture(vel,uv-dt*v0*vec2(1./asp,1.)).xy;
@@ -850,9 +850,10 @@ void main(){vec2 q=vec2(uv.x*asp,uv.y),v0=texture(vel,uv).xy,v=texture(vel,uv-dt
  v+=tend*dt*smoothstep(.01,.2,length(g))*(vec2(vn(q*7.+vec2(t*.07,0.)),vn(q*7.+vec2(7.1,-t*.06)))-.5)*5.;
  {float e=.05;vec2 s=q*tsc+vec2(t*.04,-t*.03);float n0=vn(s)+.5*vn(s*1.9+3.1);vec2 cn=vec2(vn(s+vec2(0,e))+.5*vn((s+vec2(0,e))*1.9+3.1)-vn(s-vec2(0,e))-.5*vn((s-vec2(0,e))*1.9+3.1),-(vn(s+vec2(e,0))+.5*vn((s+vec2(e,0))*1.9+3.1)-vn(s-vec2(e,0))-.5*vn((s-vec2(e,0))*1.9+3.1)))/(2.*e);v+=turb*dt*cn*(.2+mid*.8)*.5;}
  v+=cur*dt;
+ {vec2 d=q-vec2(asp*.5,.5);float r=length(d);v+=whirl*dt*vec2(-d.y,d.x)/(r*r+.04)*.16*smoothstep(.75,.2,r);v.x+=shear*dt*.9*sin(q.y*9.42+t*.07);}
  float wc=cu(uv);vec2 N=vec2(abs(cu(uv+vec2(px.x*4.,0)))-abs(cu(uv-vec2(px.x*4.,0))),abs(cu(uv+vec2(0,px.y*4.)))-abs(cu(uv-vec2(0,px.y*4.))));float nl=length(N);N/=nl+1e-5;
  v+=curl*dt*clamp(vec2(N.y,-N.x)*wc*smoothstep(.002,.02,nl)*7.,-.8,.8);
- for(int i=0;i<12;i++){if(i>=ns)break;vec2 dd=q-sp[i].xy;v+=sv[i]*exp(-dot(dd,dd)/(sp[i].z*sp[i].z));}
+ for(int i=0;i<16;i++){if(i>=ns)break;vec2 dd=q-sp[i].xy;v+=sv[i]*exp(-dot(dd,dd)/(sp[i].z*sp[i].z));}
  if(puse>0&&puse<4){float sd=wkSD(q,asp);vec2 gr=wkSG(q,asp);gr/=length(gr)+1e-4;float h=hold*(1.-brk);vec2 tg=vec2(-gr.y,gr.x);
   if(puse==1){v+=-gr*h*dt*1.2*smoothstep(.5,.1,sd)*step(0.,sd);float ins=smoothstep(.01,-.03,sd);v*=1.-clamp(ins*h*dt*9.,0.,.9);v+=tg*h*dt*.25*ins;}
   else if(puse==2){float nr=exp(-abs(sd)/.05);v=mix(v,tg*.35*h,clamp(nr*h*dt*6.,0.,.6));v-=gr*sd*h*dt*24.*exp(-abs(sd)/.12);}
@@ -901,12 +902,12 @@ vec2 wkE(){return pasp>=1.?vec2(psz,psz/pasp):vec2(psz*pasp,psz);}
 vec2 wkPU(vec2 q,float sa){return (q-vec2(sa*.5,.5))/wkE()+.5;}
 float wkSD(vec2 q,float sa){vec2 e=wkE(),u=(q-vec2(sa*.5,.5))/e+.5,s=texture(pic2,clamp(u,0.,1.)).rg;return (s.r-s.g)*psz+length(max(abs(u-.5)-.5,0.)*e);}
 vec2 wkSG(vec2 q,float sa){float e=.006;return vec2(wkSD(q+vec2(e,0),sa)-wkSD(q-vec2(e,0),sa),wkSD(q+vec2(0,e),sa)-wkSD(q-vec2(0,e),sa))/(2.*e);}
-uniform sampler2D dye,vel;uniform vec2 px;uniform float dt,fade,bleed,feed,detail,hold;uniform int puse,ns,drain,pmatch;uniform vec4 sp[12];uniform vec3 sc[12];uniform vec3 p1,p2,p3;
+uniform sampler2D dye,vel;uniform vec2 px;uniform float dt,fade,bleed,feed,detail,hold;uniform int puse,ns,drain,pmatch;uniform vec4 sp[16];uniform vec3 sc[16];uniform vec3 p1,p2,p3;
 void main(){vec2 q=vec2(uv.x*asp,uv.y),v=texture(vel,uv).xy;vec3 c=texture(dye,uv-dt*v*vec2(1./asp,1.)).rgb;
  vec3 nb=(texture(dye,uv+vec2(px.x,0)).rgb+texture(dye,uv-vec2(px.x,0)).rgb+texture(dye,uv+vec2(0,px.y)).rgb+texture(dye,uv-vec2(0,px.y)).rgb)*.25;
  c=mix(c,nb,clamp(bleed*dt*9.,0.,.8))*fade;
  float dr=drain==0?smoothstep(.1,0.,uv.y):drain==1?smoothstep(.9,1.,uv.y):drain==2?smoothstep(.9,1.,uv.x):smoothstep(.42,.5,max(abs(uv.x-.5),abs(uv.y-.5)));c*=1.-dt*1.6*dr;
- for(int i=0;i<12;i++){if(i>=ns)break;vec2 dd=q-sp[i].xy;c+=sc[i]*sp[i].w*exp(-dot(dd,dd)/(sp[i].z*sp[i].z));}
+ for(int i=0;i<16;i++){if(i>=ns)break;vec2 dd=q-sp[i].xy;c+=sc[i]*sp[i].w*exp(-dot(dd,dd)/(sp[i].z*sp[i].z));}
  if(puse>0){float sd=wkSD(q,asp);vec2 u=wkPU(q,asp);vec3 pc=textureLod(pic,clamp(u,0.,1.),1.).rgb;
   float lu=dot(pc,vec3(.3,.59,.11));vec3 w;
   /* picture colours: each part feeds the ink whose colour is nearest. the ink's colours: the picture's darks, mids and lights feed inks 1, 2 and 3 */
