@@ -46,6 +46,7 @@ target_sources(Glowtag PRIVATE
     Source/Engine/Automation.cpp
     Source/UI/Visualiser.cpp
     Source/UI/VisualiserRender.cpp
+    Source/UI/VisualiserInkwell.cpp
     Source/UI/VisualiserPicture.cpp
     Source/UI/GlowLookAndFeel.cpp
     Source/UI/Icons.cpp

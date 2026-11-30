@@ -40,9 +40,10 @@ static const char* const choiceNames[] = {
     VIS_CHOICES (Y)
    #undef Y
 };
-static const char* const styleNames[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv" };
+static const char* const styleNames[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv", "inkwell" };
 
 const char* faderLabel (int fader) { return faderLabels[fader]; }
+int faderByName (const juce::String& name) { for (int i = 0; i < F::count; ++i) if (name == faderNames[i]) return i; return -1; }
 
 // The psychedelic LFO: one swing takes 60 seconds at the bottom of its fader, down to 2 at the top
 static float lfoSeconds (float v) { return 60.0f * std::pow (1.0f / 30.0f, v); }
@@ -51,6 +52,8 @@ juce::String faderText (int fader, float v)
 {
     const juce::String f (faderFormats[fader]);
     if (f == "hue") return juce::String (juce::roundToInt (v * 360.0f)) + juce::String::fromUTF8 ("\xc2\xb0");
+    if (f == "mp") return juce::String (juce::roundToInt (2.0f + v * 14.0f));
+    if (f == "deg") return juce::String (juce::roundToInt (v * 180.0f)) + juce::String::fromUTF8 ("\xc2\xb0");
     if (f == "seg") return juce::String (juce::roundToInt (3.0f + v * 9.0f));
     if (f == "vort") return juce::String (juce::roundToInt (v * 6.0f));
     if (f == "cnt") return juce::String (4 + juce::roundToInt (v * 8.0f));
@@ -67,6 +70,22 @@ void Settings::resetWiring()
     route[sBig][dSpin] = 1.0f;
     route[sBig][dStir] = 1.0f;   route[sLow][dStir] = 1.0f;
     route[sBig][dBurst] = 1.0f;
+    route[sLevel][dLight] = 0.32f;           // inkwell's glow follows the loudness gently (as Jack set it in the mockup)
+}
+
+const Settings::Map* Settings::mapOf (int key, int* which) const
+{
+    for (int i = 0; i < numMacros; ++i)
+        for (auto& m : mac[(size_t) i].maps)
+            if (m.key == key) { if (which != nullptr) *which = i; return &m; }
+    return nullptr;
+}
+
+void Settings::applyMacros (const std::array<float, numMacros>& effective)
+{
+    for (int i = 0; i < numMacros; ++i)
+        for (auto& m : mac[(size_t) i].maps)
+            if (m.key >= 0 && m.key < F::count) v[(size_t) m.key] = clamp01 (m.lo + (m.hi - m.lo) * effective[(size_t) i]);
 }
 
 void Settings::resetBands()
@@ -79,6 +98,7 @@ void Settings::reset()
     for (int i = 0; i < F::count; ++i) v[(size_t) i] = faderDefaults[i];
     for (int i = 0; i < C::count; ++i) w[(size_t) i] = choiceDefaults[i];
     style = ink;
+    for (auto& m : mac) m = {};
     resetWiring();
     resetBands();
 }
@@ -106,6 +126,24 @@ juce::var Settings::toVar() const
     juce::Array<juce::var> ranges;
     for (auto& b : bandHz) { juce::Array<juce::var> r; r.add (b[0]); r.add (b[1]); ranges.add (r); }
     o->setProperty ("bands", ranges);
+    juce::Array<juce::var> macros;
+    for (auto& m : mac)
+    {
+        auto* mo = new juce::DynamicObject();
+        mo->setProperty ("v", m.v);
+        juce::Array<juce::var> maps;
+        for (auto& q : m.maps)
+        {
+            auto* qo = new juce::DynamicObject();
+            qo->setProperty ("k", faderNames[q.key]);
+            qo->setProperty ("lo", q.lo);
+            qo->setProperty ("hi", q.hi);
+            maps.add (juce::var (qo));
+        }
+        mo->setProperty ("maps", maps);
+        macros.add (juce::var (mo));
+    }
+    o->setProperty ("macros", macros);
     return juce::var (o);
 }
 
@@ -137,21 +175,32 @@ void Settings::fromVar (const juce::var& var)
             const float a = juce::jlimit (lowestHz, highestHz / 1.25f, (float) r[0]);
             bandHz[(size_t) k] = { a, juce::jlimit (a * 1.25f, highestHz, (float) r[1]) };
         }
+    if (auto* macros = var["macros"].getArray())
+        for (int i = 0; i < numMacros && i < macros->size(); ++i)
+        {
+            const auto& m = macros->getReference (i);
+            mac[(size_t) i].v = clamp01 ((float) m["v"]);
+            if (auto* maps = m["maps"].getArray())
+                for (auto& q : *maps)
+                    for (int k = 0; k < F::count; ++k)
+                        if (q["k"].toString() == faderNames[k] && mapOf (k) == nullptr)
+                            mac[(size_t) i].maps.push_back ({ k, clamp01 ((float) q["lo"]), clamp01 ((float) q["hi"]) });
+        }
 }
 
 // Kaleidoscope and lotus have no mirror of their own (their mirrors are their form), so they answer with ink's.
 // TV does not spin: it answers with ink's spin and idle, which are not used while it is on show
-int Settings::hueKey() const       { static const int k[] = { F::hue, F::lhue, F::shue, F::bhue, F::khue, F::zhue, F::phue, F::vhue };                         return k[style]; }
-int Settings::tintKey() const      { static const int k[] = { F::tint, F::ltint, F::stint, F::btint, F::ktint, F::ztint, F::ptint, F::vtint };                  return k[style]; }
-int Settings::psyKey() const       { static const int k[] = { F::psy, F::lpsy, F::spsy, F::bpsy, F::kpsy, F::zpsy, F::ppsy, F::vpsy };                         return k[style]; }
-int Settings::trailsKey() const    { static const int k[] = { F::trails, F::ltrails, F::strails, F::btrails, F::ktrails, F::ztrails, F::ptrails, F::vtrails };    return k[style]; }
-int Settings::spinKey() const      { static const int k[] = { F::spin, F::lspin, F::sspin, F::bspin, F::kspin, F::zspin, F::pspin, F::spin };                  return k[style]; }
-int Settings::idleKey() const      { static const int k[] = { F::idle, F::lidle, F::sidle, F::bidle, F::kidle, F::zidle, F::pidle, F::idle };                  return k[style]; }
-int Settings::tonesKey() const     { static const int k[] = { C::tones, C::ltones, C::stones, C::btones, C::ktones, C::ztones, C::ptones, C::vtones };           return k[style]; }
-int Settings::trailModeKey() const { static const int k[] = { C::trails, C::ltrails, C::strails, C::btrails, C::ktrails, C::ztrails, C::ptrails, C::vtrails };    return k[style]; }
-int Settings::surfaceKey() const   { static const int k[] = { C::surface, C::lsurface, C::ssurface, C::bsurface, C::ksurface, C::zsurface, C::psurface, C::vsurface }; return k[style]; }
-int Settings::mirrorKey() const    { static const int k[] = { C::mirror, C::lmirror, C::smirror, C::bmirror, C::mirror, C::mirror, C::pmirror, C::vmirror };      return k[style]; }
-int Settings::formKey() const      { static const int k[] = { C::form, C::lform, C::sform, C::btype, C::kform, C::zform, C::pform, C::vform };                  return k[style]; }
+int Settings::hueKey() const       { static const int k[] = { F::hue, F::lhue, F::shue, F::bhue, F::khue, F::zhue, F::phue, F::vhue, F::whue };                         return k[style]; }
+int Settings::tintKey() const      { static const int k[] = { F::tint, F::ltint, F::stint, F::btint, F::ktint, F::ztint, F::ptint, F::vtint, F::wtint };                  return k[style]; }
+int Settings::psyKey() const       { static const int k[] = { F::psy, F::lpsy, F::spsy, F::bpsy, F::kpsy, F::zpsy, F::ppsy, F::vpsy, F::wpsy };                         return k[style]; }
+int Settings::trailsKey() const    { static const int k[] = { F::trails, F::ltrails, F::strails, F::btrails, F::ktrails, F::ztrails, F::ptrails, F::vtrails, F::wtrails };    return k[style]; }
+int Settings::spinKey() const      { static const int k[] = { F::spin, F::lspin, F::sspin, F::bspin, F::kspin, F::zspin, F::pspin, F::spin, F::wspin };                  return k[style]; }
+int Settings::idleKey() const      { static const int k[] = { F::idle, F::lidle, F::sidle, F::bidle, F::kidle, F::zidle, F::pidle, F::idle, F::widle };                  return k[style]; }
+int Settings::tonesKey() const     { static const int k[] = { C::tones, C::ltones, C::stones, C::btones, C::ktones, C::ztones, C::ptones, C::vtones, C::wtones };           return k[style]; }
+int Settings::trailModeKey() const { static const int k[] = { C::trails, C::ltrails, C::strails, C::btrails, C::ktrails, C::ztrails, C::ptrails, C::vtrails, C::wtrail };    return k[style]; }
+int Settings::surfaceKey() const   { static const int k[] = { C::surface, C::lsurface, C::ssurface, C::bsurface, C::ksurface, C::zsurface, C::psurface, C::vsurface, C::wsurface }; return k[style]; }
+int Settings::mirrorKey() const    { static const int k[] = { C::mirror, C::lmirror, C::smirror, C::bmirror, C::mirror, C::mirror, C::pmirror, C::vmirror, C::wmtype };      return k[style]; }
+int Settings::formKey() const      { static const int k[] = { C::form, C::lform, C::sform, C::btype, C::kform, C::zform, C::pform, C::vform, C::wform };                  return k[style]; }
 
 static juce::Colour hsl (float h, float s, float l)
 {
@@ -314,6 +363,12 @@ void Renderer::create (juce::String& error)
     ok = picShow.build (VisShaders::PIC_SHOW, error) && ok;
     ok = tvSrc.build (VisShaders::TV_SRC, error) && ok;
     ok = tvShow.build (VisShaders::TV_SHOW, error) && ok;
+    ok = iwVelProg.build (VisShaders::WK_VEL, error) && ok;
+    ok = iwJacProg.build (VisShaders::WK_JAC, error) && ok;
+    ok = iwProjProg.build (VisShaders::WK_PROJ, error) && ok;
+    ok = iwDyeProg.build (VisShaders::WK_DYE, error) && ok;
+    ok = iwShowProg.build (VisShaders::WK_SHOW, error) && ok;
+    ok = iwTrailProg.build (VisShaders::WK_TRAIL, error) && ok;
     ok = buildBeam (beamProgram, beamVao, beamVbo, beamEnergy, error) && ok;
     glBindVertexArray (vao);
     ok = out.build (outShader, error) && ok;
@@ -323,9 +378,9 @@ void Renderer::create (juce::String& error)
 
 void Renderer::destroy()
 {
-    for (auto* p : { &inkStep, &inkShow, &trail, &liquidProg, &sandProg, &bloomStep, &bloomShow, &kalProg, &lotusProg, &picStep, &picShow, &tvSrc, &tvShow, &out })
+    for (auto* p : { &inkStep, &inkShow, &trail, &liquidProg, &sandProg, &bloomStep, &bloomShow, &kalProg, &lotusProg, &picStep, &picShow, &tvSrc, &tvShow, &iwVelProg, &iwJacProg, &iwProjProg, &iwDyeProg, &iwShowProg, &iwTrailProg, &out })
         if (p->id != 0) { glDeleteProgram (p->id); p->id = 0; }
-    for (auto* t : { &sim[0], &sim[1], &trails[0], &trails[1], &fresh, &tvPicture[0], &tvPicture[1], &tvBeam }) t->release();
+    for (auto* t : { &sim[0], &sim[1], &trails[0], &trails[1], &fresh, &tvPicture[0], &tvPicture[1], &tvBeam, &iwVel[0], &iwVel[1], &iwPr[0], &iwPr[1], &iwDye[0], &iwDye[1] }) t->release();
     if (beamProgram != 0) glDeleteProgram (beamProgram);
     if (beamVbo != 0) glDeleteBuffers (1, &beamVbo);
     if (beamVao != 0) glDeleteVertexArrays (1, &beamVao);
@@ -500,6 +555,7 @@ void Renderer::burst (float strength, const Settings& S)
     onsets.insert (onsets.begin(), { T, strength, ph });
     if (onsets.size() > 6) onsets.resize (6);
     if (S.style == ink && sim[0].h > 0) inkBurst (strength, S);
+    if (S.style == inkwell) iwBurst (strength, S);
 }
 
 // The loudest lows push ink's whirl along: each one is a shove that eases off, now and then the other way
@@ -584,6 +640,7 @@ void Renderer::hitSignal (int source, float strength, const Settings& S)
     signal[(size_t) source] = juce::jmax (signal[(size_t) source], strength);
     if (source == sTrans) lastTransient = T;
     if (source == sBig && S.style == ink) inkLow (strength, S);
+    if (source == sBig && S.style == inkwell) iwLow (strength, S);
     for (int d = 0; d < numDests; ++d)
     {
         const float amount = S.route[(size_t) source][(size_t) d];
@@ -773,16 +830,29 @@ void Renderer::trailOut (int W, int H, float dt, float aspect, float amount, boo
     glDrawArrays (GL_TRIANGLES, 0, 3);
 }
 
-void Renderer::frame (const Settings& S, VisListener& ear, double latency, const Out& o, juce::Point<float> drag, Readout& readout, const std::shared_ptr<const Picture>& image)
+void Renderer::frame (const Settings& given, VisListener& ear, double latency, const Out& o, juce::Point<float> drag, Readout& readout, const std::shared_ptr<const Picture>& image)
 {
     if (! ok || o.w < 8 || o.h < 8) return;
+    // Inkwell's macros set the faders that follow them, on a copy that everything below reads
+    const bool macros = given.style == inkwell;
+    if (macros) { withMacros = given; withMacros.applyMacros (macEff); }
+    const Settings& S = macros ? withMacros : given;
     const double wall = juce::Time::getMillisecondCounterHiRes() * 0.001;
     const float dt = (float) juce::jlimit (0.001, 0.05, wall - lastTime);
     lastTime = wall;
     T += dt;
-    if (S.style != lastStyle) { lastStyle = S.style; seed = true; onsets.clear(); splats.clear(); }
+    if (S.style != lastStyle) { lastStyle = S.style; seed = true; iw.seed = true; onsets.clear(); splats.clear(); }
     usePicture (image);
     analyse (dt, S, ear, latency, readout);
+    // Sounds plugged into m1 to m6 lift a macro from where its knob sits towards max, in proportion, so a
+    // steady sound like the level never pins it at the top
+    for (int i = 0; i < numMacros; ++i)
+    {
+        const float v = given.mac[(size_t) i].v;
+        macEff[(size_t) i] = clamp01 (v + (1.0f - v) * juce::jmin (1.0f, reaction[(size_t) (dM1 + i)]));
+        readout.macro[(size_t) i].store (macEff[(size_t) i]);
+    }
+    if (macros) withMacros.applyMacros (macEff);
 
     GLint oldVao = 0;
     glGetIntegerv (GL_VERTEX_ARRAY_BINDING, &oldVao);
@@ -1336,6 +1406,7 @@ void Renderer::frame (const Settings& S, VisListener& ear, double latency, const
         glActiveTexture (GL_TEXTURE2); glBindTexture (GL_TEXTURE_2D, 0);
     }
     else if (S.style == tvStyle) drawTv (S, dt, W, H, aspect, o, readout);
+    else if (S.style == inkwell) { drawInkwell (S, dt, W, H, aspect, o, drag); readout.glow.store (iw.lev); }
     else if (S.style == bloom)
     {
         // Bloom: growth that forms, glows, dims and dissolves. Big hits plant new growth.

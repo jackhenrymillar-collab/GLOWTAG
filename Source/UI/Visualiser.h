@@ -7,8 +7,9 @@
 #include "VisualiserParams.inc"
 #include "VisualiserPicture.h"
 
-// The visualiser: a moving picture that follows the song. Eight modes (ink, liquid, sand, bloom,
-// kaleidoscope, lotus, picture, which works on a picture you drop in, and tv, an analog set),
+// The visualiser: a moving picture that follows the song. Nine modes (ink, liquid, sand, bloom,
+// kaleidoscope, lotus, picture, which works on a picture you drop in, tv, an analog set, and inkwell,
+// a second ink whose ink is its own light),
 // drawn on the graphics card, shown full window or behind the whole interface. It listens to the
 // master output or one channel, and a routing page wires sounds (kick, snare, levels and so on)
 // to reactions (pulse, flash, spin and so on). The look was settled in a mockup first:
@@ -28,12 +29,14 @@ namespace Vis
        #undef Y
         count }; };
 
-    enum Style { ink, liquid, sand, bloom, kaleido, lotus, pictureStyle, tvStyle, numStyles };
+    enum Style { ink, liquid, sand, bloom, kaleido, lotus, pictureStyle, tvStyle, inkwell, numStyles };
     enum Source { sKick, sSnare, sHat, sBig, sTrans, sLow, sMid, sHigh, sLevel, numSources };
-    enum Dest { dPulse, dFlash, dSpin, dStir, dBurst, dHue, numDests };
+    enum Dest { dPulse, dFlash, dSpin, dStir, dBurst, dHue, dLight, dM1, dM2, dM3, dM4, dM5, dM6, numDests };
+    constexpr int numMacros = 6;
     enum View { off, full, behind };
 
     const char* faderLabel (int fader);
+    int faderByName (const juce::String& name);     // -1 when there is none
     juce::String faderText (int fader, float value);
 
     // Everything the user can set. Plain data: the drawing thread takes a copy every frame.
@@ -44,6 +47,16 @@ namespace Vis
         std::array<std::array<float, numDests>, numSources> route {};     // cable strength, 0 = not wired
         std::array<std::array<float, 2>, 3> bandHz {};                   // what low, mid and high listen to, from and to
         int style = ink;
+
+        // Inkwell's six macros. Any faders can follow one, each over its own range: where the macro's 0 and its
+        // max land on that fader. Sounds plugged into m1 to m6 on the routing page lift a macro from where its
+        // knob sits towards max. A fader that follows a macro is moved by it alone.
+        struct Map { int key = 0; float lo = 0.0f, hi = 1.0f; };
+        struct Macro { float v = 0.0f; std::vector<Map> maps; };
+        std::array<Macro, numMacros> mac {};
+        const Map* mapOf (int key, int* which = nullptr) const;
+        void applyMacros (const std::array<float, numMacros>& effective);     // set the faders that follow a macro
+
         Settings() { reset(); }
         void reset();
         void resetWiring();
@@ -76,6 +89,8 @@ namespace Vis
         std::atomic<double> clock { 0.0 };
         std::atomic<float> turn { 0.0f }, flow { 0.0f };      // how far the picture has turned and flowed, for the dials
         std::atomic<float> roll { 0.0f };                     // how far the tv picture has rolled, for its dial
+        std::array<std::atomic<float>, numMacros> macro {};
+        std::atomic<float> glow { 0.0f };                     // how far inkwell's glow is lit right now    // where each macro really is, with what the routing page adds
         std::atomic<float> psyNow { 0.0f };                   // where the LFO and sway have psychedelic right now (kaleidoscope, lotus, picture)
         juce::String error;                    // a shader that would not build (guarded by lock)
     };
@@ -225,6 +240,13 @@ private:
     int scene = -1;
     bool storing = false;
     std::array<float, 56> spectrumShown {};
+    // Inkwell's macros: which one is being mapped (-1: none), and what a press on a fader or knob turned out to be
+    int macLearn = -1;
+    void macroFaderDrag (int key, float u, float px, const std::function<void (float)>& set);
+    void macroFaderUp();
+    void macroKnobDrag (int macro, float px, float py);
+    void toggleMacLearn (int macro);
+    struct MacPress { bool pending = false; int kind = 0, macro = -1, key = -1; bool hi = false, moved = false; float x0 = 0.0f, y0 = 0.0f, v0 = 0.0f; } macPress;
     bool saveDue = false, edited = false;
     int frameCount = 0;
     std::unique_ptr<juce::Component> picture;   // the picture's own window, when it sits behind the app's

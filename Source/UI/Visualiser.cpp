@@ -8,13 +8,29 @@ using Neon::Line;
 namespace VisIcons
 {
    #include "VisualiserIcons.inc"
+   #include "VisualiserInkwell.inc"
 }
+using VisIcons::InkGlyph; using VisIcons::inkGlyphs; using VisIcons::inkGlyphData; using VisIcons::inkGlyphSteps; using VisIcons::inkPictures; using VisIcons::inkPictureData;
 
 namespace
 {
     constexpr float panelWidth = 392.0f;
     const juce::StringArray sourceNames { "kick", "snare", "hats", "loudest lows", "transients", "low", "mid", "high", "loudness" };
-    const juce::StringArray destNames { "pulse", "flash", "spin", "stir", "burst", "colour" };
+    const juce::StringArray destNames { "pulse", "flash", "spin", "stir", "burst", "colour", "light", "m1", "m2", "m3", "m4", "m5", "m6" };
+
+    // A cable's automation lane. The first six reactions keep the numbers they had before light and the macros
+    // came, so lanes saved then still drive the same cable; the newer ones are numbered after all of those.
+    constexpr int oldDests = 6, newDests = Vis::numDests - oldDests;
+    int routeParam (int s, int d) { return d < oldDests ? s * oldDests + d : Vis::numSources * oldDests + s * newDests + (d - oldDests); }
+    bool routeCell (int p, int& s, int& d)
+    {
+        if (p < 0) return false;
+        if (p < Vis::numSources * oldDests) { s = p / oldDests; d = p % oldDests; return true; }
+        p -= Vis::numSources * oldDests;
+        if (p >= Vis::numSources * newDests) return false;
+        s = p / newDests; d = oldDests + p % newDests;
+        return true;
+    }
 }
 
 #if JUCE_MAC
@@ -217,7 +233,7 @@ void Visualiser::toggleMaximised()
 void Visualiser::setup (const juce::String& words)
 {
     const auto w = juce::StringArray::fromTokens (words, " ,", {});
-    static const char* const styles[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv" };
+    static const char* const styles[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv", "inkwell" };
     for (int i = 0; i < numStyles; ++i) if (w.contains (styles[i])) settings.style = i;
     page = w.contains ("routing") ? 1 : 0;
     for (auto& word : w)
@@ -229,6 +245,21 @@ void Visualiser::setup (const juce::String& words)
             else if (key == "form") settings.w[(size_t) settings.formKey()] = text.getIntValue();
             else if (key == "mirror") settings.w[(size_t) settings.mirrorKey()] = juce::jlimit (0, 4, text.getIntValue());
             else if (key == "sample") setPicture (Picture::builtIn (text.getIntValue()), false);       // one of the built-in pictures
+            else if (key.startsWith ("map") && key.length() == 4)      // map1=wcurl:0.2:0.9: inkwell's macro 1 moves Curl from 20% to 90%
+            {
+                const auto parts = juce::StringArray::fromTokens (text, ":", {});
+                const int m = juce::jlimit (1, numMacros, key.getLastCharacters (1).getIntValue()) - 1;
+                if (const int k = faderByName (parts[0]); k >= 0 && settings.mapOf (k) == nullptr)
+                    settings.mac[(size_t) m].maps.push_back ({ k, parts.size() > 1 ? parts[1].getFloatValue() : 0.0f, parts.size() > 2 ? parts[2].getFloatValue() : 1.0f });
+            }
+            else if (key.startsWith ("macro") && key.length() == 6) settings.mac[(size_t) (juce::jlimit (1, numMacros, key.getLastCharacters (1).getIntValue()) - 1)].v = text.getFloatValue();
+            else if (key == "learn") macLearn = text.getIntValue() - 1;           // learn=2: mapping macro 2
+            else if (key == "wire")                                                // wire=big:m1:0.8, wire=level:light:1
+            {
+                const auto parts = juce::StringArray::fromTokens (text, ":", {});
+                const int src = sourceNames.indexOf (parts[0] == "big" ? "loudest lows" : parts[0] == "level" ? "loudness" : parts[0]), dst = destNames.indexOf (parts[1]);
+                if (src >= 0 && dst >= 0) settings.route[(size_t) src][(size_t) dst] = parts.size() > 2 ? parts[2].getFloatValue() : 1.0f;
+            }
             else if (key == "file") { const int style = settings.style; loadPicture (juce::File (text)); settings.style = style; }
             else
             {
@@ -312,7 +343,9 @@ void Visualiser::loadPicture (const juce::File& file)
         return;
     }
     setPicture (read);
-    settings.style = pictureStyle;
+    // Inkwell keeps a dropped picture and puts it to use; any other mode goes to Picture
+    if (settings.style == inkwell) { if (settings.w[C::wpuse] == 0) settings.w[C::wpuse] = 1; }
+    else settings.style = pictureStyle;
     last = "picture: " + file.getFileName();
     edited = true;
     relayout();
@@ -533,7 +566,9 @@ Visualiser::Layout Visualiser::layout() const
 
     // The row of sections is only as tall as its cards need, so the screen gets the rest
     const bool routing = page == 1;
-    const float rowHeight = routing ? AH * 0.45f : juce::jmin (AH * 0.44f, (AW - 4.0f * g) / 5.0f / panelWidth * 306.0f + 6.0f);
+    const bool inkwellRow = settings.style == inkwell && ! routing;      // inkwell's six cards are taller
+    const float rowHeight = routing ? AH * 0.45f : inkwellRow ? juce::jmin (AH * 0.46f, (AW - 5.0f * g) / 6.0f / panelWidth * 345.0f + 6.0f)
+                                                              : juce::jmin (AH * 0.44f, (AW - 4.0f * g) / 5.0f / panelWidth * 306.0f + 6.0f);
     const float sh = std::round (AH - g - rowHeight), th = juce::jlimit (84.0f, 104.0f, AH * 0.105f), y1 = Y0 + th + g, ssh = sh - th - g;
     const float rw = juce::jlimit (320.0f, 520.0f, AW * 0.27f);
     put (cTop, X0, Y0, AW, th);
@@ -541,7 +576,7 @@ Visualiser::Layout Visualiser::layout() const
     // The card beside the screen is as tall as the screen: its contents are told how much room they have
     const int side = routing ? cFollow : cShape;
     put (side, X0, y1, rw, ssh);
-    l.designHeight[(size_t) side] = juce::jmax (306.0f, ssh / (rw / panelWidth));
+    l.designHeight[(size_t) side] = juce::jmax (inkwellRow ? 452.0f : 306.0f, ssh / (rw / panelWidth));
 
     const float ry = Y0 + sh + g;
     if (routing)
@@ -554,15 +589,17 @@ Visualiser::Layout Visualiser::layout() const
     else
     {
         // The bottom row: shape has moved up beside the screen, so these cards are wider; tv adds its signal card
-        struct Row { int count; int cards[5]; float weight[5]; };
+        struct Row { int count; int cards[6]; float weight[6]; };
         static const Row plainRow   { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.2f, 1.2f, 0.6f, 1.0f, 0.0f } },
                          kaleidoRow { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.45f, 0.9f, 0.42f, 0.88f, 0.0f } },
                          lotusRow   { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.45f, 1.0f, 0.42f, 1.05f, 0.0f } },
                          pictureRow { 4, { cColour, cMotion, cTrails, cSpecial, 0 }, { 1.4f, 1.1f, 0.42f, 1.03f, 0.0f } },
                          tvRow      { 5, { cColour, cMotion, cSignal, cTrails, cSpecial }, { 1.36f, 1.04f, 1.04f, 0.42f, 1.14f } },
-                         hitsRow    { 5, { cColour, cMotion, cHits, cTrails, cSpecial }, { 1.42f, 1.0f, 0.7f, 0.5f, 1.08f } };    // ink, liquid and bloom
+                         hitsRow    { 5, { cColour, cMotion, cHits, cTrails, cSpecial }, { 1.42f, 1.0f, 0.7f, 0.5f, 1.08f } },    // ink, liquid and bloom
+                         // inkwell: colour, pattern, light and dark, mirrors, picture, trails
+                         inkwellRow6 { 6, { cColour, cMotion, cSignal, cHits, cSpecial, cTrails }, { 1.0f, 1.1f, 1.04f, 1.16f, 1.04f, 0.62f } };
         const bool withHits = settings.style == ink || settings.style == liquid || settings.style == bloom;
-        const auto& row = withHits ? hitsRow : settings.style == tvStyle ? tvRow : settings.style == pictureStyle ? pictureRow : settings.style == lotus ? lotusRow : settings.style == kaleido ? kaleidoRow : plainRow;
+        const auto& row = settings.style == inkwell ? inkwellRow6 : withHits ? hitsRow : settings.style == tvStyle ? tvRow : settings.style == pictureStyle ? pictureRow : settings.style == lotus ? lotusRow : settings.style == kaleido ? kaleidoRow : plainRow;
         float total = 0.0f;
         for (int i = 0; i < row.count; ++i) total += row.weight[i];
         const float unit = (AW - (float) (row.count - 1) * g) / total;
@@ -570,7 +607,8 @@ Visualiser::Layout Visualiser::layout() const
         for (int i = 0; i < row.count; ++i)
         {
             put (row.cards[i], x, ry, unit * row.weight[i], rowHeight);
-            l.designWidth[(size_t) row.cards[i]] = panelWidth * row.weight[i] * 5.0f / total;
+            l.designWidth[(size_t) row.cards[i]] = panelWidth * row.weight[i] * (inkwellRow ? 5.6f : 5.0f) / total;
+            if (inkwellRow) l.designHeight[(size_t) row.cards[i]] = 372.0f;
             x += unit * row.weight[i] + g;
         }
     }
@@ -763,6 +801,7 @@ struct Visualiser::Draw
     enum Shape { plain, wave, jag, comet, rings, rainbow };
     void sfader (int key, float x, float y, float w, juce::Colour c, Shape kind, const juce::String& label = {})
     {
+        if (macroFader (key, x, y, w, c, kind, label)) return;
         const float val = S().v[(size_t) key];
         const int N = 44;
         auto f = [&] (float t) { return kind == wave ? std::sin (t * 20.0f) * 9.0f * t : kind == jag ? ((juce::roundToInt (t * (float) N) % 2) != 0 ? 1.0f : -1.0f) * 7.0f * t : 0.0f; };
@@ -806,7 +845,94 @@ struct Visualiser::Draw
             }
         }
         Neon::bulb (g, x + w * val, y + f (val), c, 1.0f, 5.5f);
-        hit ({ x - 10.0f, y - 30.0f, w + 20.0f, 46.0f }, [set = setter (key), x, w] (float px, float) { set ((px - x) / w); }, {}, resetOf (key));
+        macroRange (key, x, y, w, c);
+        faderHit (key, x, y, w);
+    }
+
+    //==========================================================================
+    // Inkwell's macros. A fader that follows a macro is drawn plain, with its moving part on the live layer (the
+    // macro can move it with the music without the card being drawn again), and a mark under it for its range.
+    void faderHit (int key, float x, float y, float w)
+    {
+        const juce::Rectangle<float> box (x - 10.0f, y - 30.0f, w + 20.0f, 46.0f);
+        if (S().style != inkwell) { hit (box, [set = setter (key), x, w] (float px, float) { set ((px - x) / w); }, {}, resetOf (key)); return; }
+        auto* self = &v;
+        hit (box, [self, set = setter (key), key, x, w] (float px, float) { self->macroFaderDrag (key, (px - x) / w, px, set); },
+             [self] { self->macPress = {}; self->macPress.pending = true; }, resetOf (key), [self] { self->macroFaderUp(); });
+    }
+    bool macroFader (int key, float x, float y, float w, juce::Colour c, Shape kind, const juce::String& label)
+    {
+        if (S().style != inkwell) return false;
+        int which = -1;
+        const auto* m = S().mapOf (key, &which);
+        if (m == nullptr) return false;
+        if (kind == rainbow) c = hsl (S().v[(size_t) key] * 330.0f, 0.9f, 0.6f);
+        word (label.isEmpty() ? name (key) : label, x, y - 16.0f, 16.0f, c, true);
+        tube ({ { x, y }, { x + w, y } }, c, 1.0f, true);
+        macroRange (key, x, y, w, c);
+        const float lo = m->lo, hi = m->hi;
+        auto* r = &v.readout;
+        dyn ({ x - 8.0f, y - 28.0f, w + 16.0f, 36.0f }, [=] (juce::Graphics& gg)
+        {
+            const float val = juce::jlimit (0.0f, 1.0f, lo + (hi - lo) * r->macro[(size_t) which].load());
+            if (val > 0.02f) tubeOn (gg, { { x, y }, { x + w * val, y } }, c, 1.0f);
+            Neon::bulb (gg, x + w * val, y, c, 1.0f, 5.5f);
+            Neon::label (gg, faderText (key, val), x + w, y - 17.0f, Neon::Align::right, juce::Colour (0xff8d8f96), 11.0f);
+        });
+        faderHit (key, x, y, w);
+        return true;
+    }
+    // Under a mapped fader, its range: the macro's 0 lands on one end, its max on the other. While a macro is
+    // being mapped, every fader shows a faint line there to say it can be tapped.
+    void macroRange (int key, float x, float y, float w, juce::Colour c)
+    {
+        if (S().style != inkwell) return;
+        int which = -1;
+        const auto* m = S().mapOf (key, &which);
+        if (m == nullptr) { if (v.macLearn >= 0) tube ({ { x, y + 8.0f }, { x + w, y + 8.0f } }, c, 0.3f, true); return; }
+        const float a = x + w * m->lo, b = x + w * m->hi, lw = v.macLearn == which ? 0.75f : 0.45f;
+        tube ({ { a, y + 8.0f }, { b, y + 8.0f } }, c, lw);
+        for (float e : { a, b }) tube ({ { e, y + 3.0f }, { e, y + 13.0f } }, c, lw);
+        if (v.macLearn == which) { Neon::bulb (g, a, y + 8.0f, c, 0.6f, 3.0f); Neon::bulb (g, b, y + 8.0f, c, 1.0f, 3.4f); }
+        small ("macro " + juce::String (which + 1), x + w - 36.0f, y - 17.0f, c.withAlpha (0.85f), Neon::Align::right, 10.5f);
+    }
+    // The six knobs in the top bar, with map (done) under each
+    void macros (float x, float yb, float w)
+    {
+        if (w < 150.0f) return;
+        auto* self = &v;
+        auto* r = &v.readout;
+        heading ("macros", x, yb + 28.0f);
+        const float sp = juce::jmin (76.0f, w / 6.0f), R = juce::jmin (14.0f, sp * 0.26f), A0 = juce::MathConstants<float>::pi * 0.75f, AR = juce::MathConstants<float>::pi * 1.5f;
+        for (int i = 0; i < numMacros; ++i)
+        {
+            const float cx = x + sp * ((float) i + 0.5f), cy = yb + 60.0f;
+            const auto col = nc();
+            const bool on = v.macLearn == i;
+            const auto& mc = S().mac[(size_t) i];
+            auto arc = [&] (float a, float b)
+            {
+                Line p;
+                for (int j = 0; j <= 24; ++j) { const float t = A0 + AR * (a + (b - a) * (float) j / 24.0f); p.push_back ({ cx + std::cos (t) * R, cy + std::sin (t) * R }); }
+                return p;
+            };
+            tube (arc (0.0f, 1.0f), col, 0.5f, true);
+            if (mc.v > 0.01f) tube (arc (0.0f, mc.v), col, 0.6f);
+            if (on) tube (Neon::roundRect (cx - sp * 0.5f + 3.0f, yb + 36.0f, sp - 6.0f, 72.0f, 8.0f), col, 0.45f);
+            word (juce::String (i + 1), cx, cy + 5.0f, 13.0f, col, ! mc.maps.empty() || on, Neon::Align::centre);
+            dyn ({ cx - R - 5.0f, cy - R - 5.0f, R * 2.0f + 10.0f, R * 2.0f + 10.0f }, [=] (juce::Graphics& gg)
+            {
+                const float t = A0 + AR * r->macro[(size_t) i].load();
+                Neon::bulb (gg, cx + std::cos (t) * R, cy + std::sin (t) * R, col, 1.0f, 3.6f);
+            });
+            const int nm = juce::jmin (5, (int) mc.maps.size());
+            for (int j = 0; j < nm; ++j) Neon::bulb (g, cx - (float) (nm - 1) * 2.5f + (float) j * 5.0f, cy + R + 5.0f, col, 0.8f, 1.1f);
+            hit ({ cx - sp * 0.5f, cy - R - 8.0f, sp, 2.0f * R + 12.0f }, [self, i] (float px, float py) { self->macroKnobDrag (i, px, py); },
+                 [self] { self->macPress = {}; self->macPress.pending = true; },
+                 [self, i] { self->settings.mac[(size_t) i].v = 0.0f; self->last = "macro " + juce::String (i + 1) + "  0%"; self->edited = true; self->changed(); });
+            word (on ? "done" : "map", cx, yb + 97.0f, 12.5f, col, on, Neon::Align::centre);
+            ui ({ cx - sp * 0.5f, yb + 84.0f, sp, 18.0f }, [self, i] { self->toggleMacLearn (i); });
+        }
     }
 
     // A row of lamps you click to pick a count
@@ -903,7 +1029,7 @@ struct Visualiser::Draw
     // Picture buttons: the look (row 0) and the form (row 1) of the mode
     static int iconCount (int style, int row)
     {
-        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 6 } };
+        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 6 }, { 5, 5 } };
         return counts[style][row];
     }
     void iconRow (int row, float x, float y, float bw, juce::Colour c)
@@ -915,14 +1041,15 @@ struct Visualiser::Draw
                                                             { { "glass", "jewels", "neon" }, { "wheel", "tiles", "facets" } },
                                                             { { "soft", "glass", "neon" }, { "petals", "scales", "spikes" } },
                                                             { { "smoke", "oil", "neon" }, { "pours", "beats", "parts", "melts" } },
-                                                            { { "tube", "grille", "mono" }, { "scope", "glitch", "synth", "feedback", "scan", "vhs" } } };
+                                                            { { "tube", "grille", "mono" }, { "scope", "glitch", "synth", "feedback", "scan", "vhs" } },
+                                                            { { "velvet", "tank", "noir", "silk", "ember" }, { "drops", "plumes", "veils", "rings", "tendrils" } } };
         const int style = S().style, key = row == 0 ? S().surfaceKey() : S().formKey();
-        const float wordSize = style == tvStyle && row == 1 ? 14.0f : 16.0f;       // six channels: their names are set a little smaller
+        const float wordSize = style == inkwell ? juce::jlimit (11.0f, 14.0f, bw * 0.22f) : style == tvStyle && row == 1 ? 14.0f : 16.0f;       // six channels (or five of each): their names are set a little smaller
         for (int i = 0; i < iconCount (style, row); ++i)
         {
             if (Theme::get().isRainbow()) c = Theme::get().pal (i + (row == 1 ? 3 : 0));
             const bool on = S().w[(size_t) key] == i;
-            const float bx = x + (float) i * bw, sc = 1.15f, fw = bw - 8.0f, fh = 74.0f, fy = y - 24.0f;
+            const float bx = x + (float) i * bw, sc = juce::jmin (1.15f, (bw - 8.0f) / 38.0f), fw = bw - 8.0f, fh = 74.0f, fy = y - 24.0f;
             if (on) tube (Neon::roundRect (bx, fy, fw, fh, 10.0f), c, 0.7f);
             else    glassBox ({ bx, fy, fw, fh }, 10.0f, juce::Colour (0x730a0a0c));
             const float cx = bx + fw * 0.5f, cy = y;
@@ -1527,6 +1654,7 @@ struct Visualiser::Draw
     // The drawing for one fader, in a 34 x 24 box centred on (x, y). False when the fader has none.
     bool glyph (int k, float x, float y, float v01, juce::Colour col)
     {
+        if (inkGlyph (k, x, y, v01, col)) return true;
         const float val = v01;
         if (const int shared = glyphKind (k); shared == gSize) return glyph (F::vsize, x, y, v01, col);
         else if (shared != gNone) { sharedGlyph (shared, x, y, v01, col); return true; }
@@ -1862,8 +1990,34 @@ struct Visualiser::Draw
         }
         return false;
     }
+    // Inkwell's drawings, worked out from the mockup's own drawing code (VisualiserInkwell.inc)
+    static const InkGlyph* findInkGlyph (int k)
+    {
+        for (const auto& q : inkGlyphs) if (q.key == k) return &q;
+        return nullptr;
+    }
+    bool inkGlyph (int k, float x, float y, float v01, juce::Colour col)
+    {
+        const auto* q = findInkGlyph (k);
+        if (q == nullptr) return false;
+        const float* d = inkGlyphData + q->at[juce::jlimit (0, inkGlyphSteps, juce::roundToInt (v01 * (float) inkGlyphSteps))];
+        const int tubes = (int) *d++;
+        for (int i = 0; i < tubes; ++i)
+        {
+            const int n = (int) *d++;
+            const bool off = *d++ > 0.5f;
+            const float w = *d++;
+            Line p;
+            for (int j = 0; j < n; ++j, d += 2) p.push_back ({ x + d[0], y + d[1] });
+            tube (p, col, w, off);
+        }
+        const int lamps = (int) *d++;
+        for (int i = 0; i < lamps; ++i, d += 4) Neon::bulb (g, x + d[0], y + d[1], col, d[2], d[3]);
+        return true;
+    }
     static bool hasGlyph (int k)
     {
+        if (findInkGlyph (k) != nullptr) return true;
         static const int keys[] = { F::vpix, F::vsize, F::vdet, F::vbend, F::vevo, F::vdetune, F::vdwell, F::vslew, F::vgrid, F::vtear, F::vfold, F::vsteps, F::vtrack, F::vsmear, F::vpink, F::vstk, F::vrain, F::vnoise,
                                     F::vjit, F::vhead, F::vflag, F::vzone, F::vvary, F::vdrift, F::vhold, F::vsync, F::vmelt, F::vhook, F::vbars, F::voften, F::vchroma, F::vage, F::vsig, F::vclog, F::vhum, F::vlock,
                                     F::vpull, F::vclock, F::vshut, F::vcurve, F::vscan, F::vmask, F::vglow, F::vlace, F::vglass, F::vbleed, F::vghost, F::vsnow, F::vring, F::vsplit, F::vscram, F::vburn, F::vstreak, F::vkey };
@@ -1884,6 +2038,20 @@ struct Visualiser::Draw
         auto fn = [] (int n, auto f) { Line p; for (int j = 0; j < n; ++j) p.push_back (f (j)); return p; };
         auto ring = [] (float cx, float cy, auto f, int n = 20) { Line p; for (int j = 0; j <= n; ++j) { const float a = (float) j / (float) n * 6.2832f, r = f (a); p.push_back ({ cx + std::cos (a) * r, cy + std::sin (a) * r }); } return p; };
         Neon::Lines out;
+        for (const auto& q : inkPictures)
+            if (q.key == key && i >= 0 && i < q.count)
+            {
+                const float* d = inkPictureData + q.at[i];
+                const int lines = (int) *d++;
+                for (int l = 0; l < lines; ++l)
+                {
+                    const int n = (int) *d++;
+                    Line p;
+                    for (int j = 0; j < n; ++j, d += 2) p.push_back ({ x + d[0], y + d[1] });
+                    out.push_back (std::move (p));
+                }
+                return out;
+            }
         if (key == C::vfig)
         {
             if (i == 0) out.push_back (fn (61, [&] (int j) { const float s = (float) j / 60.0f * 6.2832f; return P (x + 11.0f * std::sin (2.0f * s + 0.7f), y + 8.0f * std::sin (3.0f * s)); }));
@@ -2212,6 +2380,238 @@ struct Visualiser::Draw
         gfader (F::preach, xb, y + 166.0f, tw, nc(), plain);  cap ("how far smoke strays", xb, y + 188.0f);
     }
 
+    //==========================================================================
+    // Inkwell: the glow beside the screen, then colour, pattern, light and dark, mirrors, picture and trails
+    const juce::Colour dimmed { 0xff55575e };        // a control that does nothing with the other settings as they are
+    void iwFader (int key, float x, float y, float w, Shape kind, bool off = false)
+    {
+        if (off) gfader (key, x, y, w, dimmed, kind == rainbow ? plain : kind);
+        else gfader (key, x, y, w, kind == rainbow ? juce::Colour() : nc(), kind);
+    }
+    // A named row of words that sets one of inkwell's choices
+    float iwWords (const juce::String& title, int key, const juce::StringArray& options, float x, float y, float gap, juce::Colour c)
+    {
+        const float kw = word (title, x, y, 15.0f, c, false);
+        return words (options, x + kw + 12.0f, y, 17.0f, c, S().w[(size_t) key], gap,
+                      [this_ = &v, key] (int i) { this_->settings.w[(size_t) key] = i; this_->edited = true; this_->changed(); });
+    }
+    // A small pad: drag the lamp across and up
+    void iwPad (int kx, int ky, float x, float y, float w, float h, juce::Colour c, const juce::String& label)
+    {
+        const float vx = S().v[(size_t) kx], vy = S().v[(size_t) ky];
+        glassBox ({ x, y, w, h }, 10.0f, juce::Colour (0x80080a0a));
+        tube ({ { x + w * 0.5f, y + 8.0f }, { x + w * 0.5f, y + h - 8.0f } }, c, 0.4f, true);
+        tube ({ { x + 8.0f, y + h * 0.5f }, { x + w - 8.0f, y + h * 0.5f } }, c, 0.4f, true);
+        Neon::bulb (g, x + 10.0f + (w - 20.0f) * vx, y + h - 10.0f - (h - 20.0f) * vy, c, 1.0f, 6.5f);
+        if (label.isNotEmpty()) cap (label, x, y + h + 15.0f);
+        hit ({ x, y, w, h }, [this_ = &v, kx, ky, x, y, w, h] (float px, float py)
+        {
+            auto& st = this_->settings;
+            st.v[(size_t) kx] = juce::jlimit (0.0f, 1.0f, (px - x - 10.0f) / (w - 20.0f));
+            st.v[(size_t) ky] = juce::jlimit (0.0f, 1.0f, (y + h - 10.0f - py) / (h - 20.0f));
+            this_->last = juce::String (faderLabel (kx)) + "  " + faderText (kx, st.v[(size_t) kx]) + " across, " + faderText (ky, st.v[(size_t) ky]) + " up";
+            this_->edited = true;
+            this_->changed();
+        });
+    }
+
+    void iwLight (float x, float y0, float w)
+    {
+        static const char* const glowCaps[] = { "the thickest ink burns brightest, like coals", "the thin edges and wisps glow, the cores stay dark", "threads of light run through the ink and drift with it",
+                                                "points of light hang inside the ink and twinkle", "light rolls through the ink in waves; lows send one", "the ink glows softly and spills light into the water" };
+        heading ("light", x, y0 + 28.0f, "from inside the ink");
+        const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
+        picRow (C::wglow, x, y + 12.0f, (w + 6.0f) / 6.0f, { "heart", "fringe", "veins", "sparks", "waves", "halo" });
+        cap (glowCaps[juce::jlimit (0, 5, S().w[C::wglow])], x, y + 62.0f);
+        const auto cc = nc();
+        iwWords ("comes in on", C::wlfrom, { "loudest lows", "routing", "both" }, x, y + 94.0f, 10.0f, cc);
+        iwWords ("which ink", C::wgwho, { "all", "lows", "mids", "highs", "loudest" }, x, y + 122.0f, 10.0f, cc);
+        const int glow = S().w[C::wglow];
+        const bool moving = glow >= 2 && glow <= 4;
+        struct Pair { int a; Shape ka; int b; Shape kb; };
+        const Pair rows[] = { { F::wlight, plain, F::wopen, rings }, { F::wswell, plain, F::wlinger, plain }, { F::wspill, plain, F::wdepth, plain },
+                              { F::wheat, plain, F::wgdet, plain }, { F::wtravel, wave, F::wflick, jag }, { F::wlhue, rainbow, F::wltint, plain } };
+        auto off = [&] (int k) { return ((k == F::wgdet || k == F::wtravel) && ! moving) || (k == F::wlhue && S().v[F::wltint] < 0.02f); };
+        for (int i = 0; i < 6; ++i)
+        {
+            const float yy = y + 160.0f + (float) i * 40.0f;
+            iwFader (rows[i].a, x, yy, hw, rows[i].ka, off (rows[i].a));
+            iwFader (rows[i].b, x2, yy, hw, rows[i].kb, off (rows[i].b));
+        }
+        cap (S().w[C::wlfrom] == 1 ? "routing: plug sounds into the light column" : "each loudest low wakes the glow; it swells in and lingers out", x, y + 160.0f + 5.0f * 40.0f + 28.0f);
+    }
+
+    void iwColour (float x, float y0, float w)
+    {
+        heading ("colour", x, y0 + 28.0f);
+        const float y = y0 + 62.0f;
+        wrow ("tones", C::wtones, { "one", "complement", "split", "triad" }, x, y, nc(), true);
+        hueWheel (x + 56.0f, y + 98.0f, 48.0f);
+        cap ("round for hue,", x + 12.0f, y + 172.0f);
+        cap ("in and out for tint", x + 12.0f, y + 186.0f);
+        const float bx = x + 132.0f, bw = w - 132.0f;
+        const auto cc = nc();
+        gfader (F::wpsy, bx, y + 56.0f, bw, {}, rainbow);
+        iwWords ("mix like", C::wmix, { "paint", "light", "layers" }, bx, y + 102.0f, 11.0f, cc);
+        gfader (F::wblend, bx, y + 150.0f, bw, nc(), wave);
+        gfader (F::wbleed, bx, y + 196.0f, bw, nc(), rings);
+        iwWords ("colours from", C::wpcol, { "the ink", "the picture" }, x, y + 232.0f, 11.0f, cc);
+        gfader (F::wdrift, x, y + 274.0f, w, nc(), plain);
+        static const char* const mixCaps[] = { "paint: blue and yellow make green", "light: colours add up and glow", "layers: the thickest ink shows on top" };
+        cap (mixCaps[juce::jlimit (0, 2, S().w[C::wmix])], x, y + 296.0f);
+    }
+
+    void iwPattern (float x, float y0, float w)
+    {
+        static const char* const formCaps[] = { "drops fall into dark water and curl into rings as they sink", "ink rises from below in slow plumes", "sheets of ink drift across on a current",
+                                                "each hit fires a ring of ink out from the middle", "a band of heavy ink hangs from the top in fingers" };
+        heading ("pattern", x, y0 + 28.0f, "how the ink moves");
+        const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
+        const std::pair<int, Shape> left[] = { { F::wweight, plain }, { F::wcurl, wave }, { F::wthick, plain }, { F::wtendril, jag }, { F::wbillow, rings }, { F::wcurrent, wave }, { F::wturb, jag } };
+        const std::pair<int, Shape> right[] = { { F::wink, plain }, { F::wdrop, plain }, { F::wspread, plain }, { F::wkick, rings }, { F::wfeather, jag }, { F::wdissolve, plain }, { F::wscale, wave } };
+        for (int i = 0; i < 7; ++i) gfader (left[i].first, x, y + 18.0f + (float) i * 40.0f, hw, nc(), left[i].second);
+        for (int i = 0; i < 7; ++i) gfader (right[i].first, x2, y + 18.0f + (float) i * 40.0f, hw, nc(), right[i].second);
+        cap (juce::String ("Now: ") + formCaps[juce::jlimit (0, 4, S().w[C::wform])] + ".", x, y + 292.0f);
+    }
+
+    void iwShadows (float x, float y0, float w)
+    {
+        const bool off = S().w[C::wltype] == 0;
+        heading ("light and dark", x, y0 + 28.0f, off ? "dim ones need light from outside" : "and light from outside");
+        const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
+        const auto cc = nc();
+        iwWords ("from outside", C::wltype, { "off", "shaft", "lamp", "behind", "rim" }, x, y + 12.0f, 10.0f, cc);
+        iwWords ("through", C::wgobo, { "open", "blinds", "leaves", "window", "ripples" }, x, y + 40.0f, 10.0f, cc);
+        iwPad (F::wlx, F::wly, x, y + 58.0f, 96.0f, 50.0f, nc(), {});
+        if (! off)
+        {
+            const auto lc = nc();
+            auto* r = &v.readout;
+            const float px = x + 10.0f + 76.0f * S().v[F::wlx], py = y + 58.0f + 40.0f - 30.0f * S().v[F::wly];
+            dyn ({ px - 14.0f, py - 14.0f, 28.0f, 28.0f }, [=] (juce::Graphics& gg) { const float lv = r->glow.load(); Neon::bulb (gg, px, py, lc, 0.25f + lv * 0.75f, 3.0f + lv * 4.0f); });
+        }
+        auto dk = [off] (int k) { return off && (k == F::wout || k == F::wbeam || k == F::wshadow || k == F::wsoft || k == F::wshaft || k == F::whaze || k == F::wrim || k == F::wsway); };
+        const float rx = x + 114.0f, rw = w - 114.0f;
+        iwFader (F::wout, rx, y + 80.0f, rw, plain, dk (F::wout));
+        iwFader (F::wbeam, rx, y + 114.0f, rw, plain, dk (F::wbeam));
+        struct Pair { int a; Shape ka; int b; Shape kb; };
+        const Pair rows[] = { { F::wdark, plain, F::wshadow, plain }, { F::wsoft, wave, F::wshaft, comet }, { F::whaze, wave, F::wrim, plain },
+                              { F::wsheen, jag, F::wfill, plain }, { F::wsway, wave, F::wcontr, plain } };
+        for (int i = 0; i < 5; ++i)
+        {
+            const float yy = y + 156.0f + (float) i * 36.0f;
+            iwFader (rows[i].a, x, yy, hw, rows[i].ka, dk (rows[i].a));
+            iwFader (rows[i].b, x2, yy, hw, rows[i].kb, dk (rows[i].b));
+        }
+    }
+
+    void iwMirrors (float x, float y0, float w)
+    {
+        const bool off = S().w[C::wmtype] == 0;
+        heading ("mirrors", x, y0 + 28.0f, off ? "off: only Zoom works" : juce::String());
+        const float y = y0 + 62.0f;
+        picRow (C::wmtype, x, y + 12.0f, (w + 6.0f) / 6.0f, { "off", "book", "cross", "wheel", "tiles", "fan" });
+        iwWords ("copies", C::wflip, { "reflect", "rotate", "alternate" }, x, y + 72.0f, 11.0f, nc());
+        iwPad (F::wmx, F::wmy, x, y + 90.0f, 104.0f, 72.0f, off ? dimmed : nc(), "drag the middle");
+        const float rx = x + 122.0f, rw = (w - 122.0f - 20.0f) / 2.0f;
+        iwFader (F::wpieces, rx, y + 112.0f, rw, plain, off);
+        iwFader (F::wmang, rx + rw + 20.0f, y + 112.0f, rw, plain, off);
+        iwFader (F::wlook, rx, y + 156.0f, rw, plain, off);
+        iwFader (F::wzoom, rx + rw + 20.0f, y + 156.0f, rw, plain);
+        const float tw = (w - 40.0f) / 3.0f;
+        const int grid[3][3] = { { F::wseam, F::wlines, F::wbend }, { F::wspin, F::widle, F::wmturn }, { F::wmlows, F::wmdrift, F::wnest } };
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j) iwFader (grid[i][j], x + (float) j * (tw + 20.0f), y + 218.0f + (float) i * 40.0f, tw, plain, off);
+    }
+
+    void iwTrails (float x, float y0, float w)
+    {
+        static const char* const trailCaps[4][2] = { { "the glow lingers and drifts", "outward as it fades" }, { "a ghost copy is left", "about eight times a second" },
+                                                     { "the afterglow rises like heat", "off a flame, wavering" }, { "the afterglow soaks into the", "water, blurring and deepening" } };
+        heading ("trails", x, y0 + 28.0f);
+        const float y = y0 + 62.0f;
+        picRow (C::wtrail, x, y + 12.0f, (w + 6.0f) / 4.0f, { "smooth", "echo", "rise", "soak" });
+        for (int i = 0; i < 2; ++i) cap (trailCaps[juce::jlimit (0, 3, S().w[C::wtrail])][i], x, y + 62.0f + (float) i * 13.0f);
+        gfader (F::wtrails, x, y + 122.0f, w, nc(), comet);
+        gfader (F::wtdrift, x, y + 170.0f, w, nc(), plain);
+        gfader (F::wtshift, x, y + 218.0f, w, {}, rainbow);
+        cap (S().v[F::wtrails] < 0.02f ? "trails are off: raise Trails" : "with no music, trails still follow the ink", x, y + 250.0f);
+    }
+
+    void iwImage (float x, float y0, float w)
+    {
+        static const char* const useCaps[5][2] = { { "drop a picture on the visualiser,", "or pick one, then choose how it is used" }, { "the ink is drawn into the shape", "and pools there, in the picture’s colours" },
+                                                   { "the ink runs round the outline", "and keeps drawing it" }, { "the shape is solid: ink flows", "round it and leaves it dark" },
+                                                   { "light only gets through the shape,", "so the lit smoke shows the picture" } };
+        heading ("picture", x, y0 + 28.0f, "its shape becomes the pattern");
+        auto* self = &v;
+        const float y = y0 + 62.0f, ts = 78.0f;
+        const auto col = nc();
+        auto tile = [&] (float tx, auto&& draw)
+        {
+            const juce::Rectangle<float> frame (tx, y - 6.0f, ts, ts);
+            {
+                juce::Graphics::ScopedSaveState state (g);
+                juce::Path round;
+                round.addRoundedRectangle (frame, 8.0f);
+                g.reduceClipRegion (round);
+                g.setColour (juce::Colour (0xff0a0a0c));
+                g.fillRect (frame);
+                if (v.pic != nullptr) draw (frame);
+            }
+            tube (Neon::roundRect (tx, y - 6.0f, ts, ts, 8.0f), col, 0.6f);
+            ui (frame, [self] { self->choosePicture(); });
+        };
+        auto fit = [&] (juce::Rectangle<float> f)
+        {
+            const float a = v.pic->aspect, dw = a >= 1.0f ? ts : ts * a, dh = a >= 1.0f ? ts / a : ts;
+            return juce::Rectangle<float> (f.getX() + (ts - dw) * 0.5f, f.getY() + (ts - dh) * 0.5f, dw, dh);
+        };
+        tile (x, [&] (juce::Rectangle<float> f)
+        {
+            if (! v.pic->small.isValid()) return;
+            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+            g.drawImage (v.pic->small, fit (f));
+        });
+        // The shape that was found, in the card's colour
+        tile (x + ts + 12.0f, [&] (juce::Rectangle<float> f)
+        {
+            const int n = 128, step = Picture::size / n;
+            juce::Image shape (juce::Image::ARGB, n, n, true);
+            {
+                juce::Image::BitmapData px (shape, juce::Image::BitmapData::writeOnly);
+                for (int yy = 0; yy < n; ++yy)
+                    for (int xx = 0; xx < n; ++xx)
+                    {
+                        const auto a = v.pic->pixels[(size_t) (((Picture::size - 1 - yy * step) * Picture::size + xx * step) * 4 + 3)];
+                        px.setPixelColour (xx, yy, col.withAlpha ((float) a / 255.0f * 0.85f));
+                    }
+            }
+            g.drawImage (shape, fit (f));
+        });
+        cap ("picture", x + 4.0f, y + 86.0f);
+        cap ("shape found", x + ts + 16.0f, y + 86.0f);
+        const float rx = x + 2.0f * ts + 28.0f, cw = word ("choose", rx, y + 14.0f, 19.0f, col, true);
+        ui ({ rx - 4.0f, y - 8.0f, cw + 8.0f, 28.0f }, [self] { self->choosePicture(); });
+        cap ("or drop one", rx, y + 34.0f);
+        cap ("on the visualiser", rx, y + 48.0f);
+        const float tw0 = word ("try", x, y + 114.0f, 15.0f, col, false);
+        words ({ "moon", "flower", "sunset" }, x + tw0 + 12.0f, y + 114.0f, 17.0f, col, v.pic != nullptr ? v.pic->sample : -1, 11.0f,
+               [self] (int i)
+               {
+                   self->setPicture (Picture::builtIn (i));
+                   if (self->settings.w[C::wpuse] == 0) { self->settings.w[C::wpuse] = 1; self->edited = true; self->changed(); }
+                   self->last = {};
+               }, false);
+        picRow (C::wpuse, x, y + 156.0f, (w - 34.0f) / 5.0f, { "off", "pools", "traces", "carves", "casts" }, "use");
+        for (int i = 0; i < 2; ++i) cap (useCaps[juce::jlimit (0, 4, S().w[C::wpuse])][i], x, y + 206.0f + (float) i * 13.0f);
+        const float hw = (w - 28.0f) / 2.0f;
+        gfader (F::wphold, x, y + 256.0f, hw, nc(), plain);
+        gfader (F::wpsz, x + hw + 28.0f, y + 256.0f, hw, nc(), plain);
+        gfader (F::wpfeed, x, y + 296.0f, hw, nc(), plain);
+        gfader (F::wreform, x + hw + 28.0f, y + 296.0f, hw, nc(), rings);
+    }
+
     void trailsRow (float x, float y) { wrow ("trails", S().trailModeKey(), { "smooth", "echo" }, x, y, nc()); }
     void idleWheel (float x, float y)
     {
@@ -2349,7 +2749,7 @@ struct Visualiser::Draw
     // The controls only this mode has
     void special (float x, float y0, float w)
     {
-        static const char* const styles[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv" };
+        static const char* const styles[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv", "inkwell" };
         heading (juce::String ("only in ") + styles[S().style], x, y0 + 28.0f);
         const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
         auto* r = &v.readout;
@@ -2423,16 +2823,20 @@ struct Visualiser::Draw
     {
         auto* self = &v;
         const int style = S().style;
-        words ({ "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv" }, x, y0 + 42.0f, 18.0f, nc(), style, 8.0f,
-               [self] (int i) { self->settings.style = i; self->last = {}; self->edited = true; self->changed(); });
+        const float sx = words ({ "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv", "inkwell" }, x, y0 + 42.0f, 18.0f, nc(), style, 8.0f,
+                                [self] (int i) { self->settings.style = i; self->macLearn = -1; self->last = {}; self->edited = true; self->changed(); });
         words ({ "controls", "routing" }, x, y0 + 82.0f, 20.0f, nc(), v.page, 20.0f, [self] (int i) { self->page = i; self->last = {}; self->relayout(); }, false);
         const int looks = iconCount (style, 0), forms = iconCount (style, 1);
-        const float yb = y0 - 10.0f, x1 = x + 420.0f, bw = juce::jmin (112.0f, (w - 520.0f) / ((float) (looks + forms) + 2.2f));
+        const float yb = y0 - 10.0f, x1 = juce::jmax (x + 420.0f, sx + 16.0f);
+        // Inkwell keeps room for its six macros between the pictures and the scenes
+        float bw = juce::jmin (112.0f, (w - 520.0f) / ((float) (looks + forms) + 2.2f));
+        if (style == inkwell) bw = juce::jlimit (50.0f, 112.0f, juce::jmin (bw, (x + w - 356.0f - 300.0f - x1 - 70.0f) / (float) (looks + forms)));
         const float x2 = x1 + (float) looks * bw + 40.0f, x3 = x2 + (float) forms * bw + 44.0f;
         heading ("look", x1, yb + 28.0f);
         iconRow (0, x1, yb + 66.0f, bw, nc());
-        heading (style == bloom ? "kind" : style == sand ? "plate" : style == kaleido ? "mirrors" : style == lotus ? "petals" : style == pictureStyle ? "the shape" : style == tvStyle ? "channel" : "form", x2, yb + 28.0f);
+        heading (style == bloom ? "kind" : style == sand ? "plate" : style == kaleido ? "mirrors" : style == lotus ? "petals" : style == pictureStyle ? "the shape" : style == tvStyle ? "channel" : style == inkwell ? "the ink" : "form", x2, yb + 28.0f);
         iconRow (1, x2, yb + 66.0f, bw, nc());
+        if (style == inkwell) macros (x3 - 14.0f, yb, x + w - 356.0f - (x3 - 14.0f));
         if (style == tvStyle)
         {
             heading ("screen", x3, yb + 28.0f);
@@ -2797,7 +3201,8 @@ struct Visualiser::Draw
             const auto t = juce::AffineTransform::scale (K).translated (ox, oy);
             g.addTransform (t);
             setPlace (t);
-            switch (card)
+            if (S().style == inkwell && v.page == 0 && inkwellCard (w)) {}
+            else switch (card)
             {
                 case cTop:     top (0.0f, 0.0f, w); break;
                 case cFollow:  follow (0.0f, 0.0f, w); break;
@@ -2816,6 +3221,21 @@ struct Visualiser::Draw
         }
         setPlace ({});
         block (box);
+    }
+
+    bool inkwellCard (float w)
+    {
+        switch (card)
+        {
+            case cShape:   iwLight (0.0f, 0.0f, w); return true;
+            case cColour:  iwColour (0.0f, 0.0f, w); return true;
+            case cMotion:  iwPattern (0.0f, 0.0f, w); return true;
+            case cSignal:  iwShadows (0.0f, 0.0f, w); return true;
+            case cHits:    iwMirrors (0.0f, 0.0f, w); return true;
+            case cSpecial: iwImage (0.0f, 0.0f, w); return true;
+            case cTrails:  iwTrails (0.0f, 0.0f, w); return true;
+            default:       return false;
+        }
     }
 
     // The word over the picture that gives it the whole window, or brings the controls back
@@ -3002,6 +3422,7 @@ void Visualiser::sceneClicked (int i)
         settings.style = from.style;
         settings.v = from.v;
         settings.w = from.w;
+        settings.mac = from.mac;
         for (int k : { F::gate, F::tgate, F::lgate, F::mgate, F::hgate, F::nudge, F::back }) settings.v[(size_t) k] = keep.v[(size_t) k];
         scene = i;
         last = "scene " + juce::String (i + 1);
@@ -3100,6 +3521,107 @@ void Visualiser::resized()
 }
 
 //==============================================================================
+// Inkwell's macros
+
+void Visualiser::toggleMacLearn (int i)
+{
+    macLearn = macLearn == i ? -1 : i;
+    last = macLearn >= 0 ? "Mapping macro " + juce::String (i + 1) + ": tap faders to add them, drag under one to set its range"
+                         : juce::String();
+    markAll();
+    repaint();
+}
+
+void Visualiser::macroKnobDrag (int i, float px, float py)
+{
+    auto& m = macPress;
+    auto& knob = settings.mac[(size_t) i].v;
+    if (m.pending) { m.pending = false; m.x0 = px; m.y0 = py; m.v0 = juce::jlimit (0.0f, 1.0f, knob); }
+    knob = juce::jlimit (0.0f, 1.0f, m.v0 + (m.y0 - py) / 110.0f + (px - m.x0) / 170.0f);
+    last = "macro " + juce::String (i + 1) + "  " + juce::String (juce::roundToInt (knob * 100.0f)) + "%";
+    edited = true;
+    changed();
+}
+
+// A press on a fader in inkwell: while a macro is being mapped it adds the fader to it (or, on one already
+// mapped to it, sets the nearer end of its range, or takes it off again with a plain tap); a fader that follows
+// a macro says so; any other fader moves as usual
+void Visualiser::macroFaderDrag (int key, float u, float px, const std::function<void (float)>& set)
+{
+    auto& m = macPress;
+    const juce::String nm (faderLabel (key));
+    auto pct = [] (float x) { return juce::String (juce::roundToInt (x * 100.0f)) + "%"; };
+    if (m.pending)
+    {
+        m.pending = false;
+        m.kind = 0;
+        m.key = key;
+        int which = -1;
+        const auto* map = settings.mapOf (key, &which);
+        if (macLearn >= 0)
+        {
+            if (map == nullptr || which != macLearn)
+            {
+                if (map != nullptr)
+                {
+                    auto& maps = settings.mac[(size_t) which].maps;
+                    maps.erase (std::remove_if (maps.begin(), maps.end(), [key] (const Settings::Map& q) { return q.key == key; }), maps.end());
+                }
+                settings.mac[(size_t) macLearn].maps.push_back ({ key, 0.0f, 1.0f });
+                last = nm + " follows macro " + juce::String (macLearn + 1) + " now. Drag under it to set its range";
+                m.kind = 1;
+                edited = true;
+                changed();
+                markAll();
+                repaint();
+                return;
+            }
+            m.kind = 2;
+            m.macro = which;
+            m.x0 = px;
+            m.moved = false;
+            const float dl = std::abs (u - map->lo), dh = std::abs (u - map->hi);
+            m.hi = ! (dl < dh || (juce::approximatelyEqual (dl, dh) && u < map->lo));
+            return;
+        }
+        if (map != nullptr)
+        {
+            last = nm + " follows macro " + juce::String (which + 1) + ". Tap map under it to change that";
+            m.kind = 1;
+            markAll();
+            repaint();
+            return;
+        }
+    }
+    if (m.kind == 0) { set (u); return; }
+    if (m.kind != 2) return;
+    if (std::abs (px - m.x0) > 3.0f) m.moved = true;
+    if (! m.moved) return;
+    for (auto& q : settings.mac[(size_t) m.macro].maps)
+        if (q.key == key)
+        {
+            (m.hi ? q.hi : q.lo) = juce::jlimit (0.0f, 1.0f, u);
+            last = nm + ": macro " + juce::String (m.macro + 1) + " at 0 gives " + pct (q.lo) + ", at max gives " + pct (q.hi);
+        }
+    edited = true;
+    changed();
+}
+
+void Visualiser::macroFaderUp()
+{
+    auto m = macPress;
+    macPress = {};
+    if (m.kind != 2 || m.moved) return;
+    auto& maps = settings.mac[(size_t) m.macro].maps;
+    maps.erase (std::remove_if (maps.begin(), maps.end(), [&m] (const Settings::Map& q) { return q.key == m.key; }), maps.end());
+    last = juce::String (faderLabel (m.key)) + " no longer follows macro " + juce::String (m.macro + 1);
+    edited = true;
+    changed();
+    markAll();
+    repaint();
+}
+
+//==============================================================================
 // Automation
 
 bool Visualiser::readSetting (const Settings& s, const AutoTarget& t, float& out)
@@ -3109,8 +3631,9 @@ bool Visualiser::readSetting (const Settings& s, const AutoTarget& t, float& out
     {
         case 0: if (t.param < 0 || t.param >= F::count) return false; out = s.v[(size_t) t.param]; return true;
         case 1: if (t.param < 0 || t.param >= C::count) return false; out = (float) s.w[(size_t) t.param]; return true;
-        case 2: if (t.param < 0 || t.param >= (int) numSources * (int) numDests) return false; out = s.route[(size_t) (t.param / numDests)][(size_t) (t.param % numDests)]; return true;
+        case 2: { int a = 0, b = 0; if (! routeCell (t.param, a, b)) return false; out = s.route[(size_t) a][(size_t) b]; return true; }
         case 3: out = (float) s.style; return true;
+        case 4: if (t.param < 0 || t.param >= numMacros) return false; out = s.mac[(size_t) t.param].v; return true;
         default: return false;
     }
 }
@@ -3122,8 +3645,9 @@ void Visualiser::writeSetting (Settings& s, const AutoTarget& t, float raw)
     {
         case 0: if (t.param >= 0 && t.param < F::count) s.v[(size_t) t.param] = juce::jlimit (0.0f, 1.0f, raw); break;
         case 1: if (t.param >= 0 && t.param < C::count) s.w[(size_t) t.param] = juce::jmax (0, juce::roundToInt (raw)); break;
-        case 2: if (t.param >= 0 && t.param < (int) numSources * (int) numDests) s.route[(size_t) (t.param / numDests)][(size_t) (t.param % numDests)] = juce::jlimit (0.0f, 1.0f, raw); break;
+        case 2: { int a = 0, b = 0; if (routeCell (t.param, a, b)) s.route[(size_t) a][(size_t) b] = juce::jlimit (0.0f, 1.0f, raw); break; }
         case 3: s.style = juce::jlimit (0, numStyles - 1, juce::roundToInt (raw)); break;
+        case 4: if (t.param >= 0 && t.param < numMacros) s.mac[(size_t) t.param].v = juce::jlimit (0.0f, 1.0f, raw); break;
         default: break;
     }
 }
@@ -3201,11 +3725,22 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     choice ("liquid", "colours", C::lcolour, 4); choice ("liquid", "sway with", C::lpsyon, 4); choice ("liquid", "hit", C::lhit, 3);
     for (int k : { F::bplfo, F::bprate, F::bpsway, F::bwash, F::bhitk, F::bage, F::bwither, F::blean, F::bsap }) fader ("bloom", k);
     choice ("bloom", "colours", C::bcolour, 4); choice ("bloom", "sway with", C::bpsyon, 4); choice ("bloom", "hit", C::bhit, 3); choice ("bloom", "grows from", C::broot, 4);
+    for (int k = F::whue; k <= F::wtshift; ++k) fader ("inkwell", k);
+    choice ("inkwell", "look", C::wsurface, 5); choice ("inkwell", "the ink", C::wform, 5); choice ("inkwell", "tones", C::wtones, 4);
+    choice ("inkwell", "outside light", C::wltype, 5); choice ("inkwell", "glow", C::wglow, 6); choice ("inkwell", "which ink", C::wgwho, 5);
+    choice ("inkwell", "trail kind", C::wtrail, 4); choice ("inkwell", "glow comes in on", C::wlfrom, 3); choice ("inkwell", "through", C::wgobo, 5);
+    choice ("inkwell", "mirrors", C::wmtype, 6); choice ("inkwell", "copies", C::wflip, 3); choice ("inkwell", "mix like", C::wmix, 3);
+    choice ("inkwell", "picture use", C::wpuse, 5); choice ("inkwell", "colours from", C::wpcol, 2);
+    for (int i = 0; i < numMacros; ++i)
+    {
+        P p; p.group = "inkwell"; p.name = "macro " + juce::String (i + 1); p.target = { AutoTarget::vis, 4, i };
+        out.push_back (p);
+    }
     for (int s = 0; s < numSources; ++s)
         for (int d = 0; d < numDests; ++d)
         {
             P p; p.group = "routing"; p.name = sourceNames[s] + " to " + destNames[d];
-            p.target = { AutoTarget::vis, 2, s * numDests + d };
+            p.target = { AutoTarget::vis, 2, routeParam (s, d) };
             out.push_back (p);
         }
     return out;
@@ -3246,8 +3781,10 @@ void Visualiser::reportTouches()
     for (int s = 0; s < numSources; ++s)
         for (int d = 0; d < numDests; ++d)
             if (! juce::approximatelyEqual (settings.route[(size_t) s][(size_t) d], seen.route[(size_t) s][(size_t) d]))
-                moved.push_back ({ { AutoTarget::vis, 2, s * numDests + d }, settings.route[(size_t) s][(size_t) d] });
+                moved.push_back ({ { AutoTarget::vis, 2, routeParam (s, d) }, settings.route[(size_t) s][(size_t) d] });
     if (settings.style != seen.style) moved.push_back ({ { AutoTarget::vis, 3, 0 }, (float) settings.style });
+    for (int i = 0; i < numMacros; ++i)
+        if (! juce::approximatelyEqual (settings.mac[(size_t) i].v, seen.mac[(size_t) i].v)) moved.push_back ({ { AutoTarget::vis, 4, i }, settings.mac[(size_t) i].v });
     seen = settings;
     for (auto& [t, raw] : moved) ctx.paramTouched (AppContext::visSlot, t, raw);
 }
@@ -3262,6 +3799,7 @@ bool Visualiser::probeLane (const Hit& h, juce::Point<float> at)
     for (auto& x : settings.v) x = mark;
     for (auto& x : settings.w) x = (int) mark;
     for (auto& row : settings.route) for (auto& x : row) x = mark;
+    for (auto& m : settings.mac) m.v = mark;
     probing = true;
     if (h.click != nullptr) h.click();
     if (h.drag != nullptr) h.drag (at.x, at.y);
@@ -3271,8 +3809,9 @@ bool Visualiser::probeLane (const Hit& h, juce::Point<float> at)
     for (int i = 0; i < C::count && ! found.valid(); ++i) if (settings.w[(size_t) i] != (int) mark) found = { AutoTarget::vis, 1, i };
     for (int s = 0; s < numSources && ! found.valid(); ++s)
         for (int d = 0; d < numDests && ! found.valid(); ++d)
-            if (! juce::approximatelyEqual (settings.route[(size_t) s][(size_t) d], mark)) found = { AutoTarget::vis, 2, s * numDests + d };
+            if (! juce::approximatelyEqual (settings.route[(size_t) s][(size_t) d], mark)) found = { AutoTarget::vis, 2, routeParam (s, d) };
     if (! found.valid() && settings.style != before.style) found = { AutoTarget::vis, 3, 0 };
+    for (int i = 0; i < numMacros && ! found.valid(); ++i) if (! juce::approximatelyEqual (settings.mac[(size_t) i].v, mark)) found = { AutoTarget::vis, 4, i };
     settings = before;
     last = lastBefore;
     cell = {};

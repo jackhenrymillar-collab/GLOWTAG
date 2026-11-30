@@ -1,0 +1,437 @@
+#include "VisualiserRender.h"
+
+using namespace juce::gl;
+
+// Inkwell, a second take on ink, made from the mockup (tools/visualiser/mockup.html: wkRender and its helpers).
+// The ink is a real fluid worked out on a small grid 240 rows high: its velocity is stirred by the drops, held by
+// the picture's shape and kept from squashing by twenty pressure passes; the dye rides on it. The picture is then
+// folded through the mirrors and lit from inside the ink.
+namespace Vis
+{
+static float clampf (float v, float a = 0.0f, float b = 1.0f) { return juce::jlimit (a, b, v); }
+static float tri (float v) { const float m = std::fmod (v, 2.0f); return 1.0f - std::abs (1.0f - (m < 0.0f ? m + 2.0f : m)); }
+
+static juce::Colour hslColour (float degrees, float s, float l)
+{
+    float h = std::fmod (degrees / 360.0f, 1.0f);
+    if (h < 0.0f) h += 1.0f;
+    return juce::Colour::fromHSL (h, s, l, 1.0f);
+}
+static void uniformColour (GLint at, juce::Colour c) { glUniform3f (at, c.getFloatRed(), c.getFloatGreen(), c.getFloatBlue()); }
+
+int Renderer::iwPieces (const Settings& S) const { return juce::roundToInt (2.0f + S.v[F::wpieces] * 14.0f); }
+float Renderer::iwZoom (const Settings& S) const { return std::pow (2.0f, (0.5f - S.v[F::wzoom]) * 2.4f); }
+
+void Renderer::ensureInkwell (float aspect)
+{
+    const int h = 240, w = juce::jmax (8, juce::roundToInt ((float) h * aspect));
+    if (iwVel[0].w == w && iwVel[0].h == h) return;
+    for (auto* t : { iwVel, iwPr, iwDye }) { t[0].make (w, h); t[1].make (w, h); }
+    iwV = iwP = iwD = 0;
+    iw.seed = true;
+}
+
+// A drop of ink, or a push with no ink (all channels 0). It lands inside the water: a point past an edge is folded back
+void Renderer::iwSplat (float x, float y, float r, float a, const float* ch, float vx, float vy)
+{
+    const float sw = iwVel[0].h > 0 ? (float) iwVel[0].w / (float) iwVel[0].h : 1.6f;
+    iw.q.push_back ({ sw * tri (x / sw), tri (y), r, a, { ch[0], ch[1], ch[2] }, vx, vy });
+    if (iw.q.size() > 48) iw.q.erase (iw.q.begin());
+}
+
+// Which ink a new drop is: the louder a band, the likelier its ink (lows ink 1, mids ink 2, highs ink 3)
+void Renderer::iwChannel (float* ch)
+{
+    const float b[] = { 0.2f + iw.sb[0], 0.2f + iw.sb[1] * 0.9f, 0.2f + iw.sb[2] * 0.8f }, u = random.nextFloat() * (b[0] + b[1] + b[2]);
+    const int k = u < b[0] ? 0 : u < b[0] + b[1] ? 1 : 2;
+    ch[0] = k == 0 ? 1.0f : 0.0f; ch[1] = k == 1 ? 1.0f : 0.0f; ch[2] = k == 2 ? 1.0f : 0.0f;
+}
+
+void Renderer::iwEmit (float dt, float sw, int fm, const Settings& S)
+{
+    const auto& V = S.v;
+    auto R = [this] { return random.nextFloat(); };
+    const float ink = V[F::wink] * 2.0f, lv = 0.35f + level * 0.9f, sz = 0.012f + V[F::wdrop] * 0.05f, spr = V[F::wspread], t = (float) std::fmod (T, 3600.0);
+    float ch[3];
+    auto one = [] (int i, float* c) { c[0] = i == 0 ? 1.0f : 0.0f; c[1] = i == 1 ? 1.0f : 0.0f; c[2] = i == 2 ? 1.0f : 0.0f; };
+    if (iw.seed)
+    {
+        iw.seed = false;
+        iw.q.clear();
+        for (int i = 0; i < 6; ++i) { iwChannel (ch); iwSplat (sw * (0.5f + (R() - 0.5f) * 0.7f), 0.25f + R() * 0.55f, 0.05f + R() * 0.05f, 0.7f, ch); }
+    }
+    if (fm == 0)            // drops fall into dark water
+    {
+        iw.acc += dt * 2.5f * V[F::wink] * lv;
+        while (iw.acc > 1.0f)
+        {
+            iw.acc -= 1.0f;
+            const float x = sw * (0.5f + (R() - 0.5f) * (0.15f + spr * 0.85f));
+            iwChannel (ch);
+            iwSplat (x, 0.9f + R() * 0.06f, sz * (0.7f + R() * 0.6f), 0.9f * ink, ch, 0.0f, -(0.12f + 0.4f * V[F::wweight]) * V[F::wbillow] * 2.0f);
+        }
+    }
+    else if (fm == 1)       // plumes rise from below
+        for (int i = 0; i < 3; ++i)
+        {
+            const float b = iw.sb[i], x = sw * (0.5f + (float) (i - 1) * (0.1f + spr * 0.3f) + 0.04f * std::sin (t * 0.23f + (float) i * 2.0f));
+            one (i, ch);
+            iwSplat (x, 0.05f, sz * 1.3f, dt * ink * (0.6f + 2.6f * b), ch, 0.0f, dt * V[F::wbillow] * 2.9f * (0.4f + b));
+        }
+    else if (fm == 2)       // veils drift across on a current
+        for (int i = 0; i < 3; ++i)
+        {
+            const float b = iw.sb[i], y = 0.5f + (float) (i - 1) * (0.12f + spr * 0.25f) + 0.12f * std::sin (t * 0.17f + (float) i * 2.3f);
+            one (i, ch);
+            iwSplat (0.03f * sw, y, sz * 1.5f, dt * ink * (0.6f + 2.6f * b), ch, dt * V[F::wbillow] * 3.0f * (0.4f + b), 0.0f);
+        }
+    else if (fm == 3)       // rings fired out from the middle
+    {
+        iwChannel (ch);
+        iwSplat (sw * 0.5f, 0.5f, sz * 1.1f, dt * ink * 0.7f, ch);
+        iw.acc += dt * 0.75f * V[F::wink] * lv;
+        if (iw.acc > 1.0f) { iw.acc = 0.0f; iwRing (0.5f, S); }
+    }
+    else                    // tendrils hang from the top
+    {
+        const int n = 4 + juce::roundToInt (spr * 4.0f);
+        for (int i = 0; i < n; ++i)
+        {
+            const float x = sw * (0.5f + (((float) i + 0.5f) / (float) n - 0.5f) * (0.4f + spr * 0.55f) + 0.012f * std::sin (t * 0.3f + (float) i * 2.1f)), b = iw.sb[i % 3];
+            one (i % 3, ch);
+            iwSplat (x, 0.96f, sz * 0.8f, dt * ink * (0.6f + 2.4f * b), ch);
+        }
+    }
+}
+
+void Renderer::iwRing (float str, const Settings& S)
+{
+    const float a = random.nextFloat() * 6.2832f, sw = iwVel[0].h > 0 ? (float) iwVel[0].w / (float) iwVel[0].h : 1.6f;
+    const float sp = S.v[F::wkick] * 1.9f * (0.5f + str) * (0.3f + S.v[F::wbillow] * 1.5f);
+    float ch[3];
+    iwChannel (ch);
+    iwSplat (sw * 0.5f + std::cos (a) * 0.03f, 0.5f + std::sin (a) * 0.03f, 0.03f + S.v[F::wdrop] * 0.04f, 0.9f, ch, std::cos (a) * sp, std::sin (a) * sp);
+}
+
+// A hit (burst on the routing page): a bigger drop, puff or ring depending on what the ink is doing; it also
+// loosens the picture's shape so it can re-form
+void Renderer::iwBurst (float str, const Settings& S)
+{
+    if (iwVel[0].h == 0) return;
+    const auto& V = S.v;
+    auto R = [this] { return random.nextFloat(); };
+    const int fm = S.w[C::wform];
+    const float sw = (float) iwVel[0].w / (float) iwVel[0].h, k = V[F::wkick] * 1.8f * (0.5f + str);
+    iw.brk = juce::jmin (1.0f, iw.brk + str * V[F::wreform] * 1.1f);
+    float ch[3];
+    if (fm == 0 || fm == 4) { iwChannel (ch); iwSplat (sw * (0.5f + (R() - 0.5f) * (0.2f + V[F::wspread] * 0.8f)), 0.93f, (0.02f + V[F::wdrop] * 0.055f) * (1.0f + str * 0.5f), 1.2f, ch, 0.0f, -k * 0.8f); }
+    else if (fm == 1)
+    {
+        const int i = juce::jmin (2, (int) (R() * 3.0f));
+        ch[0] = i == 0 ? 1.0f : 0.0f; ch[1] = i == 1 ? 1.0f : 0.0f; ch[2] = i == 2 ? 1.0f : 0.0f;
+        iwSplat (sw * (0.5f + (float) (i - 1) * (0.1f + V[F::wspread] * 0.3f)), 0.06f, 0.035f + V[F::wdrop] * 0.05f, 1.0f, ch, 0.0f, k * 0.8f);
+    }
+    else if (fm == 2) { iwChannel (ch); iwSplat (0.04f * sw, 0.3f + R() * 0.4f, 0.045f + V[F::wdrop] * 0.05f, 1.1f, ch, k, (R() - 0.5f) * k * 0.4f); }
+    else iwRing (str, S);
+    const float a = R() * 6.2832f, none[3] = {};
+    iwSplat (sw * (0.3f + R() * 0.4f), 0.3f + R() * 0.4f, 0.12f, 0.0f, none, std::cos (a) * k * 0.3f, std::sin (a) * k * 0.3f);
+}
+
+// The loudest lows: they wake the glow, send a wave through it, and give the mirrors a twist that springs back
+void Renderer::iwLow (float str, const Settings& S)
+{
+    iw.gpk += str * 0.6f;
+    iw.lo = juce::jmax (iw.lo, juce::jmin (1.2f, str * 1.15f));
+    if (++iw.wn % 4 == 0) iw.wd = -iw.wd;
+    iw.tv += str * S.v[F::wmlows] * 2.4f * iw.wd;
+}
+
+// The same fold as the shader, so dragging on the screen stirs the ink under the pointer
+juce::Point<float> Renderer::iwMap (float x, float y, const Settings& S)
+{
+    const auto& V = S.v;
+    const int mt = S.w[C::wmtype], n = iwPieces (S);
+    const float sw = iwVel[0].h > 0 ? (float) iwVel[0].w / (float) iwVel[0].h : 1.6f, pi = juce::MathConstants<float>::pi;
+    if (mt == 0) { const float z = juce::jmin (iwZoom (S), 1.0f); return { x * z + sw * 0.5f, y * z + 0.5f }; }
+    x -= iw.mc[0]; y -= iw.mc[1];
+    if (mt == 5) y += 0.5f;
+    const float a0 = theta + V[F::wmang] * pi, ca = std::cos (a0), sa = std::sin (a0);
+    { const float nx = ca * x + sa * y, ny = -sa * x + ca * y; x = nx; y = ny; }
+    float r = std::hypot (x, y);
+    if (V[F::wnest] > 0.0f)
+    {
+        const float R2 = 1.5f + (0.16f - 1.5f) * V[F::wnest], rr = R2 * tri (r / R2), k = rr / juce::jmax (r, 1e-4f);
+        x *= k; y *= k; r = rr;
+    }
+    if (mt == 1) x = std::abs (x);
+    else if (mt == 2) { x = std::abs (x); y = std::abs (y); }
+    else if (mt == 3 || mt == 5)
+    {
+        const float a = std::atan2 (x, y) + V[F::wbend] * r * 2.2f, sg = (mt == 5 ? pi : pi * 2.0f) / (float) n, k = std::floor (a / sg + 0.5f);
+        float ai = a - k * sg;
+        const int flip = S.w[C::wflip];
+        if (flip == 0 || (flip == 2 && std::fmod (std::fmod (k, 2.0f) + 2.0f, 2.0f) < 0.5f)) ai = std::abs (ai);
+        x = r * std::sin (ai); y = r * std::cos (ai);
+    }
+    else if (mt == 4)
+    {
+        const float s = 2.2f / (1.0f + (float) n * 0.6f);
+        x = (tri (x / s + 0.5f) - 0.5f) * s; y = (tri (y / s + 0.5f) - 0.5f) * s;
+    }
+    const float b = iw.turn + iw.tw, cb = std::cos (b), sb = std::sin (b);
+    { const float nx = cb * x + sb * y, ny = -sb * x + cb * y; x = nx; y = ny; }
+    y += V[F::wlook] * 0.5f;
+    const float z = iwZoom (S);
+    return { x * z + sw * 0.5f, y * z + 0.5f };
+}
+
+void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp, const Out& o, juce::Point<float> drag)
+{
+    const auto& V = S.v;
+    ensureInkwell (std::round (asp * 20.0f) / 20.0f);
+    ensureTrail (W, H);
+    const int fm = S.w[C::wform];
+    const float sw = (float) iwVel[0].w / (float) iwVel[0].h, ds = juce::jmin (dt, 0.033f), px[2] = { 1.0f / (float) iwVel[0].w, 1.0f / (float) iwVel[0].h };
+    const float t = (float) std::fmod (T, 3600.0), pi = juce::MathConstants<float>::pi, twoPi = juce::MathConstants<float>::twoPi;
+    auto ex = [dt] (float a, float b, float up, float dn) { return a + (b - a) * (1.0f - std::exp (-dt * (b > a ? up : dn))); };
+
+    for (int i = 0; i < 3; ++i) iw.sb[i] = ex (iw.sb[i], band[i], 3.0f, 0.9f);
+    iw.hd += dt * V[F::wdrift] * V[F::wdrift] * 18.0f;
+    if (V[F::wdrift] < 0.01f) { const float r0 = std::round (iw.hd / 360.0f) * 360.0f; iw.hd += (r0 - iw.hd) * (1.0f - std::exp (-dt * 0.8f)); }
+    iw.brk *= std::exp (-dt * (0.35f + 0.8f * V[F::wphold]));
+
+    // The glow: a steady amount, plus what the loudest lows (or the routing page's light column) wake; it swells in and lingers out
+    iw.lo *= std::exp (-dt * (0.4f + (1.0f - V[F::wlinger]) * 3.2f));
+    const float rt = juce::jmin (1.3f, reaction[dLight]), from[] = { iw.lo, rt, juce::jmax (iw.lo, rt) };
+    iw.lev = ex (iw.lev, clampf (V[F::wlight] * 0.7f + V[F::wopen] * from[juce::jlimit (0, 2, S.w[C::wlfrom])] * 1.35f, 0.0f, 1.6f),
+                 1.0f / (0.03f + V[F::wswell] * V[F::wswell] * 1.6f), 1.0f / (0.12f + V[F::wlinger] * 2.8f));
+    iw.gph += dt * V[F::wtravel] * V[F::wtravel] * 0.8f + iw.gpk * dt * 3.0f;
+    iw.gpk *= std::exp (-dt * 3.0f);
+    {
+        const int wh = S.w[C::wgwho];
+        const float mx = juce::jmax (iw.sb[0], iw.sb[1], iw.sb[2], 0.01f);
+        for (int i = 0; i < 3; ++i)
+        {
+            const float tg = wh == 0 ? 1.0f : wh < 4 ? (wh - 1 == i ? 1.0f : 0.0f) : std::pow (iw.sb[i] / mx, 5.0f);
+            iw.gw[i] = ex (iw.gw[i], tg, 2.0f, 2.0f);
+        }
+    }
+    const float lev = iw.lev * (1.0f - V[F::wflick] * 0.6f * (0.5f + 0.5f * std::sin (t * 21.0f + 3.0f * std::sin (t * 6.3f))) * (0.25f + band[2]));
+
+    // Mirrors: Turn keeps the ink turning inside them; the lows twist them and they spring back; Wander moves their middle
+    iw.turn += dt * V[F::wmturn] * V[F::wmturn] * 0.9f;
+    if (V[F::wmturn] < 0.01f) { const float r0 = std::round (iw.turn / twoPi) * twoPi; iw.turn += (r0 - iw.turn) * (1.0f - std::exp (-dt * 0.8f)); }
+    { const float w = 4.2f, z = 0.55f; iw.tv += (-w * w * iw.tw - 2.0f * z * w * iw.tv) * ds; iw.tw += iw.tv * ds; }
+    const float wa = t * 0.05f, wd = V[F::wmdrift] * (0.06f + 0.2f * iw.sb[1]);
+    iw.mc[0] = (V[F::wmx] - 0.5f) * asp + wd * std::sin (wa * 1.3f + 1.0f);
+    iw.mc[1] = (V[F::wmy] - 0.5f) + wd * 0.7f * std::sin (wa * 1.7f);
+    const float sy = V[F::wsway] * 0.16f;
+    const float lp[2] = { (V[F::wlx] - 0.5f) * asp + sy * std::sin (t * 0.11f) + sy * 0.5f * iw.sb[1] * std::sin (t * 0.7f), (V[F::wly] - 0.5f) + sy * 0.7f * std::cos (t * 0.083f) };
+
+    iwEmit (dt, sw, fm, S);
+    if (drag.x >= 0.0f)
+    {
+        const auto q = iwMap ((drag.x - 0.5f) * asp, drag.y - 0.5f, S);
+        float ch[3];
+        iwChannel (ch);
+        if (iw.dragging)
+        {
+            const float vx = clampf ((q.x - iw.dq[0]) / ds, -4.0f, 4.0f), vy = clampf ((q.y - iw.dq[1]) / ds, -4.0f, 4.0f);
+            iwSplat (q.x, q.y, 0.035f, dt * 2.5f, ch, vx * 0.25f, vy * 0.25f);
+        }
+        else iwSplat (q.x, q.y, 0.05f, 0.6f, ch);
+        iw.dq[0] = q.x; iw.dq[1] = q.y; iw.dragging = true;
+    }
+    else iw.dragging = false;
+
+    const int ns = juce::jmin (12, (int) iw.q.size());
+    float sp[48] = {}, sv[24] = {}, sc[36] = {};
+    for (int i = 0; i < ns; ++i)
+    {
+        const auto& d = iw.q[(size_t) i];
+        sp[i * 4] = d.x; sp[i * 4 + 1] = d.y; sp[i * 4 + 2] = d.r; sp[i * 4 + 3] = d.a;
+        sv[i * 2] = d.vx; sv[i * 2 + 1] = d.vy;
+        sc[i * 3] = d.ch[0]; sc[i * 3 + 1] = d.ch[1]; sc[i * 3 + 2] = d.ch[2];
+    }
+    iw.q.erase (iw.q.begin(), iw.q.begin() + ns);
+    static const float gravOf[] = { 1.0f, -1.0f, 0.3f, 0.0f, 1.3f };
+    const float grav = gravOf[juce::jlimit (0, 4, fm)] * V[F::wweight] * 0.75f;
+    const float cur[2] = { (fm == 2 ? 0.1f : 0.0f) + V[F::wcurrent] * (fm == 2 ? 0.6f : 0.3f * std::sin (t * 0.04f)), fm == 2 ? 0.0f : V[F::wcurrent] * 0.08f * std::sin (t * 0.07f) };
+
+    auto to = [] (Target& d) { glBindFramebuffer (GL_FRAMEBUFFER, d.fbo); glViewport (0, 0, d.w, d.h); };
+    auto bind = [] (Program& p, std::initializer_list<std::pair<const char*, GLuint>> list)
+    {
+        int i = 0;
+        for (auto& [n, tex] : list) { glActiveTexture (GL_TEXTURE0 + (GLenum) i); glBindTexture (GL_TEXTURE_2D, tex); glUniform1i (p.u (n), i); ++i; }
+        glActiveTexture (GL_TEXTURE0);
+    };
+    const float pictureAspect = picture != nullptr ? picture->aspect : 1.0f;
+    auto usePic = [&] (Program& p)
+    {
+        glUniform1f (p.u ("psz"), 0.3f + V[F::wpsz] * 0.75f);
+        glUniform1f (p.u ("pasp"), pictureAspect);
+        glUniform1i (p.u ("puse"), picture != nullptr ? S.w[C::wpuse] : 0);
+    };
+
+    // 1 velocity
+    auto* p = &iwVelProg;
+    common (*p, S, sw);
+    to (iwVel[1 - iwV]);
+    bind (*p, { { "vel", iwVel[iwV].tex }, { "dye", iwDye[iwD].tex }, { "pic", picTex }, { "pic2", picDistTex } });
+    usePic (*p);
+    glUniform2f (p->u ("px"), px[0], px[1]);
+    glUniform2f (p->u ("cur"), cur[0], cur[1]);
+    glUniform1f (p->u ("dt"), ds);
+    glUniform1f (p->u ("grav"), grav);
+    glUniform1f (p->u ("curl"), V[F::wcurl] * 1.2f);
+    glUniform1f (p->u ("visc"), V[F::wthick]);
+    glUniform1f (p->u ("turb"), V[F::wturb] * 1.4f);
+    glUniform1f (p->u ("tsc"), 1.2f + (1.0f - V[F::wscale]) * 5.0f);
+    glUniform1f (p->u ("tend"), V[F::wtendril] * (fm == 4 ? 1.6f : 1.0f));
+    glUniform1f (p->u ("hold"), V[F::wphold]);
+    glUniform1f (p->u ("brk"), iw.brk);
+    glUniform1i (p->u ("ns"), ns);
+    glUniform4fv (p->u ("sp"), 12, sp);
+    glUniform2fv (p->u ("sv"), 12, sv);
+    glDrawArrays (GL_TRIANGLES, 0, 3);
+    iwV = 1 - iwV;
+
+    // 2 pressure, 3 keep the water from squashing
+    p = &iwJacProg;
+    glUseProgram (p->id);
+    glUniform2f (p->u ("px"), px[0], px[1]);
+    for (int i = 0; i < 20; ++i)
+    {
+        to (iwPr[1 - iwP]);
+        bind (*p, { { "vel", iwVel[iwV].tex }, { "pr", iwPr[iwP].tex } });
+        glDrawArrays (GL_TRIANGLES, 0, 3);
+        iwP = 1 - iwP;
+    }
+    p = &iwProjProg;
+    glUseProgram (p->id);
+    glUniform2f (p->u ("px"), px[0], px[1]);
+    to (iwVel[1 - iwV]);
+    bind (*p, { { "vel", iwVel[iwV].tex }, { "pr", iwPr[iwP].tex } });
+    glDrawArrays (GL_TRIANGLES, 0, 3);
+    iwV = 1 - iwV;
+
+    // 4 the ink itself
+    static const std::array<std::array<float, 3>, 3> grey { { { 0.8f, 0.8f, 0.8f }, { 0.5f, 0.5f, 0.5f }, { 0.2f, 0.2f, 0.2f } } };
+    const auto& raw = picture != nullptr ? picture->raw : grey;
+    p = &iwDyeProg;
+    common (*p, S, sw);
+    to (iwDye[1 - iwD]);
+    bind (*p, { { "dye", iwDye[iwD].tex }, { "vel", iwVel[iwV].tex }, { "pic", picTex }, { "pic2", picDistTex } });
+    usePic (*p);
+    static const int drainOf[] = { 0, 1, 2, 3, 0 };
+    glUniform2f (p->u ("px"), px[0], px[1]);
+    glUniform1f (p->u ("dt"), ds);
+    glUniform1f (p->u ("fade"), std::exp (-ds * (0.015f + V[F::wdissolve] * V[F::wdissolve] * 0.55f)));
+    glUniform1f (p->u ("bleed"), V[F::wbleed]);
+    glUniform1f (p->u ("feed"), V[F::wpfeed] * 2.0f);
+    glUniform1f (p->u ("detail"), 0.6f);
+    glUniform1i (p->u ("drain"), drainOf[juce::jlimit (0, 4, fm)]);
+    glUniform1i (p->u ("pmatch"), S.w[C::wpcol]);
+    glUniform1f (p->u ("hold"), V[F::wphold] * (1.0f - iw.brk));
+    glUniform1i (p->u ("ns"), ns);
+    glUniform4fv (p->u ("sp"), 12, sp);
+    glUniform3fv (p->u ("sc"), 12, sc);
+    for (int i = 0; i < 3; ++i) { static const char* n[] = { "p1", "p2", "p3" }; glUniform3f (p->u (n[i]), raw[(size_t) i][0], raw[(size_t) i][1], raw[(size_t) i][2]); }
+    glDrawArrays (GL_TRIANGLES, 0, 3);
+    iwD = 1 - iwD;
+
+    // 5 the picture: folded through the mirrors and lit from inside the ink
+    p = &iwShowProg;
+    common (*p, S, asp);
+    for (int i = 0; i < 3; ++i)
+    {
+        static const char* n[] = { "c1", "c2", "c3" };
+        if (S.w[C::wpcol] == 1 && picture != nullptr)
+        {
+            const auto& c = raw[(size_t) i];
+            const float m = juce::jmax (c[0], c[1], c[2], 0.05f);
+            glUniform3f (p->u (n[i]), juce::jmin (1.0f, c[0] / m * 0.92f), juce::jmin (1.0f, c[1] / m * 0.92f), juce::jmin (1.0f, c[2] / m * 0.92f));
+        }
+        else uniformColour (p->u (n[i]), S.palette (reaction[dHue] * 90.0f + iw.hd)[(size_t) i]);
+    }
+    glBindFramebuffer (GL_FRAMEBUFFER, fresh.fbo);
+    glViewport (0, 0, W, H);
+    bind (*p, { { "dye", iwDye[iwD].tex }, { "pic", picTex }, { "pic2", picDistTex } });
+    usePic (*p);
+    const float lh = V[F::wlhue] * 360.0f;
+    uniformColour (p->u ("lcol"), juce::Colour (0xfffff1df).interpolatedWith (hslColour (lh, 1.0f, 0.6f), V[F::wltint]));
+    uniformColour (p->u ("fcol"), hslColour (lh + 180.0f, 0.85f, 0.62f).interpolatedWith (juce::Colours::white, 0.25f));
+    glUniform2f (p->u ("mctr"), iw.mc[0], iw.mc[1]);
+    glUniform2f (p->u ("lpos"), lp[0], lp[1]);
+    glUniform1f (p->u ("sasp"), sw);
+    glUniform1f (p->u ("rot"), theta);
+    glUniform1f (p->u ("mang"), V[F::wmang] * pi);
+    glUniform1f (p->u ("seam"), V[F::wseam]);
+    glUniform1f (p->u ("bend"), V[F::wbend]);
+    glUniform1f (p->u ("nest"), V[F::wnest]);
+    glUniform1f (p->u ("look"), V[F::wlook]);
+    glUniform1f (p->u ("zm"), iwZoom (S));
+    glUniform1f (p->u ("mtw"), iw.turn + iw.tw);
+    glUniform1f (p->u ("npc"), (float) iwPieces (S));
+    glUniform1i (p->u ("mt"), S.w[C::wmtype]);
+    glUniform1i (p->u ("flip"), S.w[C::wflip]);
+    glUniform1f (p->u ("lev"), lev);
+    static const int lightOf[] = { -1, 0, 1, 2, 4 };
+    glUniform1i (p->u ("ltype"), lightOf[juce::jlimit (0, 4, S.w[C::wltype])]);
+    glUniform1f (p->u ("outl"), lev * V[F::wout] * 1.3f);
+    glUniform1i (p->u ("gstyle"), S.w[C::wglow]);
+    glUniform3f (p->u ("gw"), juce::jmax (iw.gw[0], 0.02f), juce::jmax (iw.gw[1], 0.02f), juce::jmax (iw.gw[2], 0.02f));
+    glUniform1f (p->u ("gph"), iw.gph);
+    glUniform1f (p->u ("hi"), iw.sb[2]);
+    glUniform1f (p->u ("gtint"), V[F::wltint] * 0.85f);
+    glUniform1f (p->u ("spill"), V[F::wspill]);
+    glUniform1f (p->u ("depth"), V[F::wdepth]);
+    glUniform1f (p->u ("heat"), V[F::wheat]);
+    glUniform1f (p->u ("gdet"), V[F::wgdet]);
+    glUniform1i (p->u ("gobo"), S.w[C::wgobo]);
+    glUniform1f (p->u ("gsz"), V[F::wgsize]);
+    const std::pair<const char*, int> plain[] = { { "dark", F::wdark }, { "shad", F::wshadow }, { "soft", F::wsoft }, { "shaft", F::wshaft }, { "haze", F::whaze }, { "rim", F::wrim },
+                                                  { "glowin", F::wglowin }, { "sheen", F::wsheen }, { "contr", F::wcontr }, { "beam", F::wbeam }, { "fill", F::wfill }, { "blend", F::wblend },
+                                                  { "feather", F::wfeather }, { "lines", F::wlines } };
+    for (auto& [n, k] : plain) glUniform1f (p->u (n), V[(size_t) k]);
+    glUniform1i (p->u ("mixm"), S.w[C::wmix]);
+    glUniform1i (p->u ("surf"), S.w[C::wsurface]);
+    glUniform1f (p->u ("brk"), iw.brk);
+    glUniform1f (p->u ("psy"), V[F::wpsy]);
+    glDrawArrays (GL_TRIANGLES, 0, 3);
+
+    // Trails: smooth and echo as the other modes have them; rise lifts the afterglow like heat, soak blurs it into the water
+    const int tm = S.w[C::wtrail];
+    const float amount = V[F::wtrails];
+    float cap = 1.0f;
+    if (tm == 1) { iw.echo += dt; if (iw.echo >= 0.12f) iw.echo = 0.0f; else cap = 0.0f; }
+    auto& a = trails[trailIndex];
+    auto& b = trails[1 - trailIndex];
+    p = &iwTrailProg;
+    glUseProgram (p->id);
+    glBindFramebuffer (GL_FRAMEBUFFER, b.fbo);
+    glViewport (0, 0, W, H);
+    bind (*p, { { "cur", fresh.tex }, { "trail", a.tex } });
+    const float k = tm >= 2 ? 0.86f + 0.13f * amount : 0.82f + 0.172f * amount;
+    glUniform1f (p->u ("tdec"), amount < 0.02f ? 0.0f : std::pow (k, dt * 60.0f));
+    glUniform1f (p->u ("tzoom"), 1.0f - (0.001f + 0.0035f * amount) * (1.0f + reaction[dPulse]) * V[F::wtdrift] * 1.6f);
+    glUniform1f (p->u ("psy"), std::abs (V[F::wpsy]));
+    glUniform1f (p->u ("cap"), cap);
+    glUniform1f (p->u ("asp"), asp);
+    glUniform1f (p->u ("t"), t);
+    glUniform1f (p->u ("trot"), spinRate * dt * 0.7f);
+    glUniform1f (p->u ("drift"), V[F::wtdrift]);
+    glUniform1f (p->u ("shift"), V[F::wtshift]);
+    glUniform1i (p->u ("tm"), tm);
+    glDrawArrays (GL_TRIANGLES, 0, 3);
+    trailIndex = 1 - trailIndex;
+
+    glUseProgram (out.id);
+    glBindFramebuffer (GL_FRAMEBUFFER, o.framebuffer);
+    glViewport (o.x, o.y, o.w, o.h);
+    glActiveTexture (GL_TEXTURE1); glBindTexture (GL_TEXTURE_2D, fresh.tex); glUniform1i (out.u ("cur"), 1);
+    glActiveTexture (GL_TEXTURE0); glBindTexture (GL_TEXTURE_2D, b.tex);     glUniform1i (out.u ("tex"), 0);
+    glUniform1f (out.u ("gain"), o.gain);
+    glDrawArrays (GL_TRIANGLES, 0, 3);
+}
+}
