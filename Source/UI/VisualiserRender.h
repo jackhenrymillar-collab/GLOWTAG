@@ -86,6 +86,23 @@ private:
     struct { Slow s; float turn = 0.0f, turnTo = 0.0f, phase = 0.0f, dir = 1.0f, flash = 0.0f; int count = 0; } kal;
     struct { Slow s; float push = 0.0f, speed = 0.0f, depth = 0.0f, wind = 0.0f, ring = 0.0f, colour = 0.0f; } lot;
     struct { Slow s; float puff = 0.0f, angle = 0.0f, lastTheta = 0.0f, beat = 0.0f, beatSpeed = 0.0f, dragX = 0.0f, dragY = 0.0f; double lastTime = -9.0; bool dragging = false; } pic;
+    // Ink, liquid and bloom keep the same slowed-down sound for their colours, and each its own extras
+    struct Stroke { float x0 = 0.0f, y0 = 0.0f, dx = 0.0f, dy = 0.0f, length = 0.0f; double from = -99.0; };
+    struct
+    {
+        Slow s;
+        float whirlPhase = 0.0f, whirlKick = 0.0f, whirlSpeed = 0.0f, dir = 1.0f, morphPhase = 0.0f, lows = 0.0f;
+        int count = 0;
+        float ripple[4] = { 0.0f, 0.0f, 9.0f, 0.0f };      // where, how old, how strong
+        float saved[3] = {};                                // falling drops: ink saved up by each dropper
+        Stroke strokes[3];
+    } inkMore;
+    struct { Slow s; float kick = 0.0f; float pos[12][2] = {}; bool placed[12] = {}; } liq;
+    struct { Slow s; float quiet = 0.0f, quietFor = 0.0f, cx = 0.5f, cy = 0.5f; double heard = -99.0; } blm;
+    float moreColours (Program&, Slow&, const Settings&, float dt, int psyKey, int lfoKey, int rateKey, int swayKey, int washKey, int withKey, int colourKey, Readout&);
+    void inkLow (float strength, const Settings&);
+    juce::Point<float> inkAt (int kind, const Settings&);
+    void inkBurst (float strength, const Settings&);
     // TV: an analog set. Its picture is worked out small (one texel is one visible pixel) and kept between
     // frames for the afterglow and the feedback channel; a second pass puts it through tape, aerial, set and tube.
     struct Tv
