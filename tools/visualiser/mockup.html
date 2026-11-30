@@ -1556,7 +1556,9 @@ const KW={pl:[],sacc:[0,0,0],aacc:0,env:0,eh:0,gph:0,gpk:0,gw:[1,1,1],sb:[0,0,0]
 const wk={w:0,h:0,v:[],p:[],d:[],iv:0,ip:0,id:0};
 const wkN=()=>Math.round(2+S.v.wpieces*14),wkZ=()=>Math.pow(2,(.5-S.v.wzoom)*2.4),onehot=i=>[i===0?1:0,i===1?1:0,i===2?1:0];
 function ensureWk(asp){const h=240,w=Math.round(h*asp);if(wk.w===w&&wk.h===h)return;[...wk.v,...wk.p,...wk.d].forEach(t=>{gl.deleteTexture(t.t);gl.deleteFramebuffer(t.f)});
-  wk.v=[mkTarget(w,h),mkTarget(w,h)];wk.p=[mkTarget(w,h),mkTarget(w,h)];wk.d=[mkTarget(w,h),mkTarget(w,h)];wk.w=w;wk.h=h;KW.seedd=true}
+  wk.v=[mkTarget(w,h),mkTarget(w,h)];wk.p=[mkTarget(w,h),mkTarget(w,h)];wk.d=[mkTarget(w,h),mkTarget(w,h)];wk.w=w;wk.h=h;KW.seedd=true;
+  /* the dye's fourth channel is the anywhere plumes' own light, so it starts dark (new targets are cleared to alpha 1) */
+  gl.clearColor(0,0,0,0);wk.d.forEach(t=>{gl.bindFramebuffer(gl.FRAMEBUFFER,t.f);gl.clear(gl.COLOR_BUFFER_BIT)})}
 function wkSplat(x,y,r,a,ch,vx=0,vy=0){const sw=wk.w/wk.h||1.6,tri=v=>1-Math.abs(1-(((v%2)+2)%2));KW.q.push({x:sw*tri(x/sw),y:tri(y),r,a,ch,vx,vy,l:wkLit});if(KW.q.length>64)KW.q.shift()}
 /* which ink a new drop is: the louder a band, the likelier its ink (lows ink 1, mids ink 2, highs ink 3) */
 function wkCh(){const b=[.2+KW.sb[0],.2+KW.sb[1]*.9,.2+KW.sb[2]*.8],t=b[0]+b[1]+b[2],u=R()*t;return u<b[0]?[1,0,0]:u<b[0]+b[1]?[0,1,0]:[0,0,1]}
