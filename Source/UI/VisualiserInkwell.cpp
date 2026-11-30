@@ -27,6 +27,9 @@ void Renderer::ensureInkwell (float aspect)
     const int h = 240, w = juce::jmax (8, juce::roundToInt ((float) h * aspect));
     if (iwVel[0].w == w && iwVel[0].h == h) return;
     for (auto* t : { iwVel, iwPr, iwDye }) { t[0].make (w, h); t[1].make (w, h); }
+    // The dye's fourth channel is the anywhere plumes' own light, so it starts dark (make() clears alpha to 1)
+    glClearColor (0, 0, 0, 0);
+    for (auto& d : iwDye) { glBindFramebuffer (GL_FRAMEBUFFER, d.fbo); glClear (GL_COLOR_BUFFER_BIT); }
     iwV = iwP = iwD = 0;
     iw.seed = true;
 }
@@ -35,7 +38,7 @@ void Renderer::ensureInkwell (float aspect)
 void Renderer::iwSplat (float x, float y, float r, float a, const float* ch, float vx, float vy)
 {
     const float sw = iwVel[0].h > 0 ? (float) iwVel[0].w / (float) iwVel[0].h : 1.6f;
-    iw.q.push_back ({ sw * tri (x / sw), tri (y), r, a, { ch[0], ch[1], ch[2] }, vx, vy });
+    iw.q.push_back ({ sw * tri (x / sw), tri (y), r, a, { ch[0], ch[1], ch[2] }, vx, vy, iw.lit });
     if (iw.q.size() > 64) iw.q.erase (iw.q.begin());
 }
 
@@ -115,10 +118,10 @@ void Renderer::iwRing (float str, const Settings& S)
 
 // More sources: plumes that open anywhere on the screen, or shoot out from the middle with each band aimed its own
 // way (lows to the sides, highs upward, as set). A plume is a jet: it pushes ink out along its way for its length.
-void Renderer::iwPlume (float x, float y, float a, const float* ch, float str, const Settings& S)
+void Renderer::iwPlume (float x, float y, float a, const float* ch, float str, const Settings& S, float lit)
 {
     if (iw.plumes.size() >= 6) iw.plumes.erase (iw.plumes.begin());
-    iw.plumes.push_back ({ x, y, std::sin (a), std::cos (a), { ch[0], ch[1], ch[2] }, 0.0f, (0.25f + S.v[F::wslen] * 1.8f) * (0.7f + random.nextFloat() * 0.6f), 0.6f + str * 0.6f });
+    iw.plumes.push_back ({ x, y, std::sin (a), std::cos (a), { ch[0], ch[1], ch[2] }, 0.0f, (0.25f + S.v[F::wslen] * 1.8f) * (0.7f + random.nextFloat() * 0.6f), 0.6f + str * 0.6f, lit });
 }
 
 void Renderer::iwCentre (int i, float str, const Settings& S)
@@ -137,7 +140,7 @@ void Renderer::iwAnywhere (float str, const Settings& S)
     float ch[3];
     iwChannel (ch);
     const float x = sw * (0.08f + random.nextFloat() * 0.84f), y = 0.08f + random.nextFloat() * 0.84f;
-    iwPlume (x, y, random.nextFloat() * juce::MathConstants<float>::twoPi, ch, str, S);
+    iwPlume (x, y, random.nextFloat() * juce::MathConstants<float>::twoPi, ch, str, S, 1.0f);     // these carry their own light
 }
 
 void Renderer::iwSources (float dt, const Settings& S)
@@ -163,8 +166,10 @@ void Renderer::iwSources (float dt, const Settings& S)
     {
         pl.t += dt;
         const float k = std::sin (juce::MathConstants<float>::pi * juce::jmin (1.0f, pl.t / pl.life)) * pl.s;
+        iw.lit = pl.lit;
         iwSplat (pl.x, pl.y, r * (0.8f + 0.4f * k), dt * ink * 1.6f * k, pl.ch, pl.dx * push * dt * k, pl.dy * push * dt * k);
     }
+    iw.lit = 0.0f;
     iw.plumes.erase (std::remove_if (iw.plumes.begin(), iw.plumes.end(), [] (const InkPlume& pl) { return pl.t >= pl.life; }), iw.plumes.end());
 }
 
@@ -305,13 +310,19 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     else iw.dragging = false;
 
     const int ns = juce::jmin (16, (int) iw.q.size());
-    float sp[64] = {}, sv[32] = {}, sc[48] = {};
+    float sp[64] = {}, sv[32] = {}, sc[48] = {}, sl[16] = {};
     for (int i = 0; i < ns; ++i)
     {
         const auto& d = iw.q[(size_t) i];
         sp[i * 4] = d.x; sp[i * 4 + 1] = d.y; sp[i * 4 + 2] = d.r; sp[i * 4 + 3] = d.a;
         sv[i * 2] = d.vx; sv[i * 2 + 1] = d.vy;
         sc[i * 3] = d.ch[0]; sc[i * 3 + 1] = d.ch[1]; sc[i * 3 + 2] = d.ch[2];
+        sl[i] = d.lit;
+    }
+    // The anywhere plumes' own light: Plume light, and how much the music (loudness, a band, or the glow's envelope) feeds it
+    {
+        const float by[] = { level, iw.sb[0], iw.sb[1], iw.sb[2], iw.env }, mu = by[juce::jlimit (0, 4, S.w[C::wplby])];
+        iw.plev = ex (iw.plev, V[F::wplit] * 1.8f * ((1.0f - V[F::wplmus]) + V[F::wplmus] * clampf (mu * 1.6f)), 14.0f, 3.0f);
     }
     iw.q.erase (iw.q.begin(), iw.q.begin() + ns);
     static const float gravOf[] = { 1.0f, -1.0f, 0.3f, 0.0f, 1.3f };
@@ -399,6 +410,7 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     glUniform1i (p->u ("ns"), ns);
     glUniform4fv (p->u ("sp"), 16, sp);
     glUniform3fv (p->u ("sc"), 16, sc);
+    glUniform1fv (p->u ("sl"), 16, sl);
     glDrawArrays (GL_TRIANGLES, 0, 3);
     iwD = 1 - iwD;
 
@@ -453,6 +465,7 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     glUniform1i (p->u ("mixm"), S.w[C::wmix]);
     glUniform1i (p->u ("surf"), S.w[C::wsurface]);
     glUniform1f (p->u ("brk"), 0.0f);
+    glUniform1f (p->u ("plev"), S.w[C::wsrc] == 1 || S.w[C::wsrc] == 3 ? iw.plev : 0.0f);
     glUniform1f (p->u ("psy"), V[F::wpsy]);
     glDrawArrays (GL_TRIANGLES, 0, 3);
 

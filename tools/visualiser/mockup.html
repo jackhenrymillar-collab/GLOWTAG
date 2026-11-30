@@ -118,7 +118,7 @@ Object.assign(P,{
   wpieces:[.14,'Pieces','mp'],wmang:[0,'Angle','deg'],wmx:[.5,'Centre','pct'],wmy:[.5,'Centre','pct'],wseam:[.2,'Seam','pct'],wlines:[0,'Lines','pct'],wbend:[0,'Bend','pct'],wmturn:[.15,'Turn','pct'],wmlows:[.35,'Lows twist it','pct'],wmdrift:[.2,'Wander','pct'],wnest:[0,'Nest','pct'],wlook:[0,'Look in','pct'],wzoom:[.5,'Zoom','pct'],
   wblend:[.5,'Blend','pct'],wbleed:[.3,'Bleed','pct'],wdrift:[.1,'Hue drift','pct'],
   wcdir:[.25,'Direction','dir'],wcsway:[.6,'Meander','pct'],wwhirl:[0,'Whirlpool','pct'],wshear:[0,'Shear','pct'],wpace:[1,'Pace','pct'],
-  wsrate:[.4,'How often','pct'],wssize:[.4,'Plume size','pct'],wspush:[.5,'Push','pct'],wslen:[.4,'Plume length','pct'],waiml:[.25,'Lows go','dir'],waimm:[.125,'Mids go','dir'],waimh:[0,'Highs go','dir'],waims:[.15,'Aim spread','pct'],wlhold:[0,'Hold','pct'],
+  wsrate:[.4,'How often','pct'],wssize:[.4,'Plume size','pct'],wspush:[.5,'Push','pct'],wslen:[.4,'Plume length','pct'],waiml:[.25,'Lows go','dir'],waimm:[.125,'Mids go','dir'],waimh:[0,'Highs go','dir'],waims:[.15,'Aim spread','pct'],wplit:[.5,'Plume light','pct'],wplmus:[.7,'With music','pct'],wlhold:[0,'Hold','pct'],
   wspill:[.35,'Spill','pct'],wdepth:[.4,'Depth','pct'],wheat:[.3,'Heat','pct'],wgdet:[.45,'Detail','pct'],wtravel:[.35,'Travel','pct'],wout:[.5,'Outside light','pct'],
   wtrails:[.45,'Trails','pct'],wtdrift:[.4,'Drift','pct'],wtshift:[.1,'Colour shift','pct']});
 const OWN={ink:['hue','tint','psy','trip','trails','spin','idle','fade','swirl','drops','scale','idetail','chaos','vort','seg'],fractal:['sym','detail','zoom'],tunnel:['spacing','twist','stars']};
@@ -131,12 +131,12 @@ const WORDS={liquid:[{key:'lform',opts:['drift','lava','orbit','mirror']},{key:'
   kaleido:[{key:'kform',opts:['wheel','tiles','facets']},{key:'ktones',opts:TN},{key:'ktrails',opts:TRL},{key:'ksurface',opts:['glass','jewels','neon']},{key:'kcolour',opts:['ring','swap','flow','bands']},{key:'kpsyon',opts:['lows','mids','highs','hits']},{key:'kcut',opts:['shards','diamonds','scales','rose']}],
   sand:[{key:'sform',opts:['square','round','ripple']},{key:'stones',opts:TN},{key:'strails',opts:TRL},{key:'ssurface',opts:['grains','dust','bulbs']},{key:'smirror',opts:MIR}],
   bloom:[{key:'btype',opts:['coral','cells','maze']},{key:'bmirror',opts:MIR},{key:'btones',opts:TN},{key:'btrails',opts:TRL},{key:'bsurface',opts:['glow','lines','relief']},{key:'bcolour',opts:['ring','swap','flow','bands']},{key:'bpsyon',opts:['lows','mids','highs','hits']},{key:'bhit',opts:['seeds','ring','burn']},{key:'broot',opts:['scatter','centre','edges','cluster']}],ink:[{key:'form',opts:['blot','petals','rays','tiles']},{key:'mirror',opts:MIR},{key:'tones',opts:['one','complement','split','triad']},{key:'trails',opts:['smooth','echo']},{key:'surface',opts:['smoke','oil','neon']},{key:'icolour',opts:['ring','swap','flow','bands']},{key:'ipsyon',opts:['lows','mids','highs','hits']},{key:'ihit',opts:['splash','ripple','streak']},{key:'isrc',opts:['drift','centre','edges','drops','strokes']}],fractal:[{key:'shape',opts:['julia','kali','mandala']}],tunnel:[{key:'tform',opts:['rings','spiral','lattice','ribbons']},{key:'sides',opts:['circle','tri','square','hex']},{key:'ttones',opts:['one','complement','split','triad']},{key:'ttrails',opts:['smooth','echo']},{key:'tsurface',opts:['neon','bulbs','glass']}]};
-WORDS.inkwell=[{key:'wsurface',opts:['velvet','tank','noir','silk','ember']},{key:'wform',opts:['drops','plumes','veils','rings','tendrils']},{key:'wtones',opts:TN},{key:'wltype',opts:['off','shaft','lamp','behind','rim']},{key:'wglow',opts:['heart','fringe','veins','sparks','waves','halo']},{key:'wgwho',opts:['all','lows','mids','highs','loudest']},{key:'wtrail',opts:['smooth','echo','rise','soak']},{key:'wlfrom',opts:['loudest lows','routing','both']},{key:'wgobo',opts:['open','blinds','leaves','window','ripples']},{key:'wmtype',opts:['off','book','cross','wheel','tiles','fan']},{key:'wflip',opts:['reflect','rotate','alternate']},{key:'wmix',opts:['paint','light','layers']},{key:'wsrc',opts:['only the ink','anywhere','the centre','both']},{key:'wside',opts:['one way','both sides']}];
+WORDS.inkwell=[{key:'wsurface',opts:['velvet','tank','noir','silk','ember']},{key:'wform',opts:['drops','plumes','veils','rings','tendrils']},{key:'wtones',opts:TN},{key:'wltype',opts:['off','shaft','lamp','behind','rim']},{key:'wglow',opts:['heart','fringe','veins','sparks','waves','halo']},{key:'wgwho',opts:['all','lows','mids','highs','loudest']},{key:'wtrail',opts:['smooth','echo','rise','soak']},{key:'wlfrom',opts:['loudest lows','routing','both']},{key:'wgobo',opts:['open','blinds','leaves','window','ripples']},{key:'wmtype',opts:['off','book','cross','wheel','tiles','fan']},{key:'wflip',opts:['reflect','rotate','alternate']},{key:'wmix',opts:['paint','light','layers']},{key:'wsrc',opts:['only the ink','anywhere','the centre','both']},{key:'wside',opts:['one way','both sides']},{key:'wplby',opts:['loudness','lows','mids','highs','the glow']}];
 const INKSEC={shape:{words:['mirror'],faders:['seg','trip','depth']},colour:{words:['tones'],faders:['hue','tint','psy']},motion:{words:[],faders:['swirl','scale','idetail','chaos','vort','spin','idle']},trails:{words:['trails'],faders:['drops','fade','trails']}};
 const SRC0=['kick','snare','hat','big','trans','low','mid','high','level'],DST0=['pulse','flash','spin','stir','burst','hue','light','m1','m2','m3','m4','m5','m6'];
 const ROUTE0=[['snare','spin',1.0],['snare','burst',1.0],['snare','flash',1.0],['snare','pulse',1.0],['kick','burst',1.0],['kick','stir',1.0],['kick','pulse',1.0],['trans','pulse',1.0],['trans','stir',1.0],['level','burst',1.0],['kick','flash',1.0],['trans','flash',1.0],['level','light',0.323]];
 const S={lay:'monitor',rstyle:'matrix',focus:{kind:'src',i:3},pick:-1,band:{low:[35,140],mid:[200,2000],high:[3000,12000]},scenes:[],scene:-1,storing:false,panel:true,feed:0,page:'controls',route:ROUTE0.map(r=>r.slice()),tab:'shape',view:'full',style:'inkwell',theme:THEMES[0],rainbow:true,glow:1,full:false,v:{},w:{surface:0,form:0,mirror:2,tones:0,trails:0,shape:0,sides:3,tform:0,ttones:0,ttrails:0,tsurface:0,btype:0,ltones:2,ltrails:0,lsurface:0,lform:0,stones:0,strails:0,ssurface:0,sform:0,btones:0,btrails:0,bsurface:0,bmirror:0,lmirror:0,smirror:0,ktones:3,ktrails:0,ksurface:0,kform:0,kcolour:0,kpsyon:0,kcut:0,ztones:3,ztrails:0,zsurface:0,zform:0,zcolour:0,zpsyon:0,ptones:3,ptrails:0,psurface:0,pform:0,pcolour:0,ppsyon:0,pdir:0,psrc:0,pmirror:0,vtones:0,vtrails:0,vsurface:0,vform:0,vcolour:0,vpsyon:0,vpat:0,vmirror:0,vtape:0,vfshape:0,vlshape:0,vaspect:0,vfig:0,icolour:0,ipsyon:0,ihit:0,isrc:0,lcolour:0,lpsyon:0,lhit:0,bcolour:0,bpsyon:0,bhit:0,broot:0},last:''};
-Object.assign(S.w,{wflip:0,wform:3,wglow:1,wgobo:0,wgwho:0,wlfrom:1,wltype:0,wmix:0,wmtype:3,wside:1,wsrc:0,wsurface:0,wtones:0,wtrail:0});{const D={wbeam:0.102,wbend:0,wbillow:1,wbleed:0.454,wblend:0.836,wcontr:0.813,wcurl:0.871,wcurrent:0.711,wdark:0.626,wdepth:0.1,wdissolve:0.095,wdrift:0,wdrop:1,wfeather:0.79,wfill:0.026,wflick:0.152,wgdet:0.12,wglowin:0.1,wgsize:0.5,whaze:0.473,wheat:0.693,whue:0.193,widle:0.279,wink:0.983,wkick:0.788,wlhue:0,wlight:0.306,wlines:0,wlinger:0.38,wlook:0.819,wltint:0,wlx:0.536,wly:0.511,wmang:0.41,wmdrift:0,wmlows:0,wmturn:0,wmx:0.486,wmy:0.437,wnest:0,wopen:1,wout:0.637,wpieces:0.165,wpsy:0.49,wrim:0.812,wscale:0.96,wseam:0.845,wshadow:0.826,wshaft:0.84,wsheen:0.385,wsoft:0,wspill:0.983,wspin:0,wspread:0.946,wsway:1,wswell:0.429,wtdrift:0.793,wtendril:0.3,wthick:0.866,wtint:0.85,wtrails:0,wtravel:1,wtshift:0,wturb:0.905,wweight:0.77,wzoom:0};for(const k in D)if(P[k])P[k][0]=D[k]}for(const k in P)S.v[k]=P[k][0];
+Object.assign(S.w,{wflip:0,wform:3,wglow:1,wgobo:0,wgwho:0,wlfrom:1,wltype:0,wmix:0,wmtype:3,wplby:0,wside:1,wsrc:0,wsurface:0,wtones:0,wtrail:0});{const D={wbeam:0.102,wbend:0,wbillow:1,wbleed:0.454,wblend:0.836,wcontr:0.813,wcurl:0.871,wcurrent:0.711,wdark:0.626,wdepth:0.1,wdissolve:0.095,wdrift:0,wdrop:1,wfeather:0.79,wfill:0.026,wflick:0.152,wgdet:0.12,wglowin:0.1,wgsize:0.5,whaze:0.473,wheat:0.693,whue:0.193,widle:0.279,wink:0.983,wkick:0.788,wlhue:0,wlight:0.306,wlines:0,wlinger:0.38,wlook:0.819,wltint:0,wlx:0.536,wly:0.511,wmang:0.41,wmdrift:0,wmlows:0,wmturn:0,wmx:0.486,wmy:0.437,wnest:0,wopen:1,wout:0.637,wpieces:0.165,wpsy:0.49,wrim:0.812,wscale:0.96,wseam:0.845,wshadow:0.826,wshaft:0.84,wsheen:0.385,wsoft:0,wspill:0.983,wspin:0,wspread:0.946,wsway:1,wswell:0.429,wtdrift:0.793,wtendril:0.3,wthick:0.866,wtint:0.85,wtrails:0,wtravel:1,wtshift:0,wturb:0.905,wweight:0.77,wzoom:0};for(const k in D)if(P[k])P[k][0]=D[k]}for(const k in P)S.v[k]=P[k][0];
 S.mac=Array.from({length:6},()=>({v:0,maps:[]}));S.macLearn=-1;try{const s=JSON.parse(localStorage.getItem('gt-vis9d')||'{}');if(Array.isArray(s.mac)&&s.mac.length===6)S.mac=s.mac.map(m=>({v:+m.v||0,maps:(m.maps||[]).filter(q=>q&&q.k in P).map(q=>({k:q.k,lo:+q.lo||0,hi:+q.hi||0}))}));for(const k of['style','theme','rainbow','glow','view','rstyle','page'])if(k in s)S[k]=s[k];if(!['full','behind','off'].includes(S.view))S.view='full';if(!STYLES.includes(S.style))S.style='ink';if(!['matrix','focus','lanes'].includes(S.rstyle))S.rstyle='matrix';if(s.band)for(const k of['low','mid','high'])if(Array.isArray(s.band[k])&&s.band[k][0]>0&&s.band[k][1]>s.band[k][0])S.band[k]=[+s.band[k][0],+s.band[k][1]];if(Array.isArray(s.scenes))S.scenes=s.scenes;if(s.v)Object.assign(S.v,s.v);if(s.w)Object.assign(S.w,s.w);if(Array.isArray(s.route))S.route=s.route.filter(r=>SRC0.includes(r[0])&&DST0.includes(r[1])).map(r=>[r[0],r[1],+r[2]||0])}catch(_){}
 const save=()=>{try{localStorage.setItem('gt-vis9d',JSON.stringify({rstyle:S.rstyle,page:S.page,band:S.band,scenes:S.scenes,style:S.style,theme:S.theme,rainbow:S.rainbow,glow:S.glow,view:S.view,v:S.v,w:S.w,route:S.route,mac:S.mac}))}catch(_){}};
 const fmt=(k)=>{const v=S.v[k],f=P[k][2];if(f==='sym')return symN()+'-fold';if(f==='hue')return Math.round(v*360)+'°';if(f==='mp')return wkN()+'';if(f==='deg')return Math.round(v*180)+'°';if(f==='dir'){const d=Math.round(v*360)%360;return['up','right','down','left'][d/90]||d+'°'}if(f==='seg')return Math.round(3+v*9)+'';if(f==='vort')return Math.round(v*6)+'';if(f==='cnt')return 4+Math.round(v*8)+'';if(f==='lfo'){const s=kalLfo(v);return(s<10?s.toFixed(1):Math.round(s))+' s'}if(f==='ms'){const m=Math.round((v-.5)*160);return(m>0?'+':'')+m+' ms'}return Math.round(v*100)+'%'};
@@ -1424,12 +1424,12 @@ void main(){float dv=(texture(vel,uv+vec2(px.x,0)).x-texture(vel,uv-vec2(px.x,0)
 const WK_PROJ=HEAD+`uniform sampler2D vel,pr;uniform vec2 px;
 void main(){vec2 v=texture(vel,uv).xy,gp=vec2(texture(pr,uv+vec2(px.x,0)).r-texture(pr,uv-vec2(px.x,0)).r,texture(pr,uv+vec2(0,px.y)).r-texture(pr,uv-vec2(0,px.y)).r)/(2.*px.y);o=vec4(v-gp,0.,1.);}`;
 /* the three inks: carried, softened into each other (bleed), thinned (dissolve), drained where they leave, fed by drops and by the picture */
-const WK_DYE=HEAD+WKLIB+`uniform sampler2D dye,vel;uniform vec2 px;uniform float dt,fade,bleed,feed,detail,hold;uniform int puse,ns,drain,pmatch;uniform vec4 sp[16];uniform vec3 sc[16];uniform vec3 p1,p2,p3;
-void main(){vec2 q=vec2(uv.x*asp,uv.y),v=texture(vel,uv).xy;vec3 c=texture(dye,uv-dt*v*vec2(1./asp,1.)).rgb;
+const WK_DYE=HEAD+WKLIB+`uniform sampler2D dye,vel;uniform vec2 px;uniform float dt,fade,bleed,feed,detail,hold;uniform int puse,ns,drain,pmatch;uniform vec4 sp[16];uniform vec3 sc[16];uniform float sl[16];uniform vec3 p1,p2,p3;
+void main(){vec2 q=vec2(uv.x*asp,uv.y),v=texture(vel,uv).xy;vec4 c4=texture(dye,uv-dt*v*vec2(1./asp,1.));vec3 c=c4.rgb;float la=c4.a*fade*exp(-dt*.7);
  vec3 nb=(texture(dye,uv+vec2(px.x,0)).rgb+texture(dye,uv-vec2(px.x,0)).rgb+texture(dye,uv+vec2(0,px.y)).rgb+texture(dye,uv-vec2(0,px.y)).rgb)*.25;
  c=mix(c,nb,clamp(bleed*dt*9.,0.,.8))*fade;
  float dr=drain==0?smoothstep(.1,0.,uv.y):drain==1?smoothstep(.9,1.,uv.y):drain==2?smoothstep(.9,1.,uv.x):smoothstep(.42,.5,max(abs(uv.x-.5),abs(uv.y-.5)));c*=1.-dt*1.6*dr;
- for(int i=0;i<16;i++){if(i>=ns)break;vec2 dd=q-sp[i].xy;c+=sc[i]*sp[i].w*exp(-dot(dd,dd)/(sp[i].z*sp[i].z));}
+ for(int i=0;i<16;i++){if(i>=ns)break;vec2 dd=q-sp[i].xy;float gs=sp[i].w*exp(-dot(dd,dd)/(sp[i].z*sp[i].z));c+=sc[i]*gs;la+=sl[i]*gs;}
  if(puse>0){float sd=wkSD(q,asp);vec2 u=wkPU(q,asp);vec3 pc=textureLod(pic,clamp(u,0.,1.),1.).rgb;
   float lu=dot(pc,vec3(.3,.59,.11));vec3 w;
   /* picture colours: each part feeds the ink whose colour is nearest. the ink's colours: the picture's darks, mids and lights feed inks 1, 2 and 3 */
@@ -1442,10 +1442,10 @@ void main(){vec2 q=vec2(uv.x*asp,uv.y),v=texture(vel,uv).xy;vec3 c=texture(dye,u
   else if(puse==2){float rim=exp(-abs(sd)/.016);vec3 tg=w*1.2*(.6+.6*vn(q*12.-t*.25));c=max(c,mix(c,tg,k*rim*1.5));c*=1.-clamp(dt*hold*5.*smoothstep(.03,.07,abs(sd))*smoothstep(.3,.12,abs(sd)),0.,.6);}
   else if(puse==3)c*=1.-dt*6.*smoothstep(.004,-.004,sd);
   else{vec3 tg=w*.55*tone*(.6+.6*vn(q*6.+t*.12));c=max(c,mix(c,tg,k*ins*.6));}}
- o=vec4(min(c,vec3(2.4)),1.);}`;
+ o=vec4(min(c,vec3(2.4)),clamp(la*(1.-dt*1.6*dr),0.,2.4));}`;
 /* the picture: mirrors fold the screen onto the ink, the ink's colours are mixed like paint, light, or layers,
    and a light (shaft, lamp, behind, within or rim) is marched through the ink so thick ink throws real shadow */
-const WK_SHOW=HEAD+WKLIB+`uniform sampler2D dye;uniform vec2 mctr,lpos;uniform float sasp,rot,mang,seam,bend,nest,look,zm,mtw,npc,lev,dark,shad,soft,shaft,haze,rim,glowin,sheen,gsz,contr,beam,fill,blend,feather,lines,psy,brk,outl,spill,depth,heat,gdet,gph,gtint,hi;
+const WK_SHOW=HEAD+WKLIB+`uniform sampler2D dye;uniform vec2 mctr,lpos;uniform float sasp,rot,mang,seam,bend,nest,look,zm,mtw,npc,lev,dark,shad,soft,shaft,haze,rim,glowin,sheen,gsz,contr,beam,fill,blend,feather,lines,psy,brk,outl,spill,depth,heat,gdet,gph,gtint,hi,plev;
 uniform int mt,flip,ltype,gobo,mixm,surf,puse,gstyle;uniform vec3 lcol,fcol,gw;
 float LD;
 float sab(float x,float s){return sqrt(x*x+s*s)-s;}
@@ -1495,6 +1495,8 @@ void main(){vec2 p=(uv-.5)*vec2(asp,1.);
  G*=fs;
  vec3 GC=mix(Cg,lcol,gtint);GC=mix(GC,vec3(1.,.93,.82),heat*smoothstep(.45,1.7,G*lev));GC*=mix(1.,.55,heat*(1.-smoothstep(.1,.8,G*lev)));
  vec3 glo=GC*G*lev;
+ /* the anywhere plumes carry their own light, fed by the music (plev) */
+ {float A=texture(dye,u0).a;glo+=mix(inkCol(cs+1e-4),lcol,gtint*.5)*(1.-exp(-A*2.2))*plev*1.6;}
  float mw=cw.r+cw.g+cw.b;vec3 Cw=mix(inkCol(cw*gw+1e-4),lcol,gtint);float fsw=dot(cw,gw)/(mw+1e-4);
  vec3 halo=Cw*lev*spill*smoothstep(0.,1.3,mw)*fsw*(gstyle==5?1.5:.65);
  /* where the light is, which way it comes from, and how far it travels through the water to get here */
@@ -1555,7 +1557,7 @@ const wk={w:0,h:0,v:[],p:[],d:[],iv:0,ip:0,id:0};
 const wkN=()=>Math.round(2+S.v.wpieces*14),wkZ=()=>Math.pow(2,(.5-S.v.wzoom)*2.4),onehot=i=>[i===0?1:0,i===1?1:0,i===2?1:0];
 function ensureWk(asp){const h=240,w=Math.round(h*asp);if(wk.w===w&&wk.h===h)return;[...wk.v,...wk.p,...wk.d].forEach(t=>{gl.deleteTexture(t.t);gl.deleteFramebuffer(t.f)});
   wk.v=[mkTarget(w,h),mkTarget(w,h)];wk.p=[mkTarget(w,h),mkTarget(w,h)];wk.d=[mkTarget(w,h),mkTarget(w,h)];wk.w=w;wk.h=h;KW.seedd=true}
-function wkSplat(x,y,r,a,ch,vx=0,vy=0){const sw=wk.w/wk.h||1.6,tri=v=>1-Math.abs(1-(((v%2)+2)%2));KW.q.push({x:sw*tri(x/sw),y:tri(y),r,a,ch,vx,vy});if(KW.q.length>64)KW.q.shift()}
+function wkSplat(x,y,r,a,ch,vx=0,vy=0){const sw=wk.w/wk.h||1.6,tri=v=>1-Math.abs(1-(((v%2)+2)%2));KW.q.push({x:sw*tri(x/sw),y:tri(y),r,a,ch,vx,vy,l:wkLit});if(KW.q.length>64)KW.q.shift()}
 /* which ink a new drop is: the louder a band, the likelier its ink (lows ink 1, mids ink 2, highs ink 3) */
 function wkCh(){const b=[.2+KW.sb[0],.2+KW.sb[1]*.9,.2+KW.sb[2]*.8],t=b[0]+b[1]+b[2],u=R()*t;return u<b[0]?[1,0,0]:u<b[0]+b[1]?[0,1,0]:[0,0,1]}
 function wkEmit(dt,sw,fm){const V=S.v,ink=V.wink*2,lv=.35+F.lvl*.9,sz=.012+V.wdrop*.05,spr=V.wspread;
@@ -1566,15 +1568,15 @@ function wkEmit(dt,sw,fm){const V=S.v,ink=V.wink*2,lv=.35+F.lvl*.9,sz=.012+V.wdr
   else if(fm===3){wkSplat(sw*.5,.5,sz*1.1,dt*ink*.7,wkCh());KW.acc+=dt*.75*V.wink*lv;if(KW.acc>1){KW.acc=0;wkRing(.5)}}
   else{const n=4+Math.round(spr*4);for(let i=0;i<n;i++){const x=sw*(.5+((i+.5)/n-.5)*(.4+spr*.55)+.012*Math.sin(T*.3+i*2.1)),b=KW.sb[i%3];wkSplat(x,.96,sz*.8,dt*ink*(.6+2.4*b),onehot(i%3))}}}
 /* more sources: plumes that open anywhere on the screen, or shoot out from the middle, each band aimed its own way */
-const wkAim=i=>[S.v.waiml,S.v.waimm,S.v.waimh][i]*6.2832;
-function wkPlume(x,y,a,ch,str){const V=S.v;if(KW.pl.length>=6)KW.pl.shift();KW.pl.push({x,y,dx:Math.sin(a),dy:Math.cos(a),ch,t:0,life:(.25+V.wslen*1.8)*(.7+R()*.6),s:.6+str*.6})}
+let wkLit=0;const wkAim=i=>[S.v.waiml,S.v.waimm,S.v.waimh][i]*6.2832;
+function wkPlume(x,y,a,ch,str,lit=0){const V=S.v;if(KW.pl.length>=6)KW.pl.shift();KW.pl.push({x,y,dx:Math.sin(a),dy:Math.cos(a),ch,lit,t:0,life:(.25+V.wslen*1.8)*(.7+R()*.6),s:.6+str*.6})}
 function wkCentre(i,str){const V=S.v,sw=wk.w/wk.h||1.6;let a=wkAim(i)+(R()-.5)*V.waims*3.2;if(S.w.wside===1&&R()<.5)a=-a;wkPlume(sw*.5+Math.sin(a)*.02,.5+Math.cos(a)*.02,a,onehot(i),str)}
-function wkAnywhere(str){const sw=wk.w/wk.h||1.6;wkPlume(sw*(.08+R()*.84),.08+R()*.84,R()*6.2832,wkCh(),str)}
+function wkAnywhere(str){const sw=wk.w/wk.h||1.6;wkPlume(sw*(.08+R()*.84),.08+R()*.84,R()*6.2832,wkCh(),str,1)}
 function wkSources(dt){const V=S.v,src=S.w.wsrc,any=src===1||src===3,ctr=src===2||src===3,rate=.15+V.wsrate*V.wsrate*4;
   if(ctr)for(let i=0;i<3;i++){const b=KW.sb[i];KW.sacc[i]+=dt*rate*b*b*2.2;if(KW.sacc[i]>1){KW.sacc[i]=0;wkCentre(i,b)}}
   if(any){KW.aacc+=dt*rate*Math.max(0,F.lvl-.08)*1.6;if(KW.aacc>1){KW.aacc=0;wkAnywhere(F.lvl)}}
   const ink=V.wink*2,r=.012+V.wssize*.05,pu=.4+V.wspush*4.5;
-  KW.pl=KW.pl.filter(p=>{p.t+=dt;const k=Math.sin(Math.PI*Math.min(1,p.t/p.life))*p.s;wkSplat(p.x,p.y,r*(.8+.4*k),dt*ink*1.6*k,p.ch,p.dx*pu*dt*k,p.dy*pu*dt*k);return p.t<p.life})}
+  KW.pl=KW.pl.filter(p=>{p.t+=dt;const k=Math.sin(Math.PI*Math.min(1,p.t/p.life))*p.s;wkLit=p.lit;wkSplat(p.x,p.y,r*(.8+.4*k),dt*ink*1.6*k,p.ch,p.dx*pu*dt*k,p.dy*pu*dt*k);return p.t<p.life});wkLit=0}
 function wkRing(str){const a=R()*6.2832,sw=wk.w/wk.h||1.6,sp=S.v.wkick*1.9*(.5+str)*(.3+S.v.wbillow*1.5);wkSplat(sw*.5+Math.cos(a)*.03,.5+Math.sin(a)*.03,.03+S.v.wdrop*.04,.9,wkCh(),Math.cos(a)*sp,Math.sin(a)*sp)}
 /* a hit (burst on the routing page): a bigger drop, puff or ring depending on what the ink is doing; it also loosens the picture's shape so it can re-form */
 function wkBurst(str){const V=S.v,fm=S.w.wform,sw=wk.w/wk.h||1.6,k=V.wkick*1.8*(.5+str),src=S.w.wsrc;
@@ -1616,7 +1618,9 @@ function wkRender(W,H,dt,asp,common){
   const sy=V.wsway*.16,lp=[(V.wlx-.5)*asp+sy*Math.sin(T*.11)+sy*.5*KW.sb[1]*Math.sin(T*.7),(V.wly-.5)+sy*.7*Math.cos(T*.083)];
   wkEmit(dt*pace,sw,fm);wkSources(dt*pace);
   if(drag&&drag.screen&&drag.u){const q=wkMap((drag.u[0]-.5)*asp,drag.u[1]-.5);if(KW.dq){const vx=clamp((q[0]-KW.dq[0])/ds,-4,4),vy=clamp((q[1]-KW.dq[1])/ds,-4,4);wkSplat(q[0],q[1],.035,dt*2.5,wkCh(),vx*.25,vy*.25)}else wkSplat(q[0],q[1],.05,.6,wkCh());KW.dq=q}else KW.dq=null;
-  const use=KW.q.splice(0,16),sp=new Float32Array(64),sv=new Float32Array(32),sc=new Float32Array(48);use.forEach((s,i)=>{sp.set([s.x,s.y,s.r,s.a],i*4);sv.set([s.vx,s.vy],i*2);sc.set(s.ch,i*3)});
+  const use=KW.q.splice(0,16),sp=new Float32Array(64),sv=new Float32Array(32),sc=new Float32Array(48),sl=new Float32Array(16);use.forEach((s,i)=>{sp.set([s.x,s.y,s.r,s.a],i*4);sv.set([s.vx,s.vy],i*2);sc.set(s.ch,i*3);sl[i]=s.l||0});
+  /* the anywhere plumes' light: Plume light, and how much the music (loudness, a band, or the glow's own envelope) feeds it */
+  {const mu=[F.lvl,KW.sb[0],KW.sb[1],KW.sb[2],KW.env][S.w.wplby]||0,tg=V.wplit*1.8*((1-V.wplmus)+V.wplmus*clamp(mu*1.6));KW.plev=ex(KW.plev||0,tg,14,3)}
   KW.cph=(KW.cph||0)+dt*.04*pace;const grav=[1,-1,.3,0,1.3][fm]*V.wweight*.75,ca=V.wcdir*6.2832+V.wcsway*Math.PI*Math.sin(KW.cph),cm=V.wcurrent*(fm===2?.6:.3),cur=[(fm===2?.1:0)+cm*Math.sin(ca),cm*Math.cos(ca)];
   /* 1 velocity */
   let pr=PR.wvel;common(pr);gl.uniform1f(pr.u('asp'),sw);wkTo(wk.v[1-wk.iv]);wkBind(pr,[['vel',wk.v[wk.iv].t],['dye',wk.d[wk.id].t],['pic',PIC.tex],['pic2',PIC.tex2]]);wkPic(pr);
@@ -1630,7 +1634,7 @@ function wkRender(W,H,dt,asp,common){
   const raw=PIC.raw||[[.8,.8,.8],[.5,.5,.5],[.2,.2,.2]];
   pr=PR.wdye;common(pr);gl.uniform1f(pr.u('asp'),sw);wkTo(wk.d[1-wk.id]);wkBind(pr,[['dye',wk.d[wk.id].t],['vel',wk.v[wk.iv].t],['pic',PIC.tex],['pic2',PIC.tex2]]);wkPic(pr);
   gl.uniform2f(pr.u('px'),px[0],px[1]);gl.uniform1f(pr.u('dt'),ds);gl.uniform1f(pr.u('fade'),Math.exp(-ds*(.015+V.wdissolve*V.wdissolve*.55+Math.pow(V.wdissolve,5)*1.5)));gl.uniform1f(pr.u('bleed'),V.wbleed);gl.uniform1f(pr.u('feed'),0);gl.uniform1f(pr.u('detail'),.6);
-  gl.uniform1i(pr.u('drain'),[0,1,2,3,0][fm]);gl.uniform1i(pr.u('pmatch'),0);gl.uniform1f(pr.u('hold'),0);gl.uniform1i(pr.u('ns'),use.length);gl.uniform4fv(pr.u('sp'),sp);gl.uniform3fv(pr.u('sc'),sc);raw.forEach((c,i)=>gl.uniform3fv(pr.u('p'+(i+1)),c));gl.drawArrays(gl.TRIANGLES,0,3);wk.id=1-wk.id;
+  gl.uniform1i(pr.u('drain'),[0,1,2,3,0][fm]);gl.uniform1i(pr.u('pmatch'),0);gl.uniform1f(pr.u('hold'),0);gl.uniform1i(pr.u('ns'),use.length);gl.uniform4fv(pr.u('sp'),sp);gl.uniform3fv(pr.u('sc'),sc);gl.uniform1fv(pr.u('sl'),sl);raw.forEach((c,i)=>gl.uniform3fv(pr.u('p'+(i+1)),c));gl.drawArrays(gl.TRIANGLES,0,3);wk.id=1-wk.id;
   /* 5 the picture */
   pr=PR.wshow;common(pr);{const cc=cols(M.hue*90+KW.hd).map(v3);cc.forEach((c,i)=>gl.uniform3fv(pr.u('c'+(i+1)),c))}
   gl.bindFramebuffer(gl.FRAMEBUFFER,tr.c.f);gl.viewport(0,0,W,H);wkBind(pr,[['dye',wk.d[wk.id].t],['pic',PIC.tex],['pic2',PIC.tex2]]);wkPic(pr);
@@ -1639,7 +1643,7 @@ function wkRender(W,H,dt,asp,common){
   gl.uniform1f(pr.u('nest'),V.wnest);gl.uniform1f(pr.u('look'),V.wlook);gl.uniform1f(pr.u('zm'),wkZ());gl.uniform1f(pr.u('mtw'),KW.turn+KW.tw);gl.uniform1f(pr.u('npc'),wkN());gl.uniform1i(pr.u('mt'),S.w.wmtype);gl.uniform1i(pr.u('flip'),S.w.wflip);
   gl.uniform1f(pr.u('lev'),lev);gl.uniform1i(pr.u('ltype'),[-1,0,1,2,4][S.w.wltype]);gl.uniform1f(pr.u('outl'),lev*V.wout*1.3);gl.uniform1i(pr.u('gstyle'),S.w.wglow);gl.uniform3fv(pr.u('gw'),KW.gw.map(g=>Math.max(g,.02)));gl.uniform1f(pr.u('gph'),KW.gph);gl.uniform1f(pr.u('hi'),KW.sb[2]);gl.uniform1f(pr.u('gtint'),V.wltint*.85);for(const k of['spill','depth','heat'])gl.uniform1f(pr.u(k),V['w'+k]);gl.uniform1f(pr.u('gdet'),V.wgdet);gl.uniform1i(pr.u('gobo'),S.w.wgobo);gl.uniform1f(pr.u('gsz'),V.wgsize);
   for(const k of['dark','shad','soft','shaft','haze','rim','glowin','sheen','contr','beam','fill','blend','feather','lines'])gl.uniform1f(pr.u(k),V[{shad:'wshadow'}[k]||'w'+k]);
-  gl.uniform1i(pr.u('mixm'),S.w.wmix);gl.uniform1i(pr.u('surf'),S.w.wsurface);gl.uniform1f(pr.u('brk'),0);gl.uniform1f(pr.u('psy'),V.wpsy);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.uniform1i(pr.u('mixm'),S.w.wmix);gl.uniform1i(pr.u('surf'),S.w.wsurface);gl.uniform1f(pr.u('brk'),0);gl.uniform1f(pr.u('plev'),S.w.wsrc===1||S.w.wsrc===3?KW.plev:0);gl.uniform1f(pr.u('psy'),V.wpsy);gl.drawArrays(gl.TRIANGLES,0,3);
   wkTrail(W,H,dt,asp,Math.abs(V.wpsy))}
 
 /* ================= layout + drawing ================= */
@@ -2491,11 +2495,12 @@ Object.assign(CARD,{
     gfader(c,'wtrails',x,y+122,w,nc(),'comet');gfader(c,'wtdrift',x,y+170,w,nc(),'');gfader(c,'wtshift',x,y+218,w,nc(),'rainbow');
     cap(c,S.v.wtrails<.02?'trails are off: raise Trails':'with no music, trails still follow the ink',x,y+250)},
   sources(c,x,y0,w){hd(c,'the ink','where it comes from');const y=y0+62,hw=(w-28)/2,x2=x+hw+28,src=S.w.wsrc,cc=nc();
-    picRow(c,'also from','wsrc',x,y+12,(w-86)/4,['only the ink','anywhere','the centre','both']);cap(c,WSCAP[src],x,y+60);
-    const none=!src,aim=src<2,dk={wsrate:none,wssize:none,wspush:none,wslen:none,waiml:aim,waimm:aim,waimh:aim,waims:aim},cl=k=>dk[k]?WDIM:nc();
-    ['wink','wdrop','wspread','wfeather','wdissolve','wsrate','wssize'].forEach((k,i)=>gfader(c,k,x,y+92+i*34,hw,cl(k),''));
-    ['wspush','wslen','waiml','waimm','waimh','waims'].forEach((k,i)=>gfader(c,k,x2,y+92+i*34,hw,cl(k),''));
-    const kw=word(c,'aim',x2,y+296,15,aim?WDIM:cc,false);words(c,['one way','both sides'],x2+kw+12,y+296,17,aim?WDIM:cc,S.w.wside,'opt',11,'wside')}});
+    picRow(c,'also from','wsrc',x,y+12,(w-86)/4,['only the ink','anywhere','the centre','both']);
+    const none=!src,aim=src<2,lit=src!==1&&src!==3,dk={wsrate:none,wssize:none,wspush:none,wslen:none,waiml:aim,waimm:aim,waimh:aim,waims:aim,wplit:lit,wplmus:lit},cl=k=>dk[k]?WDIM:nc();
+    const kl=word(c,'plumes lit by',x,y+66,15,lit?WDIM:cc,false);words(c,['loudness','lows','mids','highs','the glow'],x+kl+12,y+66,17,lit?WDIM:cc,S.w.wplby,'opt',10,'wplby');
+    ['wink','wdrop','wspread','wfeather','wdissolve','wsrate','wssize','waims'].forEach((k,i)=>gfader(c,k,x,y+92+i*30,hw,cl(k),''));
+    ['wspush','wslen','wplit','wplmus','waiml','waimm','waimh'].forEach((k,i)=>gfader(c,k,x2,y+92+i*30,hw,cl(k),''));
+    const kw=word(c,'aim',x2,y+92+7*30,15,aim?WDIM:cc,false);words(c,['one way','both sides'],x2+kw+12,y+92+7*30,17,aim?WDIM:cc,S.w.wside,'opt',11,'wside')}});
 /* the looks and the ways the ink moves, as pictures for the bar along the top */
 {const wav=(cx,cy,o,amp,k,ph)=>Array.from({length:17},(_,i)=>{const t=i/16;return[cx-15+t*30,cy+o+amp*Math.sin(t*k+ph)]}),drop=(cx,cy,s)=>Array.from({length:25},(_,i)=>{const a=i/24*6.2832;return[cx+9*s*Math.sin(a)*Math.pow(Math.abs(Math.sin(a/2)),1.3),cy+1-13*s*Math.cos(a)]});
 Object.assign(ICON,{
@@ -2598,6 +2603,8 @@ Object.assign(TVG,{
   waimm(c,x,y,v,col){const ar=(x0,y0,a,l,col,off)=>{const ex=x0+Math.sin(a)*l,ey=y0-Math.cos(a)*l;Tq(c,[[x0,y0],[ex,ey]],col,off);Tq(c,[[ex-Math.sin(a-.5)*4,ey+Math.cos(a-.5)*4],[ex,ey],[ex-Math.sin(a+.5)*4,ey+Math.cos(a+.5)*4]],col,off)};bulb(c,x,y,col,.8,1.8);const a=v*6.2832;ar(x,y,a,12,col)},
   waimh(c,x,y,v,col){const ar=(x0,y0,a,l,col,off)=>{const ex=x0+Math.sin(a)*l,ey=y0-Math.cos(a)*l;Tq(c,[[x0,y0],[ex,ey]],col,off);Tq(c,[[ex-Math.sin(a-.5)*4,ey+Math.cos(a-.5)*4],[ex,ey],[ex-Math.sin(a+.5)*4,ey+Math.cos(a+.5)*4]],col,off)};bulb(c,x,y,col,.8,1.8);const a=v*6.2832;ar(x,y,a,12,col)},
   waims(c,x,y,v,col){const ar=(x0,y0,a,l,col,off)=>{const ex=x0+Math.sin(a)*l,ey=y0-Math.cos(a)*l;Tq(c,[[x0,y0],[ex,ey]],col,off);Tq(c,[[ex-Math.sin(a-.5)*4,ey+Math.cos(a-.5)*4],[ex,ey],[ex-Math.sin(a+.5)*4,ey+Math.cos(a+.5)*4]],col,off)};const n=1+2*Math.round(v*2);for(let i=0;i<n;i++){const a=n<2?0:(i/(n-1)-.5)*(.4+v*2.2);ar(x,y+9,a,18,col,i!==(n-1)/2)}},
+  wplit(c,x,y,v,col){Tq(c,Rq(x,y+2,5,16,a=>5+1*Math.sin(a*3)),col);bulb(c,x,y+2,col,.2+v*.8,2+v*3);for(let i=0;i<6;i++){const a=i*1.047;Tq(c,[[x+Math.cos(a)*8,y+2+Math.sin(a)*8],[x+Math.cos(a)*(9+v*4),y+2+Math.sin(a)*(9+v*4)]],col,v<.05,.4)}},
+  wplmus(c,x,y,v,col){Tq(c,Pq(20,t=>[x-15+t*30,y+6-Math.abs(Math.sin(t*9))*v*12]),col);bulb(c,x+11,y-8,col,.3+v*.7,1.5+v*2)},
   wlhold(c,x,y,v,col){const h=v*.5;Tq(c,Pq(24,t=>[x-15+t*30,y+9-18*(t<.06?t/.06:t<.06+h?1:Math.exp(-(t-.06-h)*6))]),col)}})}
 /* ---------- macros: six knobs in the top bar. Map any faders to one, each with its own range (where the macro's 0 and its max land on that fader);
    a mapped fader then follows the macro, and the routing page can move the macro with the music ---------- */

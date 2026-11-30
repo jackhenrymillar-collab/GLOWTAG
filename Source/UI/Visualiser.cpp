@@ -2546,20 +2546,19 @@ struct Visualiser::Draw
     // Where the ink comes from: the drops and plumes of the form at the top, and the extra sources
     void iwSources (float x, float y0, float w)
     {
-        static const char* const srcCaps[] = { "the ink comes only from the form chosen at the top", "plumes open anywhere on the screen, set off by the music",
-                                               "plumes shoot out from the middle; each band aims its own way", "plumes open anywhere, and shoot out from the middle" };
         heading ("the ink", x, y0 + 28.0f, "where it comes from");
         const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
         const int src = juce::jlimit (0, 3, S().w[C::wsrc]);
         picRow (C::wsrc, x, y + 12.0f, (w - 86.0f) / 4.0f, { "only the ink", "anywhere", "the centre", "both" }, "also from");
-        cap (srcCaps[src], x, y + 60.0f);
-        const bool none = src == 0, noAim = src < 2;
-        auto off = [&] (int k) { return (none && (k == F::wsrate || k == F::wssize || k == F::wspush || k == F::wslen)) || (noAim && (k == F::waiml || k == F::waimm || k == F::waimh || k == F::waims)); };
-        const int left[] = { F::wink, F::wdrop, F::wspread, F::wfeather, F::wdissolve, F::wsrate, F::wssize };
-        const int right[] = { F::wspush, F::wslen, F::waiml, F::waimm, F::waimh, F::waims };
-        for (int i = 0; i < 7; ++i) iwFader (left[i], x, y + 92.0f + (float) i * 34.0f, hw, plain, off (left[i]));
-        for (int i = 0; i < 6; ++i) iwFader (right[i], x2, y + 92.0f + (float) i * 34.0f, hw, plain, off (right[i]));
-        iwWords ("aim", C::wside, { "one way", "both sides" }, x2, y + 296.0f, 11.0f, noAim ? dimmed : nc());
+        const bool none = src == 0, noAim = src < 2, unlit = src != 1 && src != 3;
+        auto off = [&] (int k) { return (none && (k == F::wsrate || k == F::wssize || k == F::wspush || k == F::wslen)) || (noAim && (k == F::waiml || k == F::waimm || k == F::waimh || k == F::waims))
+                                        || (unlit && (k == F::wplit || k == F::wplmus)); };
+        iwWords ("plumes lit by", C::wplby, { "loudness", "lows", "mids", "highs", "the glow" }, x, y + 66.0f, 10.0f, unlit ? dimmed : nc());
+        const int left[] = { F::wink, F::wdrop, F::wspread, F::wfeather, F::wdissolve, F::wsrate, F::wssize, F::waims };
+        const int right[] = { F::wspush, F::wslen, F::wplit, F::wplmus, F::waiml, F::waimm, F::waimh };
+        for (int i = 0; i < 8; ++i) iwFader (left[i], x, y + 92.0f + (float) i * 30.0f, hw, plain, off (left[i]));
+        for (int i = 0; i < 7; ++i) iwFader (right[i], x2, y + 92.0f + (float) i * 30.0f, hw, plain, off (right[i]));
+        iwWords ("aim", C::wside, { "one way", "both sides" }, x2, y + 92.0f + 7.0f * 30.0f, 11.0f, noAim ? dimmed : nc());
     }
 
     void trailsRow (float x, float y) { wrow ("trails", S().trailModeKey(), { "smooth", "echo" }, x, y, nc()); }
@@ -3682,7 +3681,7 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     choice ("inkwell", "outside light", C::wltype, 5); choice ("inkwell", "glow", C::wglow, 6); choice ("inkwell", "which ink", C::wgwho, 5);
     choice ("inkwell", "trail kind", C::wtrail, 4); choice ("inkwell", "glow comes in on", C::wlfrom, 3); choice ("inkwell", "through", C::wgobo, 5);
     choice ("inkwell", "mirrors", C::wmtype, 6); choice ("inkwell", "copies", C::wflip, 3); choice ("inkwell", "mix like", C::wmix, 3);
-    choice ("inkwell", "also from", C::wsrc, 4); choice ("inkwell", "aim", C::wside, 2);
+    choice ("inkwell", "also from", C::wsrc, 4); choice ("inkwell", "aim", C::wside, 2); choice ("inkwell", "plumes lit by", C::wplby, 5);
     for (int i = 0; i < numMacros; ++i)
     {
         P p; p.group = "inkwell"; p.name = "macro " + juce::String (i + 1); p.target = { AutoTarget::vis, 4, i };

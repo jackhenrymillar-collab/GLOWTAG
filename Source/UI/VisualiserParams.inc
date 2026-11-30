@@ -317,6 +317,8 @@
     X (waimm, .125f, "Mids go", dir) \
     X (waimh, 0.0f, "Highs go", dir) \
     X (waims, .15f, "Aim spread", pct) \
+    X (wplit, .5f, "Plume light", pct) \
+    X (wplmus, .7f, "With music", pct) \
     X (wlhold, 0.0f, "Hold", pct) \
     X (wspill, 0.983f, "Spill", pct) \
     X (wdepth, 0.1f, "Depth", pct) \
@@ -410,6 +412,7 @@
     Y (wltype, 0) \
     Y (wmix, 0) \
     Y (wmtype, 3) \
+    Y (wplby, 0) \
     Y (wside, 1) \
     Y (wsrc, 0) \
     Y (wsurface, 0) \
