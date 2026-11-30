@@ -13,7 +13,7 @@ struct AutoTarget
 {
     enum Kind : int { none, knob, mixer, vis, morph };
     int kind = none;
-    int module = 0;     // knob, morph: the module's id.  vis: 0 fader, 1 choice, 2 cable strength, 3 mode
+    int module = 0;     // knob, morph: the module's id.  vis: 0 fader, 1 choice, 2 cable strength, 3 mode, 4 inkwell macro
     int param = 0;      // knob: the module's control.  mixer: MixParam.  vis: the setting's index
 
     bool operator== (const AutoTarget& o) const { return kind == o.kind && module == o.module && param == o.param; }

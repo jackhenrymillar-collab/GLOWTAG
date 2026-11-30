@@ -131,6 +131,7 @@ std::shared_ptr<const Picture> Picture::from (const juce::Image& source, int sam
         for (size_t k = 0; k < 3; ++k)
         {
             const Rgb c { centres[k][0] / 255.0f, centres[k][1] / 255.0f, centres[k][2] / 255.0f };
+            pic->raw[k] = { c[0], c[1], c[2] };
             const float b = juce::jmax (c[0], c[1], c[2]), t = clamp01 ((b - 0.05f) / 0.15f), mix = t * t * (3.0f - 2.0f * t), gain = juce::jmax (1.0f, 0.7f / juce::jmax (b, 0.08f));
             static const float pale[] = { 0.7f, 0.74f, 0.8f };
             for (size_t q = 0; q < 3; ++q) pic->palette[k][q] = pale[q] + (c[q] * gain - pale[q]) * mix;
