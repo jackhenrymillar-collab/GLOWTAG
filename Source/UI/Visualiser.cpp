@@ -353,7 +353,9 @@ void Visualiser::loadPicture (const juce::File& file)
         return;
     }
     setPicture (read);
-    settings.style = pictureStyle;
+    // Inkwell keeps a dropped picture and goes to its picture look; any other mode goes to Picture
+    if (settings.style == inkwell) settings.w[C::wsurface] = 5;
+    else settings.style = pictureStyle;
     last = "picture: " + file.getFileName();
     edited = true;
     relayout();
@@ -1114,7 +1116,7 @@ struct Visualiser::Draw
     // Picture buttons: the look (row 0) and the form (row 1) of the mode
     static int iconCount (int style, int row)
     {
-        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 7 }, { 5, 5 } };
+        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 7 }, { 6, 5 } };
         return counts[style][row];
     }
     void iconRow (int row, float x, float y, float bw, juce::Colour c)
@@ -1127,7 +1129,7 @@ struct Visualiser::Draw
                                                             { { "soft", "glass", "neon" }, { "petals", "scales", "spikes" } },
                                                             { { "smoke", "oil", "neon" }, { "pours", "beats", "parts", "melts" } },
                                                             { { "tube", "grille", "mono" }, { "scope", "glitch", "synth", "feedback", "scan", "vhs", "video" } },
-                                                            { { "velvet", "tank", "noir", "silk", "ember" }, { "drops", "plumes", "veils", "rings", "tendrils" } } };
+                                                            { { "velvet", "tank", "noir", "silk", "ember", "picture" }, { "drops", "plumes", "veils", "rings", "tendrils" } } };
         const int style = S().style, key = row == 0 ? S().surfaceKey() : S().formKey();
         const float wordSize = style == inkwell ? juce::jlimit (11.0f, 14.0f, bw * 0.22f) : style == tvStyle && row == 1 ? 14.0f : 16.0f;       // six channels (or five of each): their names are set a little smaller
         for (int i = 0; i < iconCount (style, row); ++i)
@@ -2659,6 +2661,94 @@ struct Visualiser::Draw
         cap (S().v[F::wtrails] < 0.02f ? "trails are off: raise Trails" : "with no music, trails still follow the ink", x, y + 250.0f);
     }
 
+    // The picture look's card, in place of mirrors. The picture in the ink: in front (ink gathers behind it), edge
+    // flash (ink bursts out from its outline, never over it), or pools, traces and casts; what makes it stand out
+    // against the ink; and a simple count of mirrors
+    void iwPicture (float x, float y0, float w)
+    {
+        static const char* const useCaps[] = { "the picture sits in front; ink gathers behind it",
+                                               "ink flashes out from the outline, never over it", "the ink is drawn into the shape and pools there",
+                                               "the ink runs round the outline and keeps drawing it", "light only gets through the shape" };
+        heading ("picture", x, y0 + 28.0f, "in the ink");
+        auto* self = &v;
+        const float y = y0 + 60.0f, ts = 46.0f;
+        const auto col = nc();
+        const int use = juce::jlimit (0, 4, S().w[C::wpuse]);
+        const bool front = use < 2, flash = use == 1;
+        auto tile = [&] (float tx, auto&& draw)
+        {
+            const juce::Rectangle<float> frame (tx, y - 6.0f, ts, ts);
+            {
+                juce::Graphics::ScopedSaveState state (g);
+                juce::Path round;
+                round.addRoundedRectangle (frame, 8.0f);
+                g.reduceClipRegion (round);
+                g.setColour (juce::Colour (0xff0a0a0c));
+                g.fillRect (frame);
+                if (v.pic != nullptr) draw (frame);
+            }
+            tube (Neon::roundRect (tx, y - 6.0f, ts, ts, 8.0f), col, 0.6f);
+            ui (frame, [self] { self->choosePicture(); });
+        };
+        auto fit = [&] (juce::Rectangle<float> f)
+        {
+            const float a = v.pic->aspect, dw = a >= 1.0f ? ts : ts * a, dh = a >= 1.0f ? ts / a : ts;
+            return juce::Rectangle<float> (f.getX() + (ts - dw) * 0.5f, f.getY() + (ts - dh) * 0.5f, dw, dh);
+        };
+        tile (x, [&] (juce::Rectangle<float> f)
+        {
+            if (! v.pic->small.isValid()) return;
+            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+            g.drawImage (v.pic->small, fit (f));
+        });
+        // The shape that was found, in the card's colour
+        tile (x + ts + 10.0f, [&] (juce::Rectangle<float> f)
+        {
+            const int n = 128, step = Picture::size / n;
+            juce::Image shape (juce::Image::ARGB, n, n, true);
+            {
+                juce::Image::BitmapData px (shape, juce::Image::BitmapData::writeOnly);
+                for (int yy = 0; yy < n; ++yy)
+                    for (int xx = 0; xx < n; ++xx)
+                    {
+                        const auto a = v.pic->pixels[(size_t) (((Picture::size - 1 - yy * step) * Picture::size + xx * step) * 4 + 3)];
+                        px.setPixelColour (xx, yy, col.withAlpha ((float) a / 255.0f * 0.85f));
+                    }
+            }
+            g.drawImage (shape, fit (f));
+        });
+        const float rx = x + 2.0f * ts + 26.0f, cw = word ("choose", rx, y + 8.0f, 18.0f, col, true);
+        ui ({ rx - 4.0f, y - 12.0f, cw + 8.0f, 26.0f }, [self] { self->choosePicture(); });
+        cap ("or drop one on the visualiser", rx, y + 22.0f);
+        const float tw0 = word ("try", rx, y + 40.0f, 14.0f, col, false);
+        words ({ "moon", "flower", "sunset" }, rx + tw0 + 12.0f, y + 40.0f, 15.0f, col, v.pic != nullptr ? v.pic->sample : -1, 10.0f,
+               [self] (int i)
+               {
+                   self->setPicture (Picture::builtIn (i));
+                   self->edited = true;
+                   self->changed();
+                   self->last = {};
+               }, false);
+        picRow (C::wpuse, x, y + 56.0f, (w + 6.0f) / 5.0f, { "in front", "edge flash", "pools", "traces", "casts" });
+        cap (useCaps[use], x, y + 106.0f);
+        iwWords ("flash on", C::wpon, { "hits", "loudest lows", "loudness" }, x, y + 128.0f, 10.0f, flash ? col : dimmed);
+        const float hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
+        auto off = [&] (int k)
+        {
+            if (k == F::wpsz || k == F::wphold) return false;
+            if (k == F::wpflash || k == F::wpreach) return ! flash;
+            return ! front;
+        };
+        const int left[] = { F::wpsz, F::wphold, F::wpshow, F::wplift, F::wpmus };
+        const int right[] = { F::wpglow, F::wpback, F::wpshad, F::wpflash, F::wpreach };
+        for (int i = 0; i < 5; ++i)
+        {
+            iwFader (left[i], x, y + 160.0f + (float) i * 29.0f, hw, plain, off (left[i]));
+            iwFader (right[i], x2, y + 160.0f + (float) i * 29.0f, hw, plain, off (right[i]));
+        }
+        iwWords ("mirrors", C::wpmir, { "off", "2", "4", "6", "8" }, x, y + 304.0f, 14.0f, col);
+    }
+
     // Where the ink comes from: the drops and plumes of the form at the top, and the extra sources
     void iwSources (float x, float y0, float w)
     {
@@ -3304,7 +3394,7 @@ struct Visualiser::Draw
             case cColour:  iwColour (0.0f, 0.0f, w); return true;
             case cMotion:  iwPattern (0.0f, 0.0f, w); return true;
             case cSignal:  iwShadows (0.0f, 0.0f, w); return true;
-            case cHits:    iwMirrors (0.0f, 0.0f, w); return true;
+            case cHits:    if (S().w[C::wsurface] == 5) iwPicture (0.0f, 0.0f, w); else iwMirrors (0.0f, 0.0f, w); return true;
             case cSpecial: iwSources (0.0f, 0.0f, w); return true;
             case cTrails:  iwTrails (0.0f, 0.0f, w); return true;
             default:       return false;
@@ -3806,13 +3896,14 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     for (int k : { F::bplfo, F::bprate, F::bpsway, F::bwash, F::bhitk, F::bage, F::bwither, F::blean, F::bsap }) fader ("bloom", k);
     choice ("bloom", "colours", C::bcolour, 4); choice ("bloom", "sway with", C::bpsyon, 4); choice ("bloom", "hit", C::bhit, 3); choice ("bloom", "grows from", C::broot, 4);
     for (int k = F::whue; k <= F::wtshift; ++k) fader ("inkwell", k);
-    choice ("inkwell", "look", C::wsurface, 5); choice ("inkwell", "the ink", C::wform, 5); choice ("inkwell", "tones", C::wtones, 4);
+    choice ("inkwell", "look", C::wsurface, 6); choice ("inkwell", "the ink", C::wform, 5); choice ("inkwell", "tones", C::wtones, 4);
     choice ("inkwell", "outside light", C::wltype, 5); choice ("inkwell", "glow", C::wglow, 6); choice ("inkwell", "which ink", C::wgwho, 5);
     choice ("inkwell", "trail kind", C::wtrail, 4); choice ("inkwell", "glow comes in on", C::wlfrom, 3); choice ("inkwell", "through", C::wgobo, 5);
     choice ("inkwell", "mirrors", C::wmtype, 6); choice ("inkwell", "copies", C::wflip, 3); choice ("inkwell", "mix like", C::wmix, 3);
     choice ("inkwell", "also from", C::wsrc, 4); choice ("inkwell", "aim", C::wside, 2); choice ("inkwell", "plumes lit by", C::wplby, 5);
     for (int k : { F::vvspeed, F::vvbright, F::vvtint, F::vvpump, F::vvjump }) fader ("tv", k);      // the video channel
     choice ("tv", "video fit", C::vvfit, 2);
+    choice ("inkwell", "picture use", C::wpuse, 5); choice ("inkwell", "flash on", C::wpon, 3); choice ("inkwell", "picture mirrors", C::wpmir, 5);
     for (int i = 0; i < numMacros; ++i)
     {
         P p; p.group = "macros"; p.name = "macro " + juce::String (i + 1); p.target = { AutoTarget::vis, 4, i };
