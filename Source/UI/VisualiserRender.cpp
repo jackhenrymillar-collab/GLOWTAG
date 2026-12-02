@@ -848,8 +848,8 @@ void Renderer::trailOut (int W, int H, float dt, float aspect, float amount, boo
 void Renderer::frame (const Settings& given, VisListener& ear, double latency, const Out& o, juce::Point<float> drag, Readout& readout, const std::shared_ptr<const Picture>& image)
 {
     if (! ok || o.w < 8 || o.h < 8) return;
-    // Inkwell's macros set the faders that follow them, on a copy that everything below reads
-    const bool macros = given.style == inkwell;
+    // The macros set the faders that follow them (in any mode), on a copy that everything below reads
+    const bool macros = std::any_of (given.mac.begin(), given.mac.end(), [] (const Settings::Macro& m) { return ! m.maps.empty(); });
     if (macros) { withMacros = given; withMacros.applyMacros (macEff); }
     const Settings& S = macros ? withMacros : given;
     const double wall = juce::Time::getMillisecondCounterHiRes() * 0.001;
