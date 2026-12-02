@@ -319,6 +319,16 @@
     X (waims, .15f, "Aim spread", pct) \
     X (wplit, .5f, "Plume light", pct) \
     X (wplmus, .7f, "With music", pct) \
+    X (wpsz, .6f, "Size", pct) \
+    X (wphold, .5f, "Hold", pct) \
+    X (wpshow, 1.0f, "Picture", pct) \
+    X (wplift, .5f, "Lift", pct) \
+    X (wpmus, .4f, "With music", pct) \
+    X (wpglow, .35f, "Outline", pct) \
+    X (wpback, .4f, "Backlight", pct) \
+    X (wpshad, .5f, "Shadow", pct) \
+    X (wpflash, .5f, "Flash", pct) \
+    X (wpreach, .5f, "Reach", pct) \
     X (wlhold, 0.0f, "Hold", pct) \
     X (wspill, 0.983f, "Spill", pct) \
     X (wdepth, 0.1f, "Depth", pct) \
@@ -412,7 +422,10 @@
     Y (wltype, 0) \
     Y (wmix, 0) \
     Y (wmtype, 3) \
+    Y (wpage, 0) \
     Y (wplby, 0) \
+    Y (wpon, 0) \
+    Y (wpuse, 0) \
     Y (wside, 1) \
     Y (wsrc, 0) \
     Y (wsurface, 0) \

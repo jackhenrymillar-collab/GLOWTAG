@@ -173,8 +173,54 @@ void Renderer::iwSources (float dt, const Settings& S)
     iw.plumes.erase (std::remove_if (iw.plumes.begin(), iw.plumes.end(), [] (const InkPlume& pl) { return pl.t >= pl.life; }), iw.plumes.end());
 }
 
-// A hit (burst on the routing page): a bigger drop, puff or ring depending on what the ink is doing, and a plume
-// from the extra sources when they are on
+// The picture's use as the shader knows it: off, in front (5), edge flash (6), pools (1), traces (2), casts (4)
+int Renderer::iwUse (const Settings& S) const
+{
+    static const int useOf[] = { 0, 5, 6, 1, 2, 4 };
+    return picture != nullptr ? useOf[juce::jlimit (0, 5, S.w[C::wpuse])] : 0;
+}
+
+// Edge flash: ink bursts out from points along the picture's outline, lit like the anywhere plumes
+void Renderer::iwFlash (float str, const Settings& S)
+{
+    if (iwUse (S) != 6 || iwVel[0].h == 0) return;
+    if (iw.edgesFor != picture.get())
+    {
+        iw.edgesFor = picture.get();
+        iw.edges.clear();
+        const int m = Picture::grid;
+        const auto& d = picture->distance;
+        const float ax = picture->aspect >= 1.0f ? 1.0f : picture->aspect, ay = picture->aspect >= 1.0f ? 1.0f / picture->aspect : 1.0f;
+        auto g = [&] (int i) { return d[(size_t) i * 2] - d[(size_t) i * 2 + 1]; };
+        for (int yy = 1; yy < m - 1; yy += 2)
+            for (int xx = 1; xx < m - 1; xx += 2)
+            {
+                const int i = yy * m + xx;
+                if (g (i) > 0.0f || (g (i + 1) <= 0.0f && g (i - 1) <= 0.0f && g (i + m) <= 0.0f && g (i - m) <= 0.0f)) continue;
+                const float gx = (g (i + 1) - g (i - 1)) / ax, gy = (g (i + m) - g (i - m)) / ay, l = juce::jmax (1e-6f, std::hypot (gx, gy));
+                iw.edges.push_back ({ ((float) xx + 0.5f) / (float) m, ((float) yy + 0.5f) / (float) m, gx / l, gy / l });
+            }
+        while (iw.edges.size() > 700) iw.edges.erase (iw.edges.begin() + random.nextInt ((int) iw.edges.size()));
+    }
+    if (iw.edges.empty()) return;
+    const auto& V = S.v;
+    const float sw = (float) iwVel[0].w / (float) iwVel[0].h, z = 0.3f + V[F::wpsz] * 0.75f, a = picture->aspect;
+    const float ex = a >= 1.0f ? z : z * a, ey = a >= 1.0f ? z / a : z, sp = (0.3f + V[F::wpreach] * 2.4f) * (0.6f + str);
+    const int n = 3 + juce::roundToInt (V[F::wpflash] * 12.0f);
+    float ch[3];
+    iw.lit = 1.0f;
+    for (int i = 0; i < n; ++i)
+    {
+        const auto& e = iw.edges[(size_t) random.nextInt ((int) iw.edges.size())];
+        iwChannel (ch);
+        iwSplat ((e[0] - 0.5f) * ex + sw * 0.5f + e[2] * 0.012f, (e[1] - 0.5f) * ey + 0.5f + e[3] * 0.012f, 0.01f + V[F::wpflash] * 0.02f,
+                 (0.4f + str) * (0.5f + V[F::wpflash]), ch, e[2] * sp, e[3] * sp);
+    }
+    iw.lit = 0.0f;
+}
+
+// A hit (burst on the routing page): a bigger drop, puff or ring depending on what the ink is doing, a plume from
+// the extra sources when they are on, and a flash from the picture's edges when that is how it is used
 void Renderer::iwBurst (float str, const Settings& S)
 {
     if (iwVel[0].h == 0) return;
@@ -182,6 +228,7 @@ void Renderer::iwBurst (float str, const Settings& S)
     auto R = [this] { return random.nextFloat(); };
     const int fm = S.w[C::wform];
     const float sw = (float) iwVel[0].w / (float) iwVel[0].h, k = V[F::wkick] * 1.8f * (0.5f + str);
+    if (S.w[C::wpon] == 0) iwFlash (str, S);
     const int src = S.w[C::wsrc];
     if (src == 1 || src == 3) iwAnywhere (str, S);
     if (src == 2 || src == 3) iwCentre (iw.sb[0] >= iw.sb[1] && iw.sb[0] >= iw.sb[2] ? 0 : iw.sb[1] >= iw.sb[2] ? 1 : 2, str, S);
@@ -202,6 +249,7 @@ void Renderer::iwBurst (float str, const Settings& S)
 // The loudest lows: they wake the glow, send a wave through it, and give the mirrors a twist that springs back
 void Renderer::iwLow (float str, const Settings& S)
 {
+    if (S.w[C::wpon] == 1) iwFlash (str, S);
     iw.gpk += str * 0.6f;
     iw.lo = juce::jmax (iw.lo, juce::jmin (1.2f, str * 1.15f));
     if (++iw.wn % 4 == 0) iw.wd = -iw.wd;
@@ -294,6 +342,11 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
 
     iwEmit (dt * pace, sw, fm, S);
     iwSources (dt * pace, S);
+    if (S.w[C::wpon] == 2 && iwUse (S) == 6)
+    {
+        iw.facc += dt * pace * juce::jmax (0.0f, level - 0.06f) * (0.6f + V[F::wpflash] * 5.0f);
+        if (iw.facc > 1.0f) { iw.facc = 0.0f; iwFlash (level, S); }
+    }
     if (drag.x >= 0.0f)
     {
         const auto q = iwMap ((drag.x - 0.5f) * asp, drag.y - 0.5f, S);
@@ -339,12 +392,13 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
         for (auto& [n, tex] : list) { glActiveTexture (GL_TEXTURE0 + (GLenum) i); glBindTexture (GL_TEXTURE_2D, tex); glUniform1i (p.u (n), i); ++i; }
         glActiveTexture (GL_TEXTURE0);
     };
-    // Inkwell no longer uses a picture; the shaders keep their picture paths switched off
-    auto usePic = [] (Program& p)
+    const float pictureAspect = picture != nullptr ? picture->aspect : 1.0f;
+    const int use = iwUse (S);
+    auto usePic = [&] (Program& p)
     {
-        glUniform1f (p.u ("psz"), 1.0f);
-        glUniform1f (p.u ("pasp"), 1.0f);
-        glUniform1i (p.u ("puse"), 0);
+        glUniform1f (p.u ("psz"), 0.3f + V[F::wpsz] * 0.75f);
+        glUniform1f (p.u ("pasp"), pictureAspect);
+        glUniform1i (p.u ("puse"), use);
     };
 
     // 1 velocity
@@ -362,7 +416,7 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     glUniform1f (p->u ("turb"), V[F::wturb] * 1.4f);
     glUniform1f (p->u ("tsc"), 1.2f + (1.0f - V[F::wscale]) * 5.0f);
     glUniform1f (p->u ("tend"), V[F::wtendril] * (fm == 4 ? 1.6f : 1.0f));
-    glUniform1f (p->u ("hold"), 0.0f);
+    glUniform1f (p->u ("hold"), V[F::wphold]);
     glUniform1f (p->u ("brk"), 0.0f);
     glUniform1f (p->u ("whirl"), V[F::wwhirl] * V[F::wwhirl]);
     glUniform1f (p->u ("shear"), V[F::wshear]);
@@ -402,11 +456,11 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     glUniform1f (p->u ("dt"), ds);
     glUniform1f (p->u ("fade"), std::exp (-ds * (0.015f + V[F::wdissolve] * V[F::wdissolve] * 0.55f + std::pow (V[F::wdissolve], 5.0f) * 1.5f)));
     glUniform1f (p->u ("bleed"), V[F::wbleed]);
-    glUniform1f (p->u ("feed"), 0.0f);
+    glUniform1f (p->u ("feed"), 1.0f);
     glUniform1f (p->u ("detail"), 0.6f);
     glUniform1i (p->u ("drain"), drainOf[juce::jlimit (0, 4, fm)]);
     glUniform1i (p->u ("pmatch"), 0);
-    glUniform1f (p->u ("hold"), 0.0f);
+    glUniform1f (p->u ("hold"), V[F::wphold]);
     glUniform1i (p->u ("ns"), ns);
     glUniform4fv (p->u ("sp"), 16, sp);
     glUniform3fv (p->u ("sc"), 16, sc);
@@ -465,7 +519,14 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     glUniform1i (p->u ("mixm"), S.w[C::wmix]);
     glUniform1i (p->u ("surf"), S.w[C::wsurface]);
     glUniform1f (p->u ("brk"), 0.0f);
-    glUniform1f (p->u ("plev"), S.w[C::wsrc] == 1 || S.w[C::wsrc] == 3 ? iw.plev : 0.0f);
+    glUniform1f (p->u ("plev"), S.w[C::wsrc] == 1 || S.w[C::wsrc] == 3 || use == 6 ? iw.plev : 0.0f);
+    // The picture in front: how much of it shows, its lift, outline, backlight and shadow, and what the music adds
+    glUniform1f (p->u ("pshow"), V[F::wpshow]);
+    glUniform1f (p->u ("plift"), V[F::wplift]);
+    glUniform1f (p->u ("pglow"), V[F::wpglow]);
+    glUniform1f (p->u ("pback"), V[F::wpback]);
+    glUniform1f (p->u ("pshad"), V[F::wpshad]);
+    glUniform1f (p->u ("pmu"), V[F::wpmus] * juce::jmin (1.2f, iw.env));
     glUniform1f (p->u ("psy"), V[F::wpsy]);
     glDrawArrays (GL_TRIANGLES, 0, 3);
 

@@ -344,7 +344,9 @@ void Visualiser::loadPicture (const juce::File& file)
         return;
     }
     setPicture (read);
-    settings.style = pictureStyle;
+    // Inkwell keeps a dropped picture and puts it in front, on its picture page; any other mode goes to Picture
+    if (settings.style == inkwell) { settings.w[C::wpage] = 1; if (settings.w[C::wpuse] == 0) settings.w[C::wpuse] = 1; }
+    else settings.style = pictureStyle;
     last = "picture: " + file.getFileName();
     edited = true;
     relayout();
@@ -2543,10 +2545,101 @@ struct Visualiser::Draw
         cap (S().v[F::wtrails] < 0.02f ? "trails are off: raise Trails" : "with no music, trails still follow the ink", x, y + 250.0f);
     }
 
+    // The picture in the ink: in front (ink gathers behind it), edge flash (ink bursts out from its outline, never
+    // over it), or the older pools, traces and casts; and what makes it stand out against the ink
+    void iwPicture (float x, float y0, float w)
+    {
+        static const char* const useCaps[] = { "drop a picture on the visualiser, or choose one", "the picture sits in front; ink gathers behind it",
+                                               "ink flashes out from the outline, never over it", "the ink is drawn into the shape and pools there",
+                                               "the ink runs round the outline and keeps drawing it", "light only gets through the shape" };
+        auto* self = &v;
+        const float y = y0 + 60.0f, ts = 46.0f;
+        const auto col = nc();
+        const int use = juce::jlimit (0, 5, S().w[C::wpuse]);
+        const bool front = use == 1 || use == 2, flash = use == 2;
+        auto tile = [&] (float tx, auto&& draw)
+        {
+            const juce::Rectangle<float> frame (tx, y - 6.0f, ts, ts);
+            {
+                juce::Graphics::ScopedSaveState state (g);
+                juce::Path round;
+                round.addRoundedRectangle (frame, 8.0f);
+                g.reduceClipRegion (round);
+                g.setColour (juce::Colour (0xff0a0a0c));
+                g.fillRect (frame);
+                if (v.pic != nullptr) draw (frame);
+            }
+            tube (Neon::roundRect (tx, y - 6.0f, ts, ts, 8.0f), col, 0.6f);
+            ui (frame, [self] { self->choosePicture(); });
+        };
+        auto fit = [&] (juce::Rectangle<float> f)
+        {
+            const float a = v.pic->aspect, dw = a >= 1.0f ? ts : ts * a, dh = a >= 1.0f ? ts / a : ts;
+            return juce::Rectangle<float> (f.getX() + (ts - dw) * 0.5f, f.getY() + (ts - dh) * 0.5f, dw, dh);
+        };
+        tile (x, [&] (juce::Rectangle<float> f)
+        {
+            if (! v.pic->small.isValid()) return;
+            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+            g.drawImage (v.pic->small, fit (f));
+        });
+        // The shape that was found, in the card's colour
+        tile (x + ts + 10.0f, [&] (juce::Rectangle<float> f)
+        {
+            const int n = 128, step = Picture::size / n;
+            juce::Image shape (juce::Image::ARGB, n, n, true);
+            {
+                juce::Image::BitmapData px (shape, juce::Image::BitmapData::writeOnly);
+                for (int yy = 0; yy < n; ++yy)
+                    for (int xx = 0; xx < n; ++xx)
+                    {
+                        const auto a = v.pic->pixels[(size_t) (((Picture::size - 1 - yy * step) * Picture::size + xx * step) * 4 + 3)];
+                        px.setPixelColour (xx, yy, col.withAlpha ((float) a / 255.0f * 0.85f));
+                    }
+            }
+            g.drawImage (shape, fit (f));
+        });
+        const float rx = x + 2.0f * ts + 26.0f, cw = word ("choose", rx, y + 8.0f, 18.0f, col, true);
+        ui ({ rx - 4.0f, y - 12.0f, cw + 8.0f, 26.0f }, [self] { self->choosePicture(); });
+        cap ("or drop one on the visualiser", rx, y + 22.0f);
+        const float tw0 = word ("try", rx, y + 40.0f, 14.0f, col, false);
+        words ({ "moon", "flower", "sunset" }, rx + tw0 + 12.0f, y + 40.0f, 15.0f, col, v.pic != nullptr ? v.pic->sample : -1, 10.0f,
+               [self] (int i)
+               {
+                   self->setPicture (Picture::builtIn (i));
+                   if (self->settings.w[C::wpuse] == 0) self->settings.w[C::wpuse] = 1;
+                   self->edited = true;
+                   self->changed();
+                   self->last = {};
+               }, false);
+        picRow (C::wpuse, x, y + 56.0f, (w + 6.0f) / 6.0f, { "off", "in front", "edge flash", "pools", "traces", "casts" });
+        cap (useCaps[use], x, y + 106.0f);
+        iwWords ("flash on", C::wpon, { "hits", "loudest lows", "loudness" }, x, y + 128.0f, 10.0f, flash ? col : dimmed);
+        const float hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
+        auto off = [&] (int k)
+        {
+            if (k == F::wpsz || k == F::wphold) return use == 0;
+            if (k == F::wpflash || k == F::wpreach) return ! flash;
+            return ! front;
+        };
+        const int left[] = { F::wpsz, F::wphold, F::wpshow, F::wplift, F::wpmus };
+        const int right[] = { F::wpglow, F::wpback, F::wpshad, F::wpflash, F::wpreach };
+        for (int i = 0; i < 5; ++i)
+        {
+            iwFader (left[i], x, y + 160.0f + (float) i * 29.0f, hw, plain, off (left[i]));
+            iwFader (right[i], x2, y + 160.0f + (float) i * 29.0f, hw, plain, off (right[i]));
+        }
+    }
+
     // Where the ink comes from: the drops and plumes of the form at the top, and the extra sources
     void iwSources (float x, float y0, float w)
     {
-        heading ("the ink", x, y0 + 28.0f, "where it comes from");
+        // Two pages: where the ink comes from, and the picture in the ink
+        const int page = S().w[C::wpage];
+        heading (page ? "picture" : "the ink", x, y0 + 28.0f, page ? "in the ink" : "where it comes from");
+        words ({ "ink", "picture" }, x + w - 118.0f, y0 + 30.0f, 15.0f, nc(), page, 10.0f,
+               [this_ = &v] (int i) { this_->settings.w[C::wpage] = i; this_->edited = true; this_->changed(); });
+        if (page != 0) { iwPicture (x, y0, w); return; }
         const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
         const int src = juce::jlimit (0, 3, S().w[C::wsrc]);
         picRow (C::wsrc, x, y + 12.0f, (w - 86.0f) / 4.0f, { "only the ink", "anywhere", "the centre", "both" }, "also from");
@@ -3682,6 +3775,7 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     choice ("inkwell", "trail kind", C::wtrail, 4); choice ("inkwell", "glow comes in on", C::wlfrom, 3); choice ("inkwell", "through", C::wgobo, 5);
     choice ("inkwell", "mirrors", C::wmtype, 6); choice ("inkwell", "copies", C::wflip, 3); choice ("inkwell", "mix like", C::wmix, 3);
     choice ("inkwell", "also from", C::wsrc, 4); choice ("inkwell", "aim", C::wside, 2); choice ("inkwell", "plumes lit by", C::wplby, 5);
+    choice ("inkwell", "picture use", C::wpuse, 6); choice ("inkwell", "flash on", C::wpon, 3);
     for (int i = 0; i < numMacros; ++i)
     {
         P p; p.group = "inkwell"; p.name = "macro " + juce::String (i + 1); p.target = { AutoTarget::vis, 4, i };

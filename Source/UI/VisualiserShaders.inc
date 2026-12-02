@@ -854,9 +854,11 @@ void main(){vec2 q=vec2(uv.x*asp,uv.y),v0=texture(vel,uv).xy,v=texture(vel,uv-dt
  float wc=cu(uv);vec2 N=vec2(abs(cu(uv+vec2(px.x*4.,0)))-abs(cu(uv-vec2(px.x*4.,0))),abs(cu(uv+vec2(0,px.y*4.)))-abs(cu(uv-vec2(0,px.y*4.))));float nl=length(N);N/=nl+1e-5;
  v+=curl*dt*clamp(vec2(N.y,-N.x)*wc*smoothstep(.002,.02,nl)*7.,-.8,.8);
  for(int i=0;i<16;i++){if(i>=ns)break;vec2 dd=q-sp[i].xy;v+=sv[i]*exp(-dot(dd,dd)/(sp[i].z*sp[i].z));}
- if(puse>0&&puse<4){float sd=wkSD(q,asp);vec2 gr=wkSG(q,asp);gr/=length(gr)+1e-4;float h=hold*(1.-brk);vec2 tg=vec2(-gr.y,gr.x);
+ if((puse>0&&puse<4)||puse>=5){float sd=wkSD(q,asp);vec2 gr=wkSG(q,asp);gr/=length(gr)+1e-4;float h=hold*(1.-brk);vec2 tg=vec2(-gr.y,gr.x);
   if(puse==1){v+=-gr*h*dt*1.2*smoothstep(.5,.1,sd)*step(0.,sd);float ins=smoothstep(.01,-.03,sd);v*=1.-clamp(ins*h*dt*9.,0.,.9);v+=tg*h*dt*.25*ins;}
   else if(puse==2){float nr=exp(-abs(sd)/.05);v=mix(v,tg*.35*h,clamp(nr*h*dt*6.,0.,.6));v-=gr*sd*h*dt*24.*exp(-abs(sd)/.12);}
+  else if(puse==5){float ins=smoothstep(.01,-.03,sd);v+=-gr*h*dt*1.4*smoothstep(.35,.04,sd)*step(0.,sd);v*=1.-clamp(ins*h*dt*5.,0.,.85);v+=tg*h*dt*.2*ins;}
+  else if(puse==6){float ins=smoothstep(.006,-.006,sd);v=mix(v,gr*.25,ins);v+=gr*dt*2.*exp(-abs(sd)/.02);}
   else{float ins=smoothstep(.006,-.006,sd);v=mix(v,gr*.12,ins*min(1.,h*1.5));v+=gr*h*dt*3.*exp(-abs(sd)/.025);}}
  float l=length(v);if(l>2.2)v*=2.2/l;o=vec4(v,0.,1.);})GLSL";
 static const char* const WK_JAC = R"GLSL(#version 330 core
@@ -908,7 +910,8 @@ void main(){vec2 q=vec2(uv.x*asp,uv.y),v=texture(vel,uv).xy;vec4 c4=texture(dye,
  c=mix(c,nb,clamp(bleed*dt*9.,0.,.8))*fade;
  float dr=drain==0?smoothstep(.1,0.,uv.y):drain==1?smoothstep(.9,1.,uv.y):drain==2?smoothstep(.9,1.,uv.x):smoothstep(.42,.5,max(abs(uv.x-.5),abs(uv.y-.5)));c*=1.-dt*1.6*dr;
  for(int i=0;i<16;i++){if(i>=ns)break;vec2 dd=q-sp[i].xy;float gs=sp[i].w*exp(-dot(dd,dd)/(sp[i].z*sp[i].z));c+=sc[i]*gs;la+=sl[i]*gs;}
- if(puse>0){float sd=wkSD(q,asp);vec2 u=wkPU(q,asp);vec3 pc=textureLod(pic,clamp(u,0.,1.),1.).rgb;
+ if(puse==6){float ins=smoothstep(.004,-.004,wkSD(q,asp)),k6=1.-clamp(dt*14.*ins,0.,1.);c*=k6;la*=k6;}
+ else if(puse>0&&puse<5){float sd=wkSD(q,asp);vec2 u=wkPU(q,asp);vec3 pc=textureLod(pic,clamp(u,0.,1.),1.).rgb;
   float lu=dot(pc,vec3(.3,.59,.11));vec3 w;
   /* picture colours: each part feeds the ink whose colour is nearest. the ink's colours: the picture's darks, mids and lights feed inks 1, 2 and 3 */
   if(pmatch==1)w=vec3(exp(-dot(pc-p1,pc-p1)*7.),exp(-dot(pc-p2,pc-p2)*7.),exp(-dot(pc-p3,pc-p3)*7.));
@@ -937,7 +940,7 @@ vec2 wkE(){return pasp>=1.?vec2(psz,psz/pasp):vec2(psz*pasp,psz);}
 vec2 wkPU(vec2 q,float sa){return (q-vec2(sa*.5,.5))/wkE()+.5;}
 float wkSD(vec2 q,float sa){vec2 e=wkE(),u=(q-vec2(sa*.5,.5))/e+.5,s=texture(pic2,clamp(u,0.,1.)).rg;return (s.r-s.g)*psz+length(max(abs(u-.5)-.5,0.)*e);}
 vec2 wkSG(vec2 q,float sa){float e=.006;return vec2(wkSD(q+vec2(e,0),sa)-wkSD(q-vec2(e,0),sa),wkSD(q+vec2(0,e),sa)-wkSD(q-vec2(0,e),sa))/(2.*e);}
-uniform sampler2D dye;uniform vec2 mctr,lpos;uniform float sasp,rot,mang,seam,bend,nest,look,zm,mtw,npc,lev,dark,shad,soft,shaft,haze,rim,glowin,sheen,gsz,contr,beam,fill,blend,feather,lines,psy,brk,outl,spill,depth,heat,gdet,gph,gtint,hi,plev;
+uniform sampler2D dye;uniform vec2 mctr,lpos;uniform float sasp,rot,mang,seam,bend,nest,look,zm,mtw,npc,lev,dark,shad,soft,shaft,haze,rim,glowin,sheen,gsz,contr,beam,fill,blend,feather,lines,psy,brk,outl,spill,depth,heat,gdet,gph,gtint,hi,plev,pshow,plift,pglow,pback,pshad,pmu;
 uniform int mt,flip,ltype,gobo,mixm,surf,puse,gstyle;uniform vec3 lcol,fcol,gw;
 float LD;
 float sab(float x,float s){return sqrt(x*x+s*s)-s;}
@@ -1020,6 +1023,13 @@ void main(){vec2 p=(uv-.5)*vec2(asp,1.);
  col=max(col,0.);col=pow(col,vec3(1.+contr*.8))*(1.+contr*.7);
  if(abs(psy)>.001){float band=al*2.6+length(p)*3.5-t*.5+low*1.5;col=max(hrot(col,psy*(2.2*sin(band)+1.4*sin(band*.37+t*.3))),0.);}
  col/=1.+max(col.r,max(col.g,col.b))*.25;
+ /* the picture in front: a shadow and a backlight in the water round it, the picture itself (or its dark shape), and a lit outline; the music lifts it */
+ if(puse>=5){vec2 qq=u0*vec2(sasp,1.);float sd=wkSD(qq,sasp),ins=smoothstep(.003,-.003,sd),ou=max(sd,0.);
+  vec3 pc=texture(pic,clamp(wkPU(qq,sasp),0.,1.)).rgb;pc=pow(pc,vec3(1.-plift*.45))*(.55+plift*.9)*(1.+pmu*.7);
+  col*=1.-pshad*.85*exp(-ou/.05)*(1.-ins);
+  col+=lcol*pback*exp(-ou/(.02+.08*pback))*(1.-ins)*(.35+pmu*.9)*.9;
+  col=mix(col,pc*pshow,ins);
+  col+=mix(lcol,inkCol(cs+1e-4),.5)*exp(-abs(sd)/.006)*pglow*(.5+pmu*1.2);}
  o=vec4(col,1.);})GLSL";
 static const char* const WK_TRAIL = R"GLSL(#version 330 core
 precision highp float;in vec2 uv;out vec4 o;

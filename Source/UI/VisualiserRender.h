@@ -142,11 +142,13 @@ private:
     struct
     {
         float gph = 0.0f, gpk = 0.0f, gw[3] = { 1.0f, 1.0f, 1.0f }, sb[3] = {}, lo = 0.0f, lev = 0.0f, tw = 0.0f, tv = 0.0f, turn = 0.0f, wd = 1.0f;
-        float acc = 0.0f, mc[2] = {}, hd = 0.0f, echo = 0.0f, dq[2] = {}, sacc[3] = {}, aacc = 0.0f, env = 0.0f, eh = 0.0f, cph = 0.0f, plev = 0.0f, lit = 0.0f;
+        float acc = 0.0f, mc[2] = {}, hd = 0.0f, echo = 0.0f, dq[2] = {}, sacc[3] = {}, aacc = 0.0f, env = 0.0f, eh = 0.0f, cph = 0.0f, plev = 0.0f, lit = 0.0f, facc = 0.0f;
         int wn = 0;
         bool seed = true, dragging = false;
         std::vector<InkDrop> q;
         std::vector<InkPlume> plumes;
+        std::vector<std::array<float, 4>> edges;     // points on the picture's outline (u, v) and the way out from each
+        const Picture* edgesFor = nullptr;
     } iw;
     Program iwVelProg, iwJacProg, iwProjProg, iwDyeProg, iwShowProg, iwTrailProg;
     Target iwVel[2], iwPr[2], iwDye[2];
@@ -162,6 +164,8 @@ private:
     void iwCentre (int band, float strength, const Settings&);
     void iwAnywhere (float strength, const Settings&);
     void iwSources (float dt, const Settings&);
+    int iwUse (const Settings&) const;
+    void iwFlash (float strength, const Settings&);
     void iwBurst (float strength, const Settings&);
     void iwLow (float strength, const Settings&);
     juce::Point<float> iwMap (float x, float y, const Settings&);
