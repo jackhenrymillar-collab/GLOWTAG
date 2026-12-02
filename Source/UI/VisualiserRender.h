@@ -142,7 +142,7 @@ private:
     void drawTv (const Settings&, float dt, int W, int H, float aspect, const Out&, Readout&);
 
     // Inkwell: real fluid ink (velocity, pressure, dye) worked out small, then shown through its mirrors with the
-    // ink as its own light. Its macros are applied to a copy of the settings before anything reads them.
+    // ink as its own light. The macros (any mode) are applied to a copy of the settings before anything reads them.
     struct InkDrop { float x, y, r, a, ch[3], vx, vy, lit; };
     struct InkPlume { float x, y, dx, dy, ch[3], t, life, s, lit; };
     struct

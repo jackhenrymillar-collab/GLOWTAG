@@ -792,7 +792,8 @@ struct Visualiser::Draw
         };
     }
     juce::String name (int key) { return juce::String (faderLabel (key)).toLowerCase(); }
-    void valTxt (int key, float x, float y, Neon::Align al = Neon::Align::right) { small (faderText (key, S().v[(size_t) key]), x, y, grey, al); }
+    // A control's value (left out while it follows a macro: the macro's mark under it shows where it really is)
+    void valTxt (int key, float x, float y, Neon::Align al = Neon::Align::right) { if (S().mapOf (key) == nullptr) small (faderText (key, S().v[(size_t) key]), x, y, grey, al); }
 
     // A row of sign words, one lit
     float words (const juce::StringArray& list, float x, float y, float size, juce::Colour c, int selected, float gap, std::function<void (int)> pick, bool setting = true)
@@ -816,7 +817,8 @@ struct Visualiser::Draw
         if (val > 0.01f) tube ({ { x, y + h }, { x, y + h - h * val } }, c);
         Neon::bulb (g, x, y + h - h * val, c, 1.0f, 5.5f);
         word (label.isEmpty() ? name (key) : label, x, y + h + 22.0f, 14.0f, c, true, Neon::Align::centre);
-        hit ({ x - 24.0f, y - 10.0f, 48.0f, h + 38.0f }, [set = setter (key), y, h] (float, float py) { set ((y + h - py) / h); }, {}, resetOf (key));
+        keyHit (key, { x - 24.0f, y - 10.0f, 48.0f, h + 38.0f }, [y, h] (float, float py) { return (y + h - py) / h; });
+        macroMark (key, x - 20.0f, y + h + 28.0f, 40.0f, c, true);
         dyn ({ x + 8.0f, y - 4.0f, 8.0f, h + 8.0f }, [=] (juce::Graphics& gg) { const float lv = juce::jlimit (0.0f, 1.0f, signal()); Neon::bulb (gg, x + 12.0f, y + h - h * val * lv, c, 0.3f + lv * 0.7f, 3.0f); });
     }
 
@@ -836,12 +838,13 @@ struct Visualiser::Draw
         Neon::bulb (g, cx + std::cos (a) * R, cy + std::sin (a) * R, c, 1.0f, 5.5f);
         word (label.isEmpty() ? name (key) : label, cx, cy + R + 20.0f, 14.0f, c, true, Neon::Align::centre);
         valTxt (key, cx, cy + R + 34.0f, Neon::Align::centre);
-        hit ({ cx - R - 12.0f, cy - R - 12.0f, R * 2.0f + 24.0f, R * 2.0f + 50.0f }, [set = setter (key), cx, cy, a0, a1] (float px, float py)
+        keyHit (key, { cx - R - 12.0f, cy - R - 12.0f, R * 2.0f + 24.0f, R * 2.0f + 50.0f }, [cx, cy, a0, a1] (float px, float py)
         {
             float t = std::atan2 (py - cy, px - cx);
             if (t < juce::MathConstants<float>::halfPi) t += juce::MathConstants<float>::twoPi;
-            set ((t - a0) / (a1 - a0));
-        }, {}, resetOf (key));
+            return (t - a0) / (a1 - a0);
+        });
+        macroMark (key, cx - R, cy + R + 22.0f, R * 2.0f, c, true);
         const float inner = R - 9.0f;
         dyn ({ cx - inner, cy - inner, inner * 2.0f, inner * 2.0f }, [=] (juce::Graphics& gg)
         {
@@ -907,22 +910,43 @@ struct Visualiser::Draw
     }
 
     //==========================================================================
-    // Inkwell's macros. A fader that follows a macro is drawn plain, with its moving part on the live layer (the
-    // macro can move it with the music without the card being drawn again), and a mark under it for its range.
+    // The macros, in every mode. A fader that follows a macro is drawn plain, with its moving part on the live
+    // layer (the macro can move it with the music without the card being drawn again), and a mark under it for
+    // its range.
     void faderHit (int key, float x, float y, float w)
     {
-        const juce::Rectangle<float> box (x - 10.0f, y - 30.0f, w + 20.0f, 46.0f);
-        if (S().style != inkwell) { hit (box, [set = setter (key), x, w] (float px, float) { set ((px - x) / w); }, {}, resetOf (key)); return; }
+        keyHit (key, { x - 10.0f, y - 30.0f, w + 20.0f, 46.0f }, [x, w] (float px, float) { return (px - x) / w; });
+    }
+    // Any control that sets one fader: `at` turns a pointer position into its value. While a macro is being mapped
+    // a tap adds it to the macro, and a control that follows a macro stays where the macro puts it.
+    void keyHit (int key, juce::Rectangle<float> box, std::function<float (float, float)> at)
+    {
         auto* self = &v;
-        // A double-click leaves a fader alone while it follows a macro or while one is being mapped
-        hit (box, [self, set = setter (key), key, x, w] (float px, float) { self->macroFaderDrag (key, (px - x) / w, px, set); },
+        // A double-click leaves a control alone while it follows a macro or while one is being mapped
+        hit (box, [self, set = setter (key), key, at] (float px, float py) { self->macroFaderDrag (key, at (px, py), px, py, set); },
              [self] { self->macPress = {}; self->macPress.pending = true; },
              [self, key, reset = resetOf (key)] { if (self->macLearn < 0 && self->settings.mapOf (key) == nullptr) reset(); },
              [self] { self->macroFaderUp(); });
     }
+    // Under one of the drawn controls (a dial, a tray, a thermometer...): its macro range, with a lamp on it
+    // that shows where the macro has it right now. `centred` is for the narrow ones: the line takes the place
+    // of the value, with the macro's number after it.
+    void macroMark (int key, float x, float y, float w, juce::Colour c, bool centred = false)
+    {
+        macroRange (key, x, y, w, c, centred);
+        int which = -1;
+        const auto* m = S().mapOf (key, &which);
+        if (m == nullptr) return;
+        const float lo = m->lo, hi = m->hi;
+        auto* r = &v.readout;
+        dyn ({ x - 8.0f, y + 2.0f, w + 16.0f, 12.0f }, [=] (juce::Graphics& gg)
+        {
+            const float val = juce::jlimit (0.0f, 1.0f, lo + (hi - lo) * r->macro[(size_t) which].load());
+            Neon::bulb (gg, x + w * val, y + 8.0f, c, 1.0f, 4.0f);
+        });
+    }
     bool macroFader (int key, float x, float y, float w, juce::Colour c, Shape kind, const juce::String& label)
     {
-        if (S().style != inkwell) return false;
         int which = -1;
         const auto* m = S().mapOf (key, &which);
         if (m == nullptr) return false;
@@ -944,9 +968,8 @@ struct Visualiser::Draw
     }
     // Under a mapped fader, its range: the macro's 0 lands on one end, its max on the other. While a macro is
     // being mapped, every fader shows a faint line there to say it can be tapped.
-    void macroRange (int key, float x, float y, float w, juce::Colour c)
+    void macroRange (int key, float x, float y, float w, juce::Colour c, bool centred = false)
     {
-        if (S().style != inkwell) return;
         int which = -1;
         const auto* m = S().mapOf (key, &which);
         if (m == nullptr) { if (v.macLearn >= 0) tube ({ { x, y + 8.0f }, { x + w, y + 8.0f } }, c, 0.3f, true); return; }
@@ -954,7 +977,8 @@ struct Visualiser::Draw
         tube ({ { a, y + 8.0f }, { b, y + 8.0f } }, c, lw);
         for (float e : { a, b }) tube ({ { e, y + 3.0f }, { e, y + 13.0f } }, c, lw);
         if (v.macLearn == which) { Neon::bulb (g, a, y + 8.0f, c, 0.6f, 3.0f); Neon::bulb (g, b, y + 8.0f, c, 1.0f, 3.4f); }
-        small ("macro " + juce::String (which + 1), x + w - 36.0f, y - 17.0f, c.withAlpha (0.85f), Neon::Align::right, 10.5f);
+        if (centred) small ("m" + juce::String (which + 1), x + w + 7.0f, y + 11.5f, c.withAlpha (0.85f), Neon::Align::left, 10.5f);
+        else         small ("macro " + juce::String (which + 1), x + w - 36.0f, y - 17.0f, c.withAlpha (0.85f), Neon::Align::right, 10.5f);
     }
     // The six knobs in the top bar, with map (done) under each
     void macros (float x, float yb, float w)
@@ -1007,10 +1031,11 @@ struct Visualiser::Draw
             const bool on = fromZero ? (i > 0 && i <= idx) : i <= idx;
             Neon::bulb (g, x + 8.0f + (float) i * gap, y, c, on ? 1.0f : 0.0f, i == 0 && fromZero ? 3.0f : 5.0f);
         }
-        hit ({ x - 6.0f, y - 30.0f, w + 12.0f, 46.0f }, [set = setter (key), x, gap, n] (float px, float)
+        keyHit (key, { x - 6.0f, y - 30.0f, w + 12.0f, 46.0f }, [x, gap, n] (float px, float)
         {
-            set (std::round (juce::jlimit (0.0f, (float) (n - 1), (px - x - 8.0f) / gap)) / (float) (n - 1));
-        }, {}, resetOf (key));
+            return std::round (juce::jlimit (0.0f, (float) (n - 1), (px - x - 8.0f) / gap)) / (float) (n - 1);
+        });
+        macroMark (key, x, y + 2.0f, w, c);
     }
 
     // Colour ring: the lamp's angle is the hue, its distance from the middle is the tint
@@ -1158,7 +1183,8 @@ struct Visualiser::Draw
         tube (Neon::circle (cx, cy, rest), c, 0.8f, val < 0.02f);
         word (name (key), cx, cy + R + 20.0f, 14.0f, c, true, Neon::Align::centre);
         valTxt (key, cx, cy + R + 34.0f, Neon::Align::centre);
-        hit ({ cx - R - 12.0f, cy - R - 12.0f, R * 2.0f + 24.0f, R * 2.0f + 50.0f }, [set = setter (key), cy, R] (float, float py) { set ((cy + R - py) / (2.0f * R)); }, {}, resetOf (key));
+        keyHit (key, { cx - R - 12.0f, cy - R - 12.0f, R * 2.0f + 24.0f, R * 2.0f + 50.0f }, [cy, R] (float, float py) { return (cy + R - py) / (2.0f * R); });
+        macroMark (key, cx - R, cy + R + 22.0f, R * 2.0f, c, true);
         if (val >= 0.02f)
             dyn ({ cx - R, cy - R, R * 2.0f, R * 2.0f }, [=, r = &v.readout] (juce::Graphics& gg)
             {
@@ -1180,7 +1206,8 @@ struct Visualiser::Draw
         for (int i = 1; i < 5; ++i) g.drawLine (x + 9.0f, y + h * (float) i / 5.0f, x + 15.0f, y + h * (float) i / 5.0f, 1.0f);
         word (name (key), x, y + h + 40.0f, 14.0f, c, true, Neon::Align::centre);
         valTxt (key, x, y + h + 54.0f, Neon::Align::centre);
-        hit ({ x - 24.0f, y - 10.0f, 52.0f, h + 70.0f }, [set = setter (key), y, h] (float, float py) { set ((y + h - py) / h); }, {}, resetOf (key));
+        keyHit (key, { x - 24.0f, y - 10.0f, 52.0f, h + 70.0f }, [y, h] (float, float py) { return (y + h - py) / h; });
+        macroMark (key, x - 22.0f, y + h + 42.0f, 44.0f, c, true);
         if (val > 0.01f)
             dyn ({ x - 15.0f, y - 4.0f, 10.0f, h + 8.0f }, [=, r = &v.readout] (juce::Graphics& gg)
             {
@@ -1218,7 +1245,8 @@ struct Visualiser::Draw
             }
             tube (p, c, 0.8f);
         }
-        hit ({ x - 10.0f, y - 24.0f, w + 20.0f, 66.0f }, [set = setter (key), x, w] (float px, float) { set ((px - x) / w); }, {}, resetOf (key));
+        keyHit (key, { x - 10.0f, y - 24.0f, w + 20.0f, 66.0f }, [x, w] (float px, float) { return (px - x) / w; });
+        macroMark (key, x, y + 30.0f, w, c);
     }
 
     // Density: a tray of grains; drag across to pour more in
@@ -1232,7 +1260,8 @@ struct Visualiser::Draw
         auto rnd = [] (int i) { const double q = std::sin ((double) i * 127.1 + 311.7) * 43758.5453; return (float) (q - std::floor (q)); };
         for (int i = 0; i < n; ++i)
             Neon::bulb (g, x + 10.0f + rnd (i) * (w - 20.0f), y + 9.0f + rnd (i + 70) * (h - 18.0f), c, (float) i < val * (float) n ? 0.95f : 0.0f, 2.3f);
-        hit ({ x, y - 4.0f, w, h + 8.0f }, [set = setter (key), x, w] (float px, float) { set ((px - x - 8.0f) / (w - 16.0f)); }, {}, resetOf (key));
+        keyHit (key, { x, y - 4.0f, w, h + 8.0f }, [x, w] (float px, float) { return (px - x - 8.0f) / (w - 16.0f); });
+        macroMark (key, x, y + h, w, c);
     }
 
     // Branching: a stem that sprouts more side shoots
@@ -1251,7 +1280,8 @@ struct Visualiser::Draw
             tube ({ { px, y }, { px + len * 0.7f, y + up * len }, { px + len * 1.25f, y + up * len * (on ? 1.5f : 1.0f) } }, c, 0.6f, ! on);
         }
         Neon::bulb (g, x + w * val, y, c, 1.0f, 5.5f);
-        hit ({ x - 10.0f, y - 24.0f, w + 20.0f, 50.0f }, [set = setter (key), x, w] (float px, float) { set ((px - x) / w); }, {}, resetOf (key));
+        keyHit (key, { x - 10.0f, y - 24.0f, w + 20.0f, 50.0f }, [x, w] (float px, float) { return (px - x) / w; });
+        macroMark (key, x, y, w, c);
     }
 
     //==========================================================================
@@ -2859,20 +2889,27 @@ struct Visualiser::Draw
         auto* self = &v;
         const int style = S().style;
         const float sx = words ({ "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv", "inkwell" }, x, y0 + 42.0f, 18.0f, nc(), style, 8.0f,
-                                [self] (int i) { self->settings.style = i; self->macLearn = -1; self->last = {}; self->edited = true; self->changed(); });
+                                [self] (int i)
+                                {
+                                    // Mapping carries on into the new mode: a macro can gather faders from several modes
+                                    self->settings.style = i;
+                                    self->last = self->macLearn >= 0 ? "Mapping macro " + juce::String (self->macLearn + 1) + ": tap faders to add them, drag under one to set its range" : juce::String();
+                                    self->edited = true;
+                                    self->changed();
+                                });
         words ({ "controls", "routing" }, x, y0 + 82.0f, 20.0f, nc(), v.page, 20.0f, [self] (int i) { self->page = i; self->last = {}; self->relayout(); }, false);
         const int looks = iconCount (style, 0), forms = iconCount (style, 1);
         const float yb = y0 - 10.0f, x1 = juce::jmax (x + 420.0f, sx + 16.0f);
-        // Inkwell keeps room for its six macros between the pictures and the scenes
+        // Every mode keeps room for the six macros between the pictures and the scenes (tv: after its screen shape)
+        const float screenRoom = style == tvStyle ? 150.0f : 0.0f;
         float bw = juce::jmin (112.0f, (w - 520.0f) / ((float) (looks + forms) + 2.2f));
-        if (style == inkwell) bw = juce::jlimit (50.0f, 112.0f, juce::jmin (bw, (x + w - 356.0f - 300.0f - x1 - 70.0f) / (float) (looks + forms)));
-        if (style == tvStyle) bw = juce::jlimit (50.0f, 112.0f, juce::jmin (bw, (x + w - 356.0f - x1 - 84.0f - 124.0f) / (float) (looks + forms)));      // tv: seven channels, and its screen switch before the scenes
-        const float x2 = x1 + (float) looks * bw + 40.0f, x3 = x2 + (float) forms * bw + 44.0f;
+        bw = juce::jlimit (50.0f, 112.0f, juce::jmin (bw, (x + w - 356.0f - 300.0f - screenRoom - x1 - 70.0f) / (float) juce::jmax (1, looks + forms)));
+        const float x2 = x1 + (float) looks * bw + 40.0f, x3 = x2 + (float) forms * bw + 44.0f, xm = x3 + screenRoom - 14.0f;
         heading ("look", x1, yb + 28.0f);
         iconRow (0, x1, yb + 66.0f, bw, nc());
         heading (style == bloom ? "kind" : style == sand ? "plate" : style == kaleido ? "mirrors" : style == lotus ? "petals" : style == pictureStyle ? "the shape" : style == tvStyle ? "channel" : style == inkwell ? "the ink" : "form", x2, yb + 28.0f);
         iconRow (1, x2, yb + 66.0f, bw, nc());
-        if (style == inkwell) macros (x3 - 14.0f, yb, x + w - 356.0f - (x3 - 14.0f));
+        macros (xm, yb, x + w - 356.0f - xm);
         if (style == tvStyle)
         {
             heading ("screen", x3, yb + 28.0f);
@@ -3558,9 +3595,9 @@ void Visualiser::resized()
 }
 
 //==============================================================================
-// Inkwell's macros
+// The macros: six knobs in the top bar of every mode. They are shared by the modes, so a macro keeps where it
+// is when the mode changes, and each mode's faders can be mapped to it.
 
-// A picture given to inkwell is put to use: pools, if it was not in use, with enough Hold and Feed to show it
 void Visualiser::toggleMacLearn (int i)
 {
     macLearn = macLearn == i ? -1 : i;
@@ -3581,10 +3618,10 @@ void Visualiser::macroKnobDrag (int i, float px, float py)
     changed();
 }
 
-// A press on a fader in inkwell: while a macro is being mapped it adds the fader to it (or, on one already
+// A press on a fader (or any control that sets one): while a macro is being mapped it adds the fader to it (or, on one already
 // mapped to it, sets the nearer end of its range, or takes it off again with a plain tap); a fader that follows
 // a macro says so; any other fader moves as usual
-void Visualiser::macroFaderDrag (int key, float u, float px, const std::function<void (float)>& set)
+void Visualiser::macroFaderDrag (int key, float u, float px, float py, const std::function<void (float)>& set)
 {
     auto& m = macPress;
     const juce::String nm (faderLabel (key));
@@ -3606,6 +3643,8 @@ void Visualiser::macroFaderDrag (int key, float u, float px, const std::function
                     maps.erase (std::remove_if (maps.begin(), maps.end(), [key] (const Settings::Map& q) { return q.key == key; }), maps.end());
                 }
                 settings.mac[(size_t) macLearn].maps.push_back ({ key, 0.0f, 1.0f });
+                macAdded = key;
+                macAddedAt = juce::Time::getMillisecondCounter();
                 last = nm + " follows macro " + juce::String (macLearn + 1) + " now. Drag under it to set its range";
                 m.kind = 1;
                 edited = true;
@@ -3617,6 +3656,7 @@ void Visualiser::macroFaderDrag (int key, float u, float px, const std::function
             m.kind = 2;
             m.macro = which;
             m.x0 = px;
+            m.y0 = py;
             m.moved = false;
             const float dl = std::abs (u - map->lo), dh = std::abs (u - map->hi);
             m.hi = ! (dl < dh || (juce::approximatelyEqual (dl, dh) && u < map->lo));
@@ -3633,7 +3673,7 @@ void Visualiser::macroFaderDrag (int key, float u, float px, const std::function
     }
     if (m.kind == 0) { set (u); return; }
     if (m.kind != 2) return;
-    if (std::abs (px - m.x0) > 3.0f) m.moved = true;
+    if (std::hypot (px - m.x0, py - m.y0) > 3.0f) m.moved = true;
     if (! m.moved) return;
     for (auto& q : settings.mac[(size_t) m.macro].maps)
         if (q.key == key)
@@ -3650,6 +3690,8 @@ void Visualiser::macroFaderUp()
     auto m = macPress;
     macPress = {};
     if (m.kind != 2 || m.moved) return;
+    // The second tap of a double-click on a fader that was just added keeps it (it used to take it off again)
+    if (m.key == macAdded && juce::Time::getMillisecondCounter() - macAddedAt < (juce::uint32) juce::MouseEvent::getDoubleClickTimeout() + 150) return;
     auto& maps = settings.mac[(size_t) m.macro].maps;
     maps.erase (std::remove_if (maps.begin(), maps.end(), [&m] (const Settings::Map& q) { return q.key == m.key; }), maps.end());
     last = juce::String (faderLabel (m.key)) + " no longer follows macro " + juce::String (m.macro + 1);
@@ -3773,7 +3815,7 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     choice ("tv", "video fit", C::vvfit, 2);
     for (int i = 0; i < numMacros; ++i)
     {
-        P p; p.group = "inkwell"; p.name = "macro " + juce::String (i + 1); p.target = { AutoTarget::vis, 4, i };
+        P p; p.group = "macros"; p.name = "macro " + juce::String (i + 1); p.target = { AutoTarget::vis, 4, i };
         out.push_back (p);
     }
     for (int s = 0; s < numSources; ++s)
