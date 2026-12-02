@@ -53,6 +53,7 @@ kbd{font-family:var(--sans);font-size:10px;border:1px solid var(--line2);border-
 </div>
 <input type="file" class="file" id="file" accept="audio/*" aria-label="Load an audio file">
 <input type="file" class="file" id="picfile" accept="image/*" aria-label="Choose a picture">
+<input type="file" class="file" id="vidfile" accept="video/*" aria-label="Choose a video">
 
 <script>
 /* ================= helpers ================= */
@@ -122,12 +123,14 @@ Object.assign(P,{
   wpsz:[.6,'Size','pct'],wphold:[.5,'Hold','pct'],wpshow:[1,'Picture','pct'],wplift:[.5,'Lift','pct'],wpmus:[.4,'With music','pct'],wpglow:[.35,'Outline','pct'],wpback:[.4,'Backlight','pct'],wpshad:[.5,'Shadow','pct'],wpflash:[.5,'Flash','pct'],wpreach:[.5,'Reach','pct'],wlhold:[0,'Hold','pct'],
   wspill:[.35,'Spill','pct'],wdepth:[.4,'Depth','pct'],wheat:[.3,'Heat','pct'],wgdet:[.45,'Detail','pct'],wtravel:[.35,'Travel','pct'],wout:[.5,'Outside light','pct'],
   wtrails:[.45,'Trails','pct'],wtdrift:[.4,'Drift','pct'],wtshift:[.1,'Colour shift','pct']});
+/* tv's video channel, added later */
+Object.assign(P,{vvspeed:[.5,'Speed','rate'],vvbright:[.6,'Brightness','pct'],vvtint:[.2,'Theme colour','pct'],vvpump:[.35,'With music','pct'],vvjump:[0,'Jumps','pct']});
 const OWN={ink:['hue','tint','psy','trip','trails','spin','idle','fade','swirl','drops','scale','idetail','chaos','vort','seg'],fractal:['sym','detail','zoom'],tunnel:['spacing','twist','stars']};
 const TT=[{key:'tones',opts:['one','complement','split','triad']},{key:'trails',opts:['smooth','echo']}];
 const TN=['one','complement','split','triad'],TRL=['smooth','echo'],MIR=['off','2-way','4-way','6-way','8-way'];
 const WORDS={liquid:[{key:'lform',opts:['drift','lava','orbit','mirror']},{key:'ltones',opts:TN},{key:'ltrails',opts:TRL},{key:'lsurface',opts:['lamp','glass','neon']},{key:'lmirror',opts:MIR},{key:'lcolour',opts:['ring','swap','flow','bands']},{key:'lpsyon',opts:['lows','mids','highs','hits']},{key:'lhit',opts:['droplet','split','throb']}],
   picture:[{key:'pform',opts:['pours','beats','parts','melts']},{key:'ptones',opts:TN},{key:'ptrails',opts:TRL},{key:'psurface',opts:['smoke','oil','neon']},{key:'pcolour',opts:['picture','ring']},{key:'ppsyon',opts:['lows','mids','highs','hits']},{key:'pdir',opts:['rise','spread','fall']},{key:'psrc',opts:['shape','edges','lights']},{key:'pmirror',opts:MIR}],
-  tv:[{key:'vform',opts:['scope','glitch','synth','feedback','scan','vhs']},{key:'vtones',opts:TN},{key:'vtrails',opts:TRL},{key:'vsurface',opts:['tube','grille','mono']},{key:'vcolour',opts:['ring','swap','flow','bands']},{key:'vpsyon',opts:['lows','mids','highs','hits']},{key:'vpat',opts:['bars','blobs','texture','rings','lines']},{key:'vmirror',opts:MIR},{key:'vtape',opts:['fields','streaks','static']},{key:'vfshape',opts:['bars','waves','blocks','ramps']},{key:'vlshape',opts:['thin','wide','broken','bent']},{key:'vaspect',opts:['wide','4:3']},{key:'vfig',opts:['lissajous','rose','tunnel','stack','loops']}],
+  tv:[{key:'vform',opts:['scope','glitch','synth','feedback','scan','vhs','video']},{key:'vvfit',opts:['fill','fit']},{key:'vtones',opts:TN},{key:'vtrails',opts:TRL},{key:'vsurface',opts:['tube','grille','mono']},{key:'vcolour',opts:['ring','swap','flow','bands']},{key:'vpsyon',opts:['lows','mids','highs','hits']},{key:'vpat',opts:['bars','blobs','texture','rings','lines']},{key:'vmirror',opts:MIR},{key:'vtape',opts:['fields','streaks','static']},{key:'vfshape',opts:['bars','waves','blocks','ramps']},{key:'vlshape',opts:['thin','wide','broken','bent']},{key:'vaspect',opts:['wide','4:3']},{key:'vfig',opts:['lissajous','rose','tunnel','stack','loops']}],
   lotus:[{key:'zform',opts:['petals','scales','spikes']},{key:'ztones',opts:TN},{key:'ztrails',opts:TRL},{key:'zsurface',opts:['soft','glass','neon']},{key:'zcolour',opts:['ring','swap','flow','bands']},{key:'zpsyon',opts:['lows','mids','highs','hits']}],
   kaleido:[{key:'kform',opts:['wheel','tiles','facets']},{key:'ktones',opts:TN},{key:'ktrails',opts:TRL},{key:'ksurface',opts:['glass','jewels','neon']},{key:'kcolour',opts:['ring','swap','flow','bands']},{key:'kpsyon',opts:['lows','mids','highs','hits']},{key:'kcut',opts:['shards','diamonds','scales','rose']}],
   sand:[{key:'sform',opts:['square','round','ripple']},{key:'stones',opts:TN},{key:'strails',opts:TRL},{key:'ssurface',opts:['grains','dust','bulbs']},{key:'smirror',opts:MIR}],
@@ -137,10 +140,12 @@ const INKSEC={shape:{words:['mirror'],faders:['seg','trip','depth']},colour:{wor
 const SRC0=['kick','snare','hat','big','trans','low','mid','high','level'],DST0=['pulse','flash','spin','stir','burst','hue','light','m1','m2','m3','m4','m5','m6'];
 const ROUTE0=[['snare','spin',1.0],['snare','burst',1.0],['snare','flash',1.0],['snare','pulse',1.0],['kick','burst',1.0],['kick','stir',1.0],['kick','pulse',1.0],['trans','pulse',1.0],['trans','stir',1.0],['level','burst',1.0],['kick','flash',1.0],['trans','flash',1.0],['level','light',0.323]];
 const S={lay:'monitor',rstyle:'matrix',focus:{kind:'src',i:3},pick:-1,band:{low:[35,140],mid:[200,2000],high:[3000,12000]},scenes:[],scene:-1,storing:false,panel:true,feed:0,page:'controls',route:ROUTE0.map(r=>r.slice()),tab:'shape',view:'full',style:'inkwell',theme:THEMES[0],rainbow:true,glow:1,full:false,v:{},w:{surface:0,form:0,mirror:2,tones:0,trails:0,shape:0,sides:3,tform:0,ttones:0,ttrails:0,tsurface:0,btype:0,ltones:2,ltrails:0,lsurface:0,lform:0,stones:0,strails:0,ssurface:0,sform:0,btones:0,btrails:0,bsurface:0,bmirror:0,lmirror:0,smirror:0,ktones:3,ktrails:0,ksurface:0,kform:0,kcolour:0,kpsyon:0,kcut:0,ztones:3,ztrails:0,zsurface:0,zform:0,zcolour:0,zpsyon:0,ptones:3,ptrails:0,psurface:0,pform:0,pcolour:0,ppsyon:0,pdir:0,psrc:0,pmirror:0,vtones:0,vtrails:0,vsurface:0,vform:0,vcolour:0,vpsyon:0,vpat:0,vmirror:0,vtape:0,vfshape:0,vlshape:0,vaspect:0,vfig:0,icolour:0,ipsyon:0,ihit:0,isrc:0,lcolour:0,lpsyon:0,lhit:0,bcolour:0,bpsyon:0,bhit:0,broot:0},last:''};
-Object.assign(S.w,{wflip:0,wform:3,wglow:1,wgobo:0,wgwho:0,wlfrom:1,wltype:0,wmix:0,wmtype:3,wplby:0,wpmir:0,wpon:0,wpuse:0,wside:1,wsrc:0,wsurface:0,wtones:0,wtrail:0});{const D={wbeam:0.102,wbend:0,wbillow:1,wbleed:0.454,wblend:0.836,wcontr:0.813,wcurl:0.871,wcurrent:0.711,wdark:0.626,wdepth:0.1,wdissolve:0.095,wdrift:0,wdrop:1,wfeather:0.79,wfill:0.026,wflick:0.152,wgdet:0.12,wglowin:0.1,wgsize:0.5,whaze:0.473,wheat:0.693,whue:0.193,widle:0.279,wink:0.983,wkick:0.788,wlhue:0,wlight:0.306,wlines:0,wlinger:0.38,wlook:0.819,wltint:0,wlx:0.536,wly:0.511,wmang:0.41,wmdrift:0,wmlows:0,wmturn:0,wmx:0.486,wmy:0.437,wnest:0,wopen:1,wout:0.637,wpieces:0.165,wpsy:0.49,wrim:0.812,wscale:0.96,wseam:0.845,wshadow:0.826,wshaft:0.84,wsheen:0.385,wsoft:0,wspill:0.983,wspin:0,wspread:0.946,wsway:1,wswell:0.429,wtdrift:0.793,wtendril:0.3,wthick:0.866,wtint:0.85,wtrails:0,wtravel:1,wtshift:0,wturb:0.905,wweight:0.77,wzoom:0};for(const k in D)if(P[k])P[k][0]=D[k]}for(const k in P)S.v[k]=P[k][0];
+Object.assign(S.w,{wflip:0,wform:3,wglow:1,wgobo:0,wgwho:0,wlfrom:1,wltype:0,wmix:0,wmtype:3,wplby:0,wpmir:0,wpon:0,wpuse:0,wside:1,wsrc:0,wsurface:0,wtones:0,wtrail:0});Object.assign(S.w,{vvfit:0});{const D={wbeam:0.102,wbend:0,wbillow:1,wbleed:0.454,wblend:0.836,wcontr:0.813,wcurl:0.871,wcurrent:0.711,wdark:0.626,wdepth:0.1,wdissolve:0.095,wdrift:0,wdrop:1,wfeather:0.79,wfill:0.026,wflick:0.152,wgdet:0.12,wglowin:0.1,wgsize:0.5,whaze:0.473,wheat:0.693,whue:0.193,widle:0.279,wink:0.983,wkick:0.788,wlhue:0,wlight:0.306,wlines:0,wlinger:0.38,wlook:0.819,wltint:0,wlx:0.536,wly:0.511,wmang:0.41,wmdrift:0,wmlows:0,wmturn:0,wmx:0.486,wmy:0.437,wnest:0,wopen:1,wout:0.637,wpieces:0.165,wpsy:0.49,wrim:0.812,wscale:0.96,wseam:0.845,wshadow:0.826,wshaft:0.84,wsheen:0.385,wsoft:0,wspill:0.983,wspin:0,wspread:0.946,wsway:1,wswell:0.429,wtdrift:0.793,wtendril:0.3,wthick:0.866,wtint:0.85,wtrails:0,wtravel:1,wtshift:0,wturb:0.905,wweight:0.77,wzoom:0};for(const k in D)if(P[k])P[k][0]=D[k]}for(const k in P)S.v[k]=P[k][0];
 S.mac=Array.from({length:6},()=>({v:0,maps:[]}));S.macLearn=-1;try{const s=JSON.parse(localStorage.getItem('gt-vis9d')||'{}');if(Array.isArray(s.mac)&&s.mac.length===6)S.mac=s.mac.map(m=>({v:+m.v||0,maps:(m.maps||[]).filter(q=>q&&q.k in P).map(q=>({k:q.k,lo:+q.lo||0,hi:+q.hi||0}))}));for(const k of['style','theme','rainbow','glow','view','rstyle','page'])if(k in s)S[k]=s[k];if(!['full','behind','off'].includes(S.view))S.view='full';if(!STYLES.includes(S.style))S.style='ink';if(!['matrix','focus','lanes'].includes(S.rstyle))S.rstyle='matrix';if(s.band)for(const k of['low','mid','high'])if(Array.isArray(s.band[k])&&s.band[k][0]>0&&s.band[k][1]>s.band[k][0])S.band[k]=[+s.band[k][0],+s.band[k][1]];if(Array.isArray(s.scenes))S.scenes=s.scenes;if(s.v)Object.assign(S.v,s.v);if(s.w)Object.assign(S.w,s.w);if(Array.isArray(s.route))S.route=s.route.filter(r=>SRC0.includes(r[0])&&DST0.includes(r[1])).map(r=>[r[0],r[1],+r[2]||0])}catch(_){}
 const save=()=>{try{localStorage.setItem('gt-vis9d',JSON.stringify({rstyle:S.rstyle,page:S.page,band:S.band,scenes:S.scenes,style:S.style,theme:S.theme,rainbow:S.rainbow,glow:S.glow,view:S.view,v:S.v,w:S.w,route:S.route,mac:S.mac}))}catch(_){}};
-const fmt=(k)=>{const v=S.v[k],f=P[k][2];if(f==='sym')return symN()+'-fold';if(f==='hue')return Math.round(v*360)+'°';if(f==='mp')return wkN()+'';if(f==='deg')return Math.round(v*180)+'°';if(f==='dir'){const d=Math.round(v*360)%360;return['up','right','down','left'][d/90]||d+'°'}if(f==='seg')return Math.round(3+v*9)+'';if(f==='vort')return Math.round(v*6)+'';if(f==='cnt')return 4+Math.round(v*8)+'';if(f==='lfo'){const s=kalLfo(v);return(s<10?s.toFixed(1):Math.round(s))+' s'}if(f==='ms'){const m=Math.round((v-.5)*160);return(m>0?'+':'')+m+' ms'}return Math.round(v*100)+'%'};
+/* video speed: a quarter to twice as fast, normal in the middle */
+const vRate=v=>v<.5?.25+1.5*v:1+2*(v-.5);
+const fmt=(k)=>{const v=S.v[k],f=P[k][2];if(f==='sym')return symN()+'-fold';if(f==='hue')return Math.round(v*360)+'°';if(f==='mp')return wkN()+'';if(f==='deg')return Math.round(v*180)+'°';if(f==='dir'){const d=Math.round(v*360)%360;return['up','right','down','left'][d/90]||d+'°'}if(f==='seg')return Math.round(3+v*9)+'';if(f==='vort')return Math.round(v*6)+'';if(f==='cnt')return 4+Math.round(v*8)+'';if(f==='lfo'){const s=kalLfo(v);return(s<10?s.toFixed(1):Math.round(s))+' s'}if(f==='rate')return vRate(v).toFixed(2)+'x';if(f==='ms'){const m=Math.round((v-.5)*160);return(m>0?'+':'')+m+' ms'}return Math.round(v*100)+'%'};
 const symN=()=>Math.round(3+S.v.sym*9);
 /* ink colours: always a harmony built from one hue, so mixes stay complementary */
 function hsl(h,s,l){h=((h%360)+360)%360/360;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return'#'+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')}
@@ -259,7 +264,7 @@ function poll(){if(!playing||!an)return;const now=AC.currentTime;if(now===poll.t
   if(ok.snare)pend=pend.filter(p=>p.k!=='hat');
   if(ok.tone&&(ok.kick||ok.snare||now-DET.kick.last<.05||now-DET.snare.last<.05))ok.tone=false;
   for(const k in BANDS)if(ok[k]){DET[k].last=now;pend.push({k,t0:now,hear:hear+EST-ESTK[k],e:en[k]})}}
-function burst(str){if(str<.05)return;if(S.style==='inkwell')wkBurst(str);if(S.style==='sand')sandNext();if(S.style==='kaleido')kalTurn(str);if(S.style==='picture'){KP.ht=Math.min(1,KP.ht+.45+str*.4);KP.pf=Math.min(1.6,KP.pf+.4+str);KP.bv+=(.4+str)*11}if(S.style==='tv'){KV.cn++;KV.ht=Math.min(1,KV.ht+.45+str*.4);KV.rc+=str*S.v.vroll*1.4;if(KV.rc>=1){KV.rc=0;KV.rt+=1}KV.sk+=str*.6;if((S.w.vform===1||S.w.vform===5)&&R()<.25+S.v.voften*.75)tvEvent(str);if(S.w.vform===5)tvStreak(.5+str*.5);{const tp=KV.tp;tp.k+=(R()-.5)*str*1.2;tp.ten=Math.min(1,tp.ten+str*.5*R());if(R()<S.v.vlock*(.08+.22*str+(Math.abs(tp.k)>.6?.4:0)))tvUnlock(.4+str*.6);if(KV.cg>.3&&R()<.25+str*.5)KV.cg=0;if(R()<S.v.vclock*(.06+.2*str))KV.cl.lost=.25+R()*.9;if(T-KV.sh.t0>KV.sh.d&&R()<S.v.vshut*(.05+.25*str)){const h=KV.sh;h.t0=T;h.d=.35+R()*1.3;h.pos=R();h.v=R()<.4?0:(R()<.5?-1:1)*(.6+R()*1.4);h.n=1+Math.floor(R()*3);h.sd=R()*50}}KV.gk=Math.min(1,KV.gk+.4+str*.5);if(str>.5)KV.gt=Math.floor(KV.gt)+1}if(S.style==='lotus'){KZ.vt+=str*S.v.zlunge*1.2;KZ.cn++;KZ.ht=Math.min(1,KZ.ht+.45+str*.4)}{const K=KOF();if(K){K.cn++;K.ht=Math.min(1,K.ht+.45+str*.4)}if(S.style==='liquid')KL.kick=Math.min(1.6,KL.kick+(.4+str)*(.4+S.v.lhitk*1.2))}onsets.unshift({t:T,s:str,ph:ph,k:0});if(onsets.length>6)onsets.length=6;inkBurst(str)}
+function burst(str){if(str<.05)return;if(S.style==='inkwell')wkBurst(str);if(S.style==='sand')sandNext();if(S.style==='kaleido')kalTurn(str);if(S.style==='picture'){KP.ht=Math.min(1,KP.ht+.45+str*.4);KP.pf=Math.min(1.6,KP.pf+.4+str);KP.bv+=(.4+str)*11}if(S.style==='tv'){KV.cn++;KV.ht=Math.min(1,KV.ht+.45+str*.4);KV.rc+=str*S.v.vroll*1.4;if(KV.rc>=1){KV.rc=0;KV.rt+=1}KV.sk+=str*.6;if((S.w.vform===1||S.w.vform>=5)&&R()<.25+S.v.voften*.75)tvEvent(str);if(S.w.vform>=5)tvStreak(.5+str*.5);if(S.w.vform===6&&VID.ok&&VID.el.duration>0&&R()<S.v.vvjump*(.25+.75*str))VID.el.currentTime=R()*VID.el.duration;{const tp=KV.tp;tp.k+=(R()-.5)*str*1.2;tp.ten=Math.min(1,tp.ten+str*.5*R());if(R()<S.v.vlock*(.08+.22*str+(Math.abs(tp.k)>.6?.4:0)))tvUnlock(.4+str*.6);if(KV.cg>.3&&R()<.25+str*.5)KV.cg=0;if(R()<S.v.vclock*(.06+.2*str))KV.cl.lost=.25+R()*.9;if(T-KV.sh.t0>KV.sh.d&&R()<S.v.vshut*(.05+.25*str)){const h=KV.sh;h.t0=T;h.d=.35+R()*1.3;h.pos=R();h.v=R()<.4?0:(R()<.5?-1:1)*(.6+R()*1.4);h.n=1+Math.floor(R()*3);h.sd=R()*50}}KV.gk=Math.min(1,KV.gk+.4+str*.5);if(str>.5)KV.gt=Math.floor(KV.gt)+1}if(S.style==='lotus'){KZ.vt+=str*S.v.zlunge*1.2;KZ.cn++;KZ.ht=Math.min(1,KZ.ht+.45+str*.4)}{const K=KOF();if(K){K.cn++;K.ht=Math.min(1,K.ht+.45+str*.4)}if(S.style==='liquid')KL.kick=Math.min(1.6,KL.kick+(.4+str)*(.4+S.v.lhitk*1.2))}onsets.unshift({t:T,s:str,ph:ph,k:0});if(onsets.length>6)onsets.length=6;inkBurst(str)}
 function hitSig(type,str){SIG[type]=Math.max(SIG[type],str);lampT[type]=T;lampS[type]=str;if(type==='big'&&S.style==='ink')inkLow(str);if(type==='big'&&S.style==='inkwell')wkLow(str);
   for(const c of S.route)if(c[0]===type){if(c[1]==='spin'&&S.style!=='fractal')omega+=S.v[KK('spin')]*(.4+str)*2.6*c[2];if(c[1]==='burst')burst(str*c[2])}}
 /* one found hit can feed several sounds at once: kick, loudest lows and transients are separate, all wireable together */
@@ -657,7 +662,8 @@ void main(){vec2 d=(uv-.5)*vec2(asp,1.)*(1.-pz);float r0=length(d),ca=cos(rot),s
    lit like phosphor that glows on after the beam has passed, then shown through a CRT: scanlines, a phosphor mask, a curved glass face.
    Channels: scope (an XY oscilloscope trace), glitch (pattern makers, a colouriser and analog signal damage), synth (ramp oscillators keyed into bands, like a video synthesiser),
    feedback (a camera pointed at its own screen), scan (a raster scan processor lifting each line). sb = low, mid, high, slowed right down */
-const TV_SRC=HEAD+`uniform sampler2D prev,bm;uniform float grid;uniform vec2 res;uniform int form,colm,npt;uniform int pat,mir,tape,fsh,lsh;uniform float zones,vary,stk,rain,vnz,jit,head,tpy,tpk,ten,flag;uniform vec4 strk[6];uniform float pink,tear,fold,smear,track,steps,gt,gk,det,size,bend,dec,fz,fr,fh,wash,cstep,cflow,dph,psy,pph;uniform vec3 sb;uniform float ons[6];uniform vec2 pts[96];
+const TV_SRC=HEAD+`uniform sampler2D vid;uniform vec2 vsc;uniform float vok,vbri,vtnt,vpmp;
+uniform sampler2D prev,bm;uniform float grid;uniform vec2 res;uniform int form,colm,npt;uniform int pat,mir,tape,fsh,lsh;uniform float zones,vary,stk,rain,vnz,jit,head,tpy,tpk,ten,flag;uniform vec4 strk[6];uniform float pink,tear,fold,smear,track,steps,gt,gk,det,size,bend,dec,fz,fr,fh,wash,cstep,cflow,dph,psy,pph;uniform vec3 sb;uniform float ons[6];uniform vec2 pts[96];
 float lu0(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float key0(vec2 p,vec2 c,float size,float lo){return smoothstep(.02,0.,length(p-c)-(.25+.45*size)*(.8+.4*lo));}
 vec3 spec(float u){return clamp(abs(fract(u+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);}
@@ -719,7 +725,7 @@ void main(){vec2 q=(uv-.5)*vec2(asp,1.)*2.;float r=length(q);vec3 col=vec3(0.);
   float v=sin(s.x*2.1+a*.7+bend*(.4+sb.x*2.)*sin(s.y*1.3+a*.4))+sin(s.y*1.7-a*.5+sin(s.x*.9+a*.3)*(1.+sb.y*1.5))+.6*sin(length(s)*1.6-a*.9+sb.z);
   v=sin(v*(.8+size*1.2));float nb=2.+floor(det*3.),lv=(v*.5+.5)*nb,k=floor(lv),f=fract(lv),e=min(f,1.-f)/max(fwidth(lv),1e-4);
   col=ps(pal(k*.29+csh(k,r)),k,r)*(.03+.65*exp(-e*e*1.1));}
- else if(form==5){/* vhs: a worn tape. The picture wobbles row by row (time-base error) and tears at the bottom where the heads switch,
+ else if(form>=5){/* vhs, and video (a film of your own played through the same worn tape): a worn tape. The picture wobbles row by row (time-base error) and tears at the bottom where the heads switch,
      colour smears to the right and fringes into rainbows at edges, hits leave bright streaks split into spectra, a tracking band of
      coloured static drifts through, and dropouts fleck the black */
   /* two layers. Faults belong to the tape and the machine, so they are worked out on the real screen and never mirror: row wobble, the head-switch
@@ -731,28 +737,32 @@ void main(){vec2 q=(uv-.5)*vec2(asp,1.)*2.;float r=length(q);vec3 col=vec3(0.);
      tear always sits in the bottom rows. Hits knock the transport, and the faults follow */
   float push=jit*(.006+.025*sb.x)*rn*(1.+ten*2.5)+jit*.12*pow(max(0.,1.-uv.y/.06),2.)*(h21(vec2(row,floor(t*15.)))-.3)*head*(1.+tpk)+tb*.05*(h21(vec2(row,floor(t*10.)))-.5)
    +flag*(.02+.2*ten)*pow(max(0.,(uv.y-.76)/.24),2.)*(.65+.35*sin(t*2.1+uv.y*7.));
-  vec3 pic=vec3(0.);
+  vec3 pic=vec3(0.);int tp=form==6?(vok>.5?3:2):tape;
   /* zones: the screen splits into horizontal bands, as when a tape is spliced or the tracking slips. Each band has its own offset, field count,
      colour, brightness and even its own field shape (with Vary up); strong hits move the splits */
   float zs=floor(gt*.5),nzn=1.+floor(zones*4.+.5),zy=uv.y+.12*zones*(h21(vec2(zs,2.))-.5),zi=floor(zy*nzn),zh=h21(vec2(zi,zs+11.)),zh2=h21(vec2(zi,zs+23.)),zf=fract(zy*nzn);
   float zon=nzn>1.?1.:0.;push+=zon*(zh-.5)*.35*zones;int fs=vary>.6&&zon>0.?int(mod(float(fsh)+floor(zh2*4.),4.)):fsh;
   float zb=mix(1.,.35+1.1*zh2,zon*vary),zhue=zon*vary*zh*.8;
   vec2 md=kal((vec2(uv.x+push,uv.y)-.5)*vec2(asp,1.),mir),mu=md/vec2(asp,1.)+.5;float x=mu.x;
-  if(tape==0||tape==2){/* fields: soft vertical bands of colour, bright at their left edge and smeared off to the right, some left black.
+  /* video: your own film, fitted to the screen (vsc), mirrored like the fields and then put through every fault of the tape. Its colours can lean
+     towards the theme (by brightness), and the lows and mids lift it. With no film loaded the set shows a test card under snow */
+  if(tp==3){vec2 vq=(mu-.5)*vsc+.5;vec3 vc=texture(vid,vec2(vq.x,1.-vq.y)).rgb*step(0.,vq.x)*step(vq.x,1.)*step(0.,vq.y)*step(vq.y,1.);
+   float vl=lu0(vc);vc=mix(vc,pal(vl*.9+csh(floor(vl*4.),r))*vl*1.5,vtnt);pic=vc*(.1+.9*vbri)*(1.+vpmp*(1.1*sb.x+.45*sb.y));}
+  if(tp==0||tp==2){/* fields: soft vertical bands of colour, bright at their left edge and smeared off to the right, some left black.
      static: the same bands as a faded test card under heavy snow. Shapes: bars, waves (edges bend down the screen), blocks (each band broken
      into stacked pieces), ramps (bands that brighten towards their right edge). Vary makes widths, brightness and timing uneven */
-   float N=(tape==2?7.:3.+floor(det*5.))*mix(1.,.5+zh*1.3,zon*vary),xw=x+vary*.075*sin(x*8.3+zs*1.7+zi*2.1),
+   float N=(tp==2?7.:3.+floor(det*5.))*mix(1.,.5+zh*1.3,zon*vary),xw=x+vary*.075*sin(x*8.3+zs*1.7+zi*2.1),
     xf=xw*N+.18*sin(mu.y*2.6+a*.4)+.05*sin(mu.y*17.+a)*sb.x;
    if(fs==1)xf+=(.55+.3*sb.x)*sin(mu.y*(3.+det*6.)+a*.6+floor(xf)*.9)+.15*sin(mu.y*21.-a*1.3);
-   float i=floor(xf),f=fract(xf),on=tape==2?1.:step(.3,h21(vec2(i,floor(gt*.5)+1.)));
+   float i=floor(xf),f=fract(xf),on=tp==2?1.:step(.3,h21(vec2(i,floor(gt*.5)+1.)));
    if(fs==2){float nb=3.+floor(det*6.),yb=floor(mu.y*nb+h21(vec2(i,5.))),hb=h21(vec2(i,yb+zs));on*=step(.3,hb);f=fract(f+(hb-.5)*.5*vary);}
    /* colour smears to the right of the real screen, also in the mirrored half, where the picture runs backwards */
    if(dFdx(mu.x)<0.)f=1.-f;
-   vec3 pc=mix(pal(i*.37+csh(i,r)+zhue+(fs==3?f*.35:0.)),spec(h21(vec2(i,3.))+zhue),rain*.55);float lvl=(tape==2?.16:.12+.3*h21(vec2(i,7.))*(.6+.6*sb.y))*(1.+size*.6)*zb*(1.+vary*(h21(vec2(i,9.))-.5));
+   vec3 pc=mix(pal(i*.37+csh(i,r)+zhue+(fs==3?f*.35:0.)),spec(h21(vec2(i,3.))+zhue),rain*.55);float lvl=(tp==2?.16:.12+.3*h21(vec2(i,7.))*(.6+.6*sb.y))*(1.+size*.6)*zb*(1.+vary*(h21(vec2(i,9.))-.5));
    float prof=fs==3?mix(1.,pow(f,1.6)*1.3,.85):mix(1.,exp(-f*2.6),.85);
-   pic=pc*on*lvl*(tape==2?1.:prof);
+   pic=pc*on*lvl*(tp==2?1.:prof);
    /* rainbow fringe where a field starts: the colour carrier lags the picture, so edges split into spectra (at the bright end for ramps) */
-   float fe=fs==3?1.-f:f;pic+=spec(fe*6.-.2)*rain*on*.5*exp(-fe*9.)*(tape==2?.6:1.)*zb;}
+   float fe=fs==3?1.-f:f;pic+=spec(fe*6.-.2)*rain*on*.5*exp(-fe*9.)*(tp==2?.6:1.)*zb;}
   /* a thin torn seam where two zones meet */
   if(zon>0.){float sd=min(zf,1.-zf)*res.y/nzn;pic+=(spec(zh+.2)*rain*.5+vec3(.25))*exp(-sd*sd*.5)*zones*smoothstep(.2,.6,h21(vec2(floor(uv.x*9.),zi)));}
   /* streaks: each hit leaves a bright line, white at its core and split into a spectrum above and below, fading to the right and over time.
@@ -768,7 +778,7 @@ void main(){vec2 q=(uv-.5)*vec2(asp,1.)*2.;float r=length(q);vec3 col=vec3(0.);
   /* noise: dropouts are short white flecks; static fills the tracking band and, on the static tape, the whole screen */
   /* static is coarser sideways than up and down: the beam smears each speck along its row */
   float sx=floor(uv.x*res.x/(2.+3.5*h21(vec2(row,floor(t*11.))))),nz=h21(vec2(sx,row)+fract(t*11.)*vec2(13.,29.)),nc2=h21(vec2(sx+5.,row)+fract(t*11.)*vec2(7.,3.));
-  float stc=tape==2?.35+.4*vnz:tb;pic=mix(pic,pic*.6+spec(nc2)*nz*nz*.35+vec3(nz)*.08,clamp(stc,0.,1.)*step(.25,nz));
+  float stc=tp==2?.35+.4*vnz:tb;pic=mix(pic,pic*.6+spec(nc2)*nz*nz*.35+vec3(nz)*.08,clamp(stc,0.,1.)*step(.25,nz));
   /* dropouts, where the tape has lost its oxide: a short dash that starts sharply and trails off to the right like a comet. Most are patched by the
      deck with the row above (so that row repeats), some flash white, a few go black. More of them in the tracking band */
   {float slot=floor(t*9.),dh=h21(vec2(row,slot));if(dh<.01+vnz*.03+sb.z*.015+tb*.25){float x0=h21(vec2(row,slot+3.)),ln=.02+.1*h21(vec2(row,slot+5.)),dx=uv.x-x0;
@@ -783,7 +793,7 @@ void main(){vec2 q=(uv-.5)*vec2(asp,1.)*2.;float r=length(q);vec3 col=vec3(0.);
  vec3 pv=texture(prev,uv).rgb*dec;
  /* glitch smear: slow circuits drag bright parts to the right */
  float pa=0.;
- if(form==1||form==5){/* the fader's lower half is the old range; the upper half lets the drag run most of the way across the screen.
+ if(form==1||form>=5){/* the fader's lower half is the old range; the upper half lets the drag run most of the way across the screen.
      No two rows drag alike: each has its own reach and its own strength, re-dealt now and then, so the smear is a comb of lines of different
      lengths and brightness, not a flat wash */
   float rw=floor(uv.y*res.y),sl=floor(gt*.7),hr=mix(h21(vec2(rw,sl)),h21(vec2(floor(rw/3.),sl+7.)),.5),hb=h21(vec2(rw,sl+3.));
@@ -1140,6 +1150,19 @@ function picSample(k){const c=document.createElement('canvas');c.width=c.height=
   else{let g=x.createLinearGradient(0,0,0,336);g.addColorStop(0,'#23104f');g.addColorStop(.55,'#b83268');g.addColorStop(1,'#ffb347');x.fillStyle=g;x.fillRect(0,0,512,336);x.fillStyle='#fff1b8';circ(256,300,96);
     g=x.createLinearGradient(0,336,0,512);g.addColorStop(0,'#3a1b5e');g.addColorStop(1,'#140c30');x.fillStyle=g;x.fillRect(0,336,512,176);x.fillStyle='#ffcf7a';[[352,150],[372,116],[394,86],[418,58],[446,34]].forEach(([y,w])=>{x.beginPath();x.roundRect(256-w/2,y,w,8,4);x.fill()})}
   PIC.sample=k;picSet(c,512,512);try{localStorage.removeItem('gt-vis-pic')}catch(_){}}
+/* video: a film of your own, played on a loop with no sound through the tv's tape. The newest frame goes to the card each time the picture is drawn */
+const VID={el:null,tex:null,ok:false,asp:16/9,name:'',url:''};
+function vidFile(f){if(!f||!/^video\//.test(f.type)){S.last='that file is not a video';dirty=true;return}
+  if(!VID.el){VID.el=document.createElement('video');VID.el.muted=true;VID.el.loop=true;VID.el.playsInline=true}
+  if(VID.url)URL.revokeObjectURL(VID.url);VID.url=URL.createObjectURL(f);VID.ok=false;VID.name=f.name;
+  VID.el.onloadeddata=()=>{VID.ok=true;VID.asp=(VID.el.videoWidth||16)/(VID.el.videoHeight||9);dirty=true};VID.el.onerror=()=>{VID.ok=false;S.last='that video could not be played';dirty=true};
+  VID.el.src=VID.url;VID.el.play().catch(()=>{});if(S.style!=='tv')setStyle('tv');S.w.vform=6;S.last='video: '+f.name;dirty=true}
+function vidBind(pr,pa){const on=S.w.vform===6&&VID.ok&&VID.el.readyState>=2;gl.uniform1f(pr.u('vok'),on?1:0);
+  if(on){VID.el.playbackRate=vRate(S.v.vvspeed);if(!VID.tex){VID.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,VID.tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}
+   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,VID.tex);try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,VID.el)}catch(_){}gl.uniform1i(pr.u('vid'),3);gl.activeTexture(gl.TEXTURE0)}
+  /* fill: the film covers the screen and its sides are cut; fit: all of it shows, with black bars */
+  const q=pa/VID.asp,fill=S.w.vvfit===0;gl.uniform2f(pr.u('vsc'),fill?(q<1?q:1):(q<1?1:q),fill?(q<1?1:1/q):(q<1?1/q:1));
+  gl.uniform1f(pr.u('vbri'),S.v.vvbright);gl.uniform1f(pr.u('vtnt'),S.v.vvtint);gl.uniform1f(pr.u('vpmp'),S.v.vvpump)}
 function picFile(f){if(!f||!/^image\//.test(f.type)){S.last='that file is not a picture';dirty=true;return}const u=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{PIC.sample=-1;picSet(im,im.naturalWidth||512,im.naturalHeight||512);URL.revokeObjectURL(u);if(S.style==='inkwell'){S.w.wsurface=5;save()}else if(S.style!=='picture')setStyle('picture');S.last='picture loaded';dirty=true;
     try{localStorage.setItem('gt-vis-pic',JSON.stringify({a:PIC.asp,u:PIC.cv.toDataURL('image/webp',.85)}))}catch(_){}};
@@ -1148,7 +1171,8 @@ function picFile(f){if(!f||!/^image\//.test(f.type)){S.last='that file is not a 
 function picInit(){picSample(0);try{const s=JSON.parse(localStorage.getItem('gt-vis-pic')||'null');if(s&&s.u){const im=new Image();im.onload=()=>{PIC.sample=-1;picSet(im,512*s.a,512);try{localStorage.setItem('gt-vis-pic',JSON.stringify(s))}catch(_){}};im.src=s.u}}catch(_){}}
 $('#picfile').addEventListener('change',e=>{picFile(e.target.files[0]);e.target.value=''});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();const f=[...(e.dataTransfer&&e.dataTransfer.files||[])].find(f=>/^image\//.test(f.type));if(f)picFile(f)});
+addEventListener('drop',e=>{e.preventDefault();const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])],v=fs.find(f=>/^video\//.test(f.type)),f=fs.find(f=>/^image\//.test(f.type));if(v)vidFile(v);else if(f)picFile(f)});
+$('#vidfile').addEventListener('change',e=>{vidFile(e.target.files[0]);e.target.value=''});
 addEventListener('paste',e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(f=>/^image\//.test(f.type));if(f)picFile(f)});
 /* tv: its own low resolution picture (one texel is one visible pixel), kept between frames for the phosphor afterglow and the feedback channel.
    rt/ro: how many whole frames the picture has rolled (target, eased); rc counts hits towards the next roll. sp: the scope's slow phase; sk: hits nudge it */
@@ -1311,7 +1335,7 @@ function renderGL(W,H,dt){if(!glOK)return;
      if(y.hold>0)y.hold-=dt;else{y.skv+=(-y.sk*200-y.skv*9)*ds;y.sk+=y.skv*ds}y.vyv+=(-y.vy*70-y.vyv*6)*ds;y.vy+=y.vyv*ds;if(R()<dt*S.v.vsig*S.v.vlock*1.5)tvUnlock(.5);KV.fr++;
      /* head clog builds up as the tape runs and a hit knocks it clear; the colour reference drifts one way and snaps back when it has gone too far */
      KV.cg=S.v.vclog>0?Math.min(1,KV.cg+dt*S.v.vclog*.14*(.4+KV.lv)):0;{const q=KV.cl;q.h+=dt*q.dir*S.v.vclock*.35*(.5+KV.sb[1]*2);if(Math.abs(q.h)>.2+1.9*S.v.vclock||S.v.vclock<=0){q.h=0;q.dir=R()<.5?-1:1}if(q.lost>0)q.lost-=dt}KV.sh.pos+=dt*KV.sh.v}
-    const pasp=S.w.vaspect?Math.min(asp,4/3):asp,gh=Math.round((48+S.v.vpix*232)*(S.w.vform===0?2:1)),gw=Math.round(gh*pasp);ensureTv(gw,gh);const ta=tvb.t[tvb.i],tb=tvb.t[1-tvb.i];if(KV.fm!==S.w.vform){KV.fm=S.w.vform;gl.clearColor(0,0,0,0);[ta,tb].forEach(x=>{gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);gl.clear(gl.COLOR_BUFFER_BIT)});gl.clearColor(0,0,0,1)}
+    const pasp=S.w.vaspect?Math.min(asp,4/3):asp,gh=Math.round(S.w.vform===6?96+S.v.vpix*384:(48+S.v.vpix*232)*(S.w.vform===0?2:1)),gw=Math.round(gh*pasp);ensureTv(gw,gh);const ta=tvb.t[tvb.i],tb=tvb.t[1-tvb.i];if(KV.fm!==S.w.vform){KV.fm=S.w.vform;gl.clearColor(0,0,0,0);[ta,tb].forEach(x=>{gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);gl.clear(gl.COLOR_BUFFER_BIT)});gl.clearColor(0,0,0,1)}
     if(S.w.vform===0){/* scope: lines carry the trace, points add the dwell (they pile up wherever the beam is slow) */
       const B=tvBeam(),f=tvFig(pasp,gw,gh),base=Math.min(.8,9*gh/Math.max(f.L,1));gl.bindFramebuffer(gl.FRAMEBUFFER,tvb.s.f);gl.viewport(0,0,gw,gh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.clearColor(0,0,0,1);
       gl.useProgram(B.p);gl.bindVertexArray(B.va);gl.bindBuffer(gl.ARRAY_BUFFER,B.b);gl.bufferData(gl.ARRAY_BUFFER,f.o,gl.DYNAMIC_DRAW);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
@@ -1319,12 +1343,12 @@ function renderGL(W,H,dt){if(!glOK)return;
     {const pr=PR.tvsrc;common(pr);gl.bindFramebuffer(gl.FRAMEBUFFER,tb.f);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tvb.s.t);gl.uniform1i(pr.u('bm'),2);gl.uniform1f(pr.u('grid'),S.v.vgrid);gl.viewport(0,0,gw,gh);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ta.t);gl.uniform1i(pr.u('prev'),0);gl.uniform1f(pr.u('asp'),gw/gh);
      const fb=S.w.vform===3,tv=S.v.vtrails;gl.uniform2f(pr.u('res'),gw,gh);gl.uniform1i(pr.u('form'),S.w.vform);gl.uniform1i(pr.u('colm'),S.w.vcolour);gl.uniform1i(pr.u('npt'),96);gl.uniform2fv(pr.u('pts'),tvPts());
      gl.uniform1f(pr.u('det'),S.v.vdet);gl.uniform1f(pr.u('size'),S.v.vsize);gl.uniform1f(pr.u('bend'),S.v.vbend);gl.uniform1f(pr.u('dec'),tv<.02?0:Math.pow(fb?.6+.25*tv:.72+.27*tv,dt*60));
-     KV.fp+=dt*drift*(.35+1.2*KV.sb[0]);KV.gk*=Math.exp(-dt*2.2);KV.gt+=dt*(.25+drift*.8);gl.uniform1f(pr.u('gt'),KV.gt);gl.uniform1f(pr.u('gk'),KV.gk);gl.uniform1f(pr.u('tear'),S.v.vtear);gl.uniform1f(pr.u('fold'),S.v.vfold);gl.uniform1f(pr.u('smear'),S.v.vsmear);gl.uniform1f(pr.u('pink'),S.v.vpink);gl.uniform1f(pr.u('track'),S.v.vtrack);gl.uniform1f(pr.u('steps'),S.v.vsteps);gl.uniform1i(pr.u('pat'),S.w.vpat);gl.uniform1i(pr.u('tape'),S.w.vtape);gl.uniform1i(pr.u('fsh'),S.w.vfshape);gl.uniform1i(pr.u('lsh'),S.w.vlshape);gl.uniform1f(pr.u('zones'),S.v.vzone);gl.uniform1f(pr.u('vary'),S.v.vvary);gl.uniform1f(pr.u('stk'),S.v.vstk);gl.uniform1f(pr.u('rain'),S.v.vrain);gl.uniform1f(pr.u('vnz'),S.v.vnoise);gl.uniform1f(pr.u('jit'),S.v.vjit);gl.uniform1f(pr.u('head'),S.v.vhead);gl.uniform1f(pr.u('tpy'),KV.tp.y);gl.uniform1f(pr.u('tpk'),Math.min(1,.3+Math.abs(KV.tp.trk)*1.2));gl.uniform1f(pr.u('ten'),Math.min(1,KV.tp.ten+.12*(1+Math.sin(T*.3))));gl.uniform1f(pr.u('flag'),S.v.vflag);if(S.w.vform===5&&R()<dt*(.15+.5*S.v.vstk)*(S.w.vtape===1?2:1))tvStreak(.25+R()*.4);{const a=new Float32Array(24);for(let i=0;i<6;i++){const q=KV.st[i];if(q){a[i*4]=q.y;a[i*4+1]=T-q.t;a[i*4+2]=q.x;a[i*4+3]=q.s}else a[i*4+1]=-1}gl.uniform4fv(pr.u('strk'),a)}gl.uniform1i(pr.u('mir'),S.w.vmirror);gl.uniform1f(pr.u('fz'),KV.fp);gl.uniform1f(pr.u('fr'),.12+.3*S.v.vbend+.35*KV.sb[1]);gl.uniform1f(pr.u('fh'),.04+S.v.vwash*.25);
+     KV.fp+=dt*drift*(.35+1.2*KV.sb[0]);KV.gk*=Math.exp(-dt*2.2);KV.gt+=dt*(.25+drift*.8);gl.uniform1f(pr.u('gt'),KV.gt);gl.uniform1f(pr.u('gk'),KV.gk);gl.uniform1f(pr.u('tear'),S.v.vtear);gl.uniform1f(pr.u('fold'),S.v.vfold);gl.uniform1f(pr.u('smear'),S.v.vsmear);gl.uniform1f(pr.u('pink'),S.v.vpink*(S.w.vform===6?.45:1));gl.uniform1f(pr.u('track'),S.v.vtrack);gl.uniform1f(pr.u('steps'),S.v.vsteps);gl.uniform1i(pr.u('pat'),S.w.vpat);gl.uniform1i(pr.u('tape'),S.w.vtape);gl.uniform1i(pr.u('fsh'),S.w.vfshape);gl.uniform1i(pr.u('lsh'),S.w.vlshape);gl.uniform1f(pr.u('zones'),S.w.vform===6?0:S.v.vzone);gl.uniform1f(pr.u('vary'),S.v.vvary);gl.uniform1f(pr.u('stk'),S.v.vstk);gl.uniform1f(pr.u('rain'),S.v.vrain);gl.uniform1f(pr.u('vnz'),S.v.vnoise);gl.uniform1f(pr.u('jit'),S.v.vjit);gl.uniform1f(pr.u('head'),S.v.vhead);gl.uniform1f(pr.u('tpy'),KV.tp.y);gl.uniform1f(pr.u('tpk'),Math.min(1,.3+Math.abs(KV.tp.trk)*1.2));gl.uniform1f(pr.u('ten'),Math.min(1,KV.tp.ten+.12*(1+Math.sin(T*.3))));gl.uniform1f(pr.u('flag'),S.v.vflag);if(S.w.vform>=5&&R()<dt*(.15+.5*S.v.vstk)*(S.w.vtape===1?2:1))tvStreak(.25+R()*.4);{const a=new Float32Array(24);for(let i=0;i<6;i++){const q=KV.st[i];if(q){a[i*4]=q.y;a[i*4+1]=T-q.t;a[i*4+2]=q.x;a[i*4+3]=q.s}else a[i*4+1]=-1}gl.uniform4fv(pr.u('strk'),a)}vidBind(pr,gw/gh);gl.uniform1i(pr.u('mir'),S.w.vmirror);gl.uniform1f(pr.u('fz'),KV.fp);gl.uniform1f(pr.u('fr'),.12+.3*S.v.vbend+.35*KV.sb[1]);gl.uniform1f(pr.u('fh'),.04+S.v.vwash*.25);
      gl.uniform1f(pr.u('wash'),S.v.vwash);gl.uniform1f(pr.u('cstep'),KV.cs);gl.uniform1f(pr.u('cflow'),KV.cf);gl.uniform1f(pr.u('dph'),KV.dph);gl.uniform1f(pr.u('psy'),vpsy);gl.uniform1f(pr.u('pph'),KV.pp);gl.uniform3fv(pr.u('sb'),KV.sb);
      {const ons=new Float32Array(6).fill(-1);onsets.forEach((o,i)=>ons[i]=T-o.t);gl.uniform1fv(pr.u('ons'),ons)}gl.drawArrays(gl.TRIANGLES,0,3);tvb.i=1-tvb.i}
     {const pr=PR.tvshow;common(pr);gl.bindFramebuffer(gl.FRAMEBUFFER,tr.c.f);gl.viewport(0,0,W,H);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tb.t);gl.uniform1i(pr.u('src'),0);
      gl.uniform2f(pr.u('res'),gw,gh);gl.uniform2f(pr.u('scr'),W*pasp/asp,H);gl.uniform1i(pr.u('look'),S.w.vsurface);gl.uniform1f(pr.u('curve'),S.v.vcurve);gl.uniform1f(pr.u('scan'),S.v.vscan);gl.uniform1f(pr.u('mask'),S.v.vmask);gl.uniform1f(pr.u('bloomk'),S.v.vglow*G);
-     if((S.w.vform===1||S.w.vform===5)&&R()<dt*S.v.voften*.5)tvEvent(.3);KV.ev=KV.ev.filter(e=>T-e.t<e.d);{const a=new Float32Array(16),b=new Float32Array(16);KV.ev.forEach((e,i)=>{a.set([e.ty,(T-e.t)/e.d,e.y,e.h],i*4);b.set([e.a,e.sl,e.sd,e.d],i*4)});gl.uniform4fv(pr.u('ev'),a);gl.uniform4fv(pr.u('ev2'),b);gl.uniform1i(pr.u('evon'),S.w.vform===1||S.w.vform===5?1:0)}gl.uniform1f(pr.u('glass'),S.v.vglass);gl.uniform1f(pr.u('bleed'),S.v.vbleed);gl.uniform1f(pr.u('ghost'),S.v.vghost);gl.uniform1f(pr.u('snow'),S.v.vsnow);gl.uniform1f(pr.u('roll'),(((KV.ro+KV.sy.vy)%1)+1)%1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ta.t);gl.uniform1i(pr.u('old'),1);gl.activeTexture(gl.TEXTURE0);gl.uniform1f(pr.u('par'),pasp);gl.uniform1f(pr.u('clog'),Math.max(0,(KV.cg-.15)/.85)*Math.min(1,.5+S.v.vclog));gl.uniform1f(pr.u('chue'),KV.cl.h);gl.uniform1f(pr.u('cband'),KV.cl.lost>0?1:0);gl.uniform1f(pr.u('hum'),S.v.vhum);gl.uniform4f(pr.u('shut'),T-KV.sh.t0<KV.sh.d?1:0,KV.sh.pos,KV.sh.n,KV.sh.sd);gl.uniform1f(pr.u('pink'),S.w.vform===1||S.w.vform===5?S.v.vpink:0);gl.uniform1f(pr.u('chroma'),S.v.vchroma);gl.uniform1f(pr.u('age'),S.v.vage);gl.uniform1f(pr.u('sig'),S.v.vsig);gl.uniform1f(pr.u('skw'),KV.sy.sk);gl.uniform1f(pr.u('pull'),S.v.vpull);gl.uniform1f(pr.u('lace'),S.v.vlace);gl.uniform1f(pr.u('ring'),S.v.vring);gl.uniform1f(pr.u('fld'),KV.fr%2);gl.uniform1f(pr.u('wob'),S.v.vsync);gl.uniform1f(pr.u('split'),S.v.vsplit);gl.uniform1f(pr.u('streak'),S.v.vstreak);gl.uniform1f(pr.u('scram'),S.v.vscram);gl.uniform1f(pr.u('burn'),S.v.vburn);gl.uniform1f(pr.u('keyk'),S.v.vkey);gl.uniform1f(pr.u('gt'),KV.gt);gl.uniform1f(pr.u('tear'),S.v.vsync*KV.he);gl.uniform3fv(pr.u('sb'),KV.sb);
+     if((S.w.vform===1||S.w.vform>=5)&&R()<dt*S.v.voften*.5)tvEvent(.3);KV.ev=KV.ev.filter(e=>T-e.t<e.d);{const a=new Float32Array(16),b=new Float32Array(16);KV.ev.forEach((e,i)=>{a.set([e.ty,(T-e.t)/e.d,e.y,e.h],i*4);b.set([e.a,e.sl,e.sd,e.d],i*4)});gl.uniform4fv(pr.u('ev'),a);gl.uniform4fv(pr.u('ev2'),b);gl.uniform1i(pr.u('evon'),S.w.vform===1||S.w.vform>=5?1:0)}gl.uniform1f(pr.u('glass'),S.v.vglass);gl.uniform1f(pr.u('bleed'),S.v.vbleed);gl.uniform1f(pr.u('ghost'),S.v.vghost);gl.uniform1f(pr.u('snow'),S.v.vsnow);gl.uniform1f(pr.u('roll'),(((KV.ro+KV.sy.vy)%1)+1)%1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ta.t);gl.uniform1i(pr.u('old'),1);gl.activeTexture(gl.TEXTURE0);gl.uniform1f(pr.u('par'),pasp);gl.uniform1f(pr.u('clog'),Math.max(0,(KV.cg-.15)/.85)*Math.min(1,.5+S.v.vclog));gl.uniform1f(pr.u('chue'),KV.cl.h);gl.uniform1f(pr.u('cband'),KV.cl.lost>0?1:0);gl.uniform1f(pr.u('hum'),S.v.vhum);gl.uniform4f(pr.u('shut'),T-KV.sh.t0<KV.sh.d?1:0,KV.sh.pos,KV.sh.n,KV.sh.sd);gl.uniform1f(pr.u('pink'),S.w.vform===1||S.w.vform>=5?S.v.vpink*(S.w.vform===6?.45:1):0);gl.uniform1f(pr.u('chroma'),S.v.vchroma);gl.uniform1f(pr.u('age'),S.v.vage);gl.uniform1f(pr.u('sig'),S.v.vsig);gl.uniform1f(pr.u('skw'),KV.sy.sk);gl.uniform1f(pr.u('pull'),S.v.vpull);gl.uniform1f(pr.u('lace'),S.v.vlace);gl.uniform1f(pr.u('ring'),S.v.vring);gl.uniform1f(pr.u('fld'),KV.fr%2);gl.uniform1f(pr.u('wob'),S.v.vsync);gl.uniform1f(pr.u('split'),S.v.vsplit);gl.uniform1f(pr.u('streak'),S.v.vstreak);gl.uniform1f(pr.u('scram'),S.v.vscram);gl.uniform1f(pr.u('burn'),S.v.vburn);gl.uniform1f(pr.u('keyk'),S.v.vkey);gl.uniform1f(pr.u('gt'),KV.gt);gl.uniform1f(pr.u('tear'),S.v.vsync*KV.he);gl.uniform3fv(pr.u('sb'),KV.sb);
      gl.drawArrays(gl.TRIANGLES,0,3)}
     trailOut(W,H,dt,asp,S.w.vtrails===1?S.v.vtrails*.8:0,S.w.vtrails===1,Math.abs(vpsy),0);
   }else if(S.style==='lotus'){const pr=PR.lotus;common(pr);ensureTrail(W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,tr.c.f);gl.viewport(0,0,W,H);
@@ -1737,6 +1761,7 @@ const ICON={
   v_glitch:(cx,cy)=>[[[cx-16,cy-12],[cx+8,cy-12]],[[cx-10,cy-6],[cx+16,cy-6]],[[cx-16,cy],[cx+2,cy]],[[cx+6,cy],[cx+12,cy]],[[cx-6,cy+6],[cx+16,cy+6]],[[cx-16,cy+12],[cx+4,cy+12]],[[cx-3,cy-16],[cx-3,cy-9]],[[cx+9,cy+3],[cx+9,cy+9]]],
   v_synth:(cx,cy)=>[-8,0,8].map((o,j)=>Array.from({length:25},(_,i)=>[cx-16+i*32/24,cy+o+3.2*Math.sin(i*.55+j*1.3)])),
   v_feedback:(cx,cy)=>[0,1,2,3].map(j=>{const s=15-j*3.6,a=j*.28;return[0,1,2,3,4].map(i=>{const t=a+Math.PI/4+i*Math.PI/2;return[cx+Math.cos(t)*s,cy+Math.sin(t)*s]})}),
+  v_video:(cx,cy)=>[rrPts(cx-17,cy-11,34,22,3),[[cx-17,cy-6],[cx+17,cy-6]],[[cx-17,cy+6],[cx+17,cy+6]],...[-12,-4,4,12].map(o=>[[cx+o-1.5,cy-9],[cx+o+1.5,cy-9]]),...[-12,-4,4,12].map(o=>[[cx+o-1.5,cy+9],[cx+o+1.5,cy+9]]),[[cx-4,cy-3.5],[cx+5,cy],[cx-4,cy+3.5],[cx-4,cy-3.5]]],
   v_vhs:(cx,cy)=>[rrPts(cx-17,cy-11,34,22,3),ring(cx-8,cy-2,()=>4.5,16),ring(cx+8,cy-2,()=>4.5,16),[[cx-3,cy-5],[cx+3,cy-5]],[[cx-3,cy+1],[cx+3,cy+1]],[[cx-10,cy+11],[cx-7,cy+6],[cx+7,cy+6],[cx+10,cy+11]]],
   v_scan:(cx,cy)=>[-10,-4,2,8,14].map((o,j)=>Array.from({length:25},(_,i)=>{const x=i/24;return[cx-16+x*32,cy+o-7*Math.exp(-Math.pow((x-.5)*3.2,2))*(1-j*.12)]})),
   z_soft:(cx,cy)=>[ring(cx,cy,a=>13+2.5*Math.sin(a*3)),ring(cx-2,cy+1,a=>6+1.5*Math.sin(a*2+1))],
@@ -1954,6 +1979,7 @@ Object.assign(TVG,{iplfo:TVG.lfo,lplfo:TVG.lfo,bplfo:TVG.lfo,iprate:TVG.detail,l
   bwither(c,x,y,v,col){for(let i=0;i<4;i++){const xx=x-12+i*8,h=16*(1-v*.75*(i/3));tube(c,[[xx,y+10],[xx+(i%2?2:-2)*v,y+10-h]],col,{w:.5,off:i/3>1.15-v})}},
   blean(c,x,y,v,col){for(let i=0;i<3;i++){const xx=x-9+i*9;tube(c,Array.from({length:9},(_,j)=>{const t=j/8;return[xx+v*9*t*t,y+10-20*t]}),col,{w:.5})}}});
 TVG.bhitk=TVG.lhitk=TVG.ihitk;
+Object.assign(TVG,{vvspeed:TVG.flow,vvbright:TVG.light,vvtint:TVG.rings,vvpump:TVG.swell,vvjump:TVG.scatter});
 function gfader(c,k,x,y,w,col,kind){const f=TVG[k];if(!f||w<120){sfader(c,k,x,y,w,col,kind);return}f(c,x+17,y-11,S.v[k],col||'#ffffff');sfader(c,k,x+42,y,w-42,col,kind)}
 /* picture buttons for a choice: a small frame for each option with a drawing of it, and its name underneath */
 const TVP={
@@ -1970,7 +1996,8 @@ const TVP={
   vtape:[(x,y)=>[-8,0,8].map(o=>rrPts(x+o-3.2,y-8,6.4,16,1.5)),
          (x,y)=>[[-6,-10,14],[0,-4,16],[6,-12,9]].map(([o,a,l])=>[[x+a,y+o],[x+a+l,y+o]]),
          (x,y)=>[-6,-2,2,6].map((o,j)=>Array.from({length:13},(_,i)=>[x-12+i*2,y+o+(i%2?1.4:-1.4)*(.5+gR(i+j*5))]))],
-  vaspect:[(x,y)=>[rrPts(x-13,y-7.5,26,15,2)],(x,y)=>[rrPts(x-9.5,y-7.5,19,15,2)]]};
+  vaspect:[(x,y)=>[rrPts(x-13,y-7.5,26,15,2)],(x,y)=>[rrPts(x-9.5,y-7.5,19,15,2)]],
+  vvfit:[(x,y)=>[rrPts(x-9.5,y-7.5,19,15,2),rrPts(x-13,y-7.5,26,15,2)],(x,y)=>[rrPts(x-9.5,y-7.5,19,15,2),rrPts(x-9.5,y-5,19,10,1)]]};
 function picRow(c,label,key,x,y,bw,opts){const cc=nc();let x0=x;if(label)x0=x+word(c,label,x,y+4,15,cc,false)+12;
   opts.forEach((name,i)=>{const on=S.w[key]===i,bx=x0+i*bw,fw=bw-6,fy=y-17,fh=34;if(on)tube(c,rrPts(bx,fy,fw,fh,7),cc,{w:.6});else{c.save();c.fillStyle='rgba(10,10,12,.45)';c.strokeStyle='#3a3c42';c.lineWidth=1;rr(c,bx,fy,fw,fh,7);c.fill();c.stroke();c.restore()}
     TVP[key][i](bx+fw/2,y).forEach(p=>tube(c,p,cc,{w:.6,off:!on}));word(c,name,bx+fw/2,y+31,12.5,cc,on,'center');hits.push({x:bx,y:fy,w:fw,h:fh+16,kind:'opt',i,key})})}
@@ -2007,7 +2034,13 @@ function hitsCard(c,x,y0,w){const pre={ink:'i',liquid:'l',bloom:'b'}[S.style],y=
   gfader(c,pre+'hitk',x,y+138,w,nc(),'rings');cap(c,'how hard each hit lands',x,y+160);cap(c,'Which sounds count as a hit is',x,y+192);cap(c,'set on the routing page (burst).',x,y+206)}
 function tvTab(c,tab,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;
   const row=(lbl,key,lx,yy)=>{const cc=nc(),kw=word(c,lbl,lx,yy,15,cc,false);words(c,WORDS.tv.find(o=>o.key===key).opts,lx+kw+12,yy,17,cc,S.w[key],'opt',11,key)};
-  if(tab==='shape'&&S.w.vform===5){/* vhs: the tape's own controls take the shape card */
+  if(tab==='shape'&&S.w.vform===6){/* video: your own film on a loop, then the tape's faults over it */
+    const SH=L.shH||244,col=nc(),cw=word(c,VID.name?'change video':'choose a video',x,y+14,20,col,true);hits.push({x:x-4,y:y-8,w:cw+8,h:28,kind:'vidpick'});
+    cap(c,VID.name?(VID.ok?'playing on a loop: ':'loading: ')+VID.name:'or drop one anywhere on this page (MP4 or MOV)',x,y+34);
+    picRow(c,'','vvfit',x+w-2*58,y+12,58,['fill','fit']);row('mirror','vmirror',x,y+82);
+    const sp=Math.min(62,(SH-112)/6),G=[['vpix','vvspeed'],['vvbright','vvtint'],['vvpump','vvjump'],['vtrack','vjit'],['vstk','vnoise'],['vsmear','vpink']],K=[['jag','wave'],['','rings'],['rings','jag'],['','wave'],['rings','jag'],['','']];
+    G.forEach(([a,b],i)=>{const yy=y+122+i*sp;gfader(c,a,x,yy,hw,nc(),K[i][0]);gfader(c,b,x2,yy,hw,nc(),K[i][1])})}
+  else if(tab==='shape'&&S.w.vform===5){/* vhs: the tape's own controls take the shape card */
     const SH=L.shH||244,rg=Math.min(40,26+(SH-244)/9),fy=y+3*rg+90,sp=Math.min(66,(SH-3*rg-98)/4);picRow(c,'','vtape',x,y+12,(w+6)/5,['fields','streaks','static']);row('fields','vfshape',x,y+57+rg*.5);row('lines','vlshape',x,y+57+rg*1.5);row('mirror','vmirror',x,y+57+rg*2.5);
     const tw=(w-40)/3,G3=[['vpix','vtrack','vdet'],['vstk','vrain','vnoise'],['vjit','vhead','vflag'],['vzone','vvary'],['vsmear','vpink']],K3=[['jag','',''],['rings','','jag'],['wave','','wave'],['jag','wave'],['','']];
     G3.forEach((rw,i)=>rw.forEach((k,j)=>rw.length===2?gfader(c,k,x+j*(hw+28),fy+i*sp,hw,nc(),K3[i][j]):sfader(c,k,x+j*(tw+20),fy+i*sp,tw,nc(),K3[i][j])));}
@@ -2026,7 +2059,7 @@ function tvTab(c,tab,x,y,w,wrow){const hw=(w-28)/2,x2=x+hw+28;
     gfader(c,'vpsy',bx,y+50,bw,null,'rainbow');gfader(c,'vsplit',bx,y+98,bw,nc(),'');gfader(c,'vscram',bx,y+146,bw,nc(),'jag');gfader(c,'vburn',bx,y+194,bw,nc(),'wave');
     gfader(c,'vstreak',cx,y+50,cw,nc(),'');gfader(c,'vkey',cx,y+98,cw,nc(),'');
     row('colours','vcolour',cx,y+136);gfader(c,'vwash',cx,y+176,cw,nc(),'rings');VCAP[S.w.vcolour].forEach((t,i)=>cap(c,t,cx,y+198+i*14))}
-  else if(tab==='motion'&&(S.w.vform===1||S.w.vform===5)){/* glitch and vhs: disturbances join the motion card */
+  else if(tab==='motion'&&(S.w.vform===1||S.w.vform>=5)){/* glitch and vhs: disturbances join the motion card */
     wheel(c,'vroll',x+50,y+44,38,nc(),()=>KV.ro*6.2832,'roll');const rx=x+150,rw=w-150;gfader(c,'vdrift',rx,y+18,rw,nc(),'');gfader(c,'vhold',rx,y+60,rw,nc(),'');gfader(c,'vsync',rx,y+102,rw,nc(),'wave');
     const hw2=(w-28)/2;gfader(c,'vmelt',x,y+150,hw2,nc(),'');gfader(c,'vhook',x+hw2+28,y+150,hw2,nc(),'wave');gfader(c,'vbars',x,y+194,hw2,nc(),'jag');gfader(c,'voften',x+hw2+28,y+194,hw2,nc(),'rings');
     cap(c,'disturbances: each one lands in its own place, size and length',x,y+218)}
@@ -2446,6 +2479,7 @@ cv.addEventListener('pointerdown',e=>{const[x,y]=pt(e);const h=hitAt(x,y);if(!h)
   else if(h.kind==='storing'){S.storing=!S.storing;S.last=S.storing?'pick a lamp to store this look':'';dirty=true}
   else if(h.kind==='scene'){if(S.storing){S.scenes[h.i]={style:S.style,v:{...S.v},w:{...S.w},mac:JSON.parse(JSON.stringify(S.mac))};S.storing=false;S.scene=h.i;S.last='stored in scene '+(h.i+1);dirty=true;save()}else if(S.scenes[h.i]){const q=S.scenes[h.i];Object.assign(S.v,q.v);Object.assign(S.w,q.w);if(q.mac)S.mac=JSON.parse(JSON.stringify(q.mac));S.scene=h.i;setStyle(q.style);S.last='scene '+(h.i+1)}}
   else if(h.kind==='picpick'){$('#picfile').click()}
+  else if(h.kind==='vidpick'){$('#vidfile').click()}
   else if(h.kind==='picsample'){picSample(h.i);S.last='';dirty=true}
   else if(h.kind==='stopx'){stopAll()}});
 cv.addEventListener('pointermove',e=>{const[x,y]=pt(e);if(drag&&drag.mac){wkMacMove(x,y);return}if(drag&&drag.cell){const dy=drag.y0-y;if(Math.abs(dy)>3)drag.moved=true;if(drag.moved)setRoute(drag.cell.s,drag.cell.d,Math.max(0,drag.a0+dy/(70*(L.vt?L.vt.K:1))))}

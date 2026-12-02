@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Visualiser.h"
+#include "VisualiserVideo.h"
 #include "../Engine/VisListener.h"
 #include <map>
 #include <string>
@@ -18,6 +19,7 @@ public:
     void destroy();
     void frame (const Settings&, VisListener&, double latencySeconds, const Out&, juce::Point<float> drag, Readout&, const std::shared_ptr<const Picture>&);
     bool ok = false;
+    std::shared_ptr<VideoLoop> video;           // the film the tv's video channel plays, if one is loaded (set before each frame)
 
 private:
     struct Program
@@ -125,6 +127,10 @@ private:
         float traceLength = 0.0f;
     } tv;
     Target tvPicture[2], tvBeam;
+    unsigned int videoTex = 0;                  // the film's newest frame
+    VideoLoop* videoShown = nullptr;            // whose frame that is
+    bool videoFilled = false;
+    bool takeVideoFrame();
     int tvIndex = 0;
     unsigned int beamProgram = 0, beamVao = 0, beamVbo = 0;
     int beamEnergy = -1;

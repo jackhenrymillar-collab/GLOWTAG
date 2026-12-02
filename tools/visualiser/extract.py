@@ -69,7 +69,7 @@ order = [[['smoke', 'oil', 'neon'], ['blot', 'petals', 'rays', 'tiles']],
          [['k_glass', 'k_jewels', 'k_neon'], ['k_wheel', 'k_tiles', 'k_facets']],
          [['z_soft', 'z_glass', 'z_neon'], ['z_petals', 'z_scales', 'z_spikes']],
          [['p_smoke', 'p_oil', 'p_neon'], ['p_pours', 'p_beats', 'p_parts', 'p_melts']],
-         [['v_tube', 'v_grille', 'v_mono'], ['v_scope', 'v_glitch', 'v_synth', 'v_feedback', 'v_scan', 'v_vhs']],
+         [['v_tube', 'v_grille', 'v_mono'], ['v_scope', 'v_glitch', 'v_synth', 'v_feedback', 'v_scan', 'v_vhs', 'v_video']],
          [['w_velvet', 'w_tank', 'w_noir', 'w_silk', 'w_ember', 'w_picture'], ['w_drops', 'w_plumes', 'w_veils', 'w_rings', 'w_tendrils']]]
 js = '\n'.join(helpers) + '\n' + icon + '\nconst order=%s;\nconsole.log(JSON.stringify(order.map(m=>m.map(r=>r.map(n=>ICON[n](0,0))))));' % json.dumps(order)
 with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as f:
@@ -77,7 +77,7 @@ with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as f:
 icons = json.loads(subprocess.run(['node', f.name], capture_output=True, text=True, check=True).stdout)
 lines = ['// Made by tools/visualiser/extract.py from the mockup. Do not edit by hand.',
          '// icons[mode][0 look, 1 form][choice]: lines around (0, 0), about 34 units across.',
-         'static const std::vector<std::vector<juce::Point<float>>> icons[%d][2][6] = {' % len(order)]
+         'static const std::vector<std::vector<juce::Point<float>>> icons[%d][2][7] = {' % len(order)]
 for mode in icons:
     lines.append('  {')
     for row in mode:

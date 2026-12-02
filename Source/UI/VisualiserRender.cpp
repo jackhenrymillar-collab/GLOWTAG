@@ -64,6 +64,7 @@ juce::String faderText (int fader, float v)
     if (f == "vort") return juce::String (juce::roundToInt (v * 6.0f));
     if (f == "cnt") return juce::String (4 + juce::roundToInt (v * 8.0f));
     if (f == "lfo") { const float sec = lfoSeconds (v); return (sec < 10.0f ? juce::String (sec, 1) : juce::String (juce::roundToInt (sec))) + " s"; }
+    if (f == "rate") return juce::String (videoRate (v), 2) + "x";
     if (f == "ms") { const int m = juce::roundToInt ((v - 0.5f) * 160.0f); return (m > 0 ? "+" : "") + juce::String (m) + " ms"; }
     return juce::String (juce::roundToInt (v * 100.0f)) + "%";
 }
@@ -162,7 +163,7 @@ void Settings::fromVar (const juce::var& var)
     for (int i = 0; i < F::count; ++i)
         if (var["faders"].hasProperty (faderNames[i])) v[(size_t) i] = clamp01 ((float) var["faders"][faderNames[i]]);
     for (int i = 0; i < C::count; ++i)
-        if (var["choices"].hasProperty (choiceNames[i])) w[(size_t) i] = juce::jlimit (0, 5, (int) var["choices"][choiceNames[i]]);
+        if (var["choices"].hasProperty (choiceNames[i])) w[(size_t) i] = juce::jlimit (0, 6, (int) var["choices"][choiceNames[i]]);
     if (auto* wires = var["wires"].getArray())
     {
         for (auto& row : route) row.fill (0.0f);
@@ -393,6 +394,11 @@ void Renderer::destroy()
     if (beamVbo != 0) glDeleteBuffers (1, &beamVbo);
     if (beamVao != 0) glDeleteVertexArrays (1, &beamVao);
     beamProgram = beamVbo = beamVao = 0;
+    if (videoTex != 0) glDeleteTextures (1, &videoTex);
+    videoTex = 0;
+    videoShown = nullptr;
+    videoFilled = false;
+    video.reset();
     if (picTex != 0) glDeleteTextures (1, &picTex);
     if (picDistTex != 0) glDeleteTextures (1, &picDistTex);
     picTex = picDistTex = 0;
@@ -527,8 +533,9 @@ void Renderer::burst (float strength, const Settings& S)
         tv.rollCount += strength * S.v[F::vroll] * 1.4f;
         if (tv.rollCount >= 1.0f) { tv.rollCount = 0.0f; tv.rollTo += 1.0f; }
         tv.nudge += strength * 0.6f;
-        if ((form == 1 || form == 5) && rnd() < 0.25f + S.v[F::voften] * 0.75f) tvEvent (strength, S);
-        if (form == 5) tvStreak (0.5f + strength * 0.5f);
+        if ((form == 1 || form >= 5) && rnd() < 0.25f + S.v[F::voften] * 0.75f) tvEvent (strength, S);
+        if (form >= 5) tvStreak (0.5f + strength * 0.5f);
+        if (form == 6 && video != nullptr && rnd() < S.v[F::vvjump] * (0.25f + 0.75f * strength)) video->jump (rnd());        // video: a hit may throw the film to another place
         tv.tape.knock += (rnd() - 0.5f) * strength * 1.2f;
         tv.tape.tension = juce::jmin (1.0f, tv.tape.tension + strength * 0.5f * rnd());
         if (rnd() < S.v[F::vlock] * (0.08f + 0.22f * strength + (std::abs (tv.tape.knock) > 0.6f ? 0.4f : 0.0f))) tvUnlock (0.4f + strength * 0.6f);
@@ -1740,12 +1747,40 @@ void Renderer::tvFigure (const Settings& S, float pictureAspect, int gw, int gh)
     tv.traceLength = length;
 }
 
+// The film's newest frame goes to the card, if there is a new one. False until the first frame has arrived.
+bool Renderer::takeVideoFrame()
+{
+    if (videoShown != video.get()) { videoShown = video.get(); videoFilled = false; }
+    if (videoTex == 0)
+    {
+        glGenTextures (1, &videoTex);
+        glBindTexture (GL_TEXTURE_2D, videoTex);
+        glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);      // the tv's picture is far coarser than the film
+        glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    }
+    video->newest ([this] (const VideoLoop::Frame& f)
+    {
+        if (f.width < 2 || f.height < 2 || f.stride < f.width * 4) return;
+        glBindTexture (GL_TEXTURE_2D, videoTex);
+        glPixelStorei (GL_UNPACK_ALIGNMENT, 1);
+        glPixelStorei (GL_UNPACK_ROW_LENGTH, f.stride / 4);
+        glTexImage2D (GL_TEXTURE_2D, 0, GL_RGBA8, f.width, f.height, 0, GL_BGRA, GL_UNSIGNED_BYTE, f.data);
+        glPixelStorei (GL_UNPACK_ROW_LENGTH, 0);
+        glPixelStorei (GL_UNPACK_ALIGNMENT, 4);
+        glGenerateMipmap (GL_TEXTURE_2D);
+        videoFilled = true;
+    });
+    return videoFilled;
+}
+
 void Renderer::drawTv (const Settings& S, float dt, int W, int H, float aspect, const Out& o, Readout& readout)
 {
     auto rnd = [this] { return random.nextFloat(); };
     auto& k = tv;
     const int form = S.w[C::vform];
-    const bool taped = form == 1 || form == 5;          // glitch and vhs: the channels with tape faults
+    const bool taped = form == 1 || form >= 5;          // glitch, vhs and video: the channels with tape faults
     const float t = (float) std::fmod (T, 3600.0);
     ensureTrail (W, H);
 
@@ -1794,7 +1829,9 @@ void Renderer::drawTv (const Settings& S, float dt, int W, int H, float aspect, 
 
     // Its own low resolution picture: Pixels is how many lines it has (the scope is worked out twice as fine)
     const float pasp = S.w[C::vaspect] != 0 ? juce::jmin (aspect, 4.0f / 3.0f) : aspect;
-    const int gh = juce::roundToInt ((48.0f + S.v[F::vpix] * 232.0f) * (form == 0 ? 2.0f : 1.0f)), gw = juce::jmax (8, juce::roundToInt ((float) gh * pasp));
+    // (and a film is shown finer still, or nothing in it could be made out; its pink is held back for the same reason)
+    const float pinkNow = S.v[F::vpink] * (form == 6 ? 0.45f : 1.0f);
+    const int gh = juce::roundToInt (form == 6 ? 96.0f + S.v[F::vpix] * 384.0f : (48.0f + S.v[F::vpix] * 232.0f) * (form == 0 ? 2.0f : 1.0f)), gw = juce::jmax (8, juce::roundToInt ((float) gh * pasp));
     ensureTv (gw, gh);
     auto& ta = tvPicture[tvIndex];
     auto& tb = tvPicture[1 - tvIndex];
@@ -1878,14 +1915,14 @@ void Renderer::drawTv (const Settings& S, float dt, int W, int H, float aspect, 
         glUniform1f (p.u ("tear"), S.v[F::vtear]);
         glUniform1f (p.u ("fold"), S.v[F::vfold]);
         glUniform1f (p.u ("smear"), S.v[F::vsmear]);
-        glUniform1f (p.u ("pink"), S.v[F::vpink]);
+        glUniform1f (p.u ("pink"), pinkNow);
         glUniform1f (p.u ("track"), S.v[F::vtrack]);
         glUniform1f (p.u ("steps"), S.v[F::vsteps]);
         glUniform1i (p.u ("pat"), S.w[C::vpat]);
         glUniform1i (p.u ("tape"), S.w[C::vtape]);
         glUniform1i (p.u ("fsh"), S.w[C::vfshape]);
         glUniform1i (p.u ("lsh"), S.w[C::vlshape]);
-        glUniform1f (p.u ("zones"), S.v[F::vzone]);
+        glUniform1f (p.u ("zones"), form == 6 ? 0.0f : S.v[F::vzone]);
         glUniform1f (p.u ("vary"), S.v[F::vvary]);
         glUniform1f (p.u ("stk"), S.v[F::vstk]);
         glUniform1f (p.u ("rain"), S.v[F::vrain]);
@@ -1896,7 +1933,7 @@ void Renderer::drawTv (const Settings& S, float dt, int W, int H, float aspect, 
         glUniform1f (p.u ("tpk"), juce::jmin (1.0f, 0.3f + std::abs (k.tape.tracking) * 1.2f));
         glUniform1f (p.u ("ten"), juce::jmin (1.0f, k.tape.tension + 0.12f * (1.0f + std::sin (t * 0.3f))));
         glUniform1f (p.u ("flag"), S.v[F::vflag]);
-        if (form == 5 && rnd() < dt * (0.15f + 0.5f * S.v[F::vstk]) * (S.w[C::vtape] == 1 ? 2.0f : 1.0f)) tvStreak (0.25f + rnd() * 0.4f);
+        if (form >= 5 && rnd() < dt * (0.15f + 0.5f * S.v[F::vstk]) * (S.w[C::vtape] == 1 ? 2.0f : 1.0f)) tvStreak (0.25f + rnd() * 0.4f);
         {
             float a[24] = {};
             for (size_t i = 0; i < 6; ++i)
@@ -1905,6 +1942,26 @@ void Renderer::drawTv (const Settings& S, float dt, int W, int H, float aspect, 
                 else a[i * 4 + 1] = -1.0f;
             }
             glUniform4fv (p.u ("strk"), 6, a);
+        }
+        {
+            // Video: the film's newest frame, fitted to the screen. Fill covers the screen and cuts the film's sides
+            // (or its top and bottom); fit shows all of it with black bars. With no film the set shows a test card
+            glActiveTexture (GL_TEXTURE3);
+            const bool playing = form == 6 && video != nullptr && takeVideoFrame();
+            if (playing)
+            {
+                video->setRate (videoRate (S.v[F::vvspeed]));
+                glBindTexture (GL_TEXTURE_2D, videoTex);
+            }
+            glUniform1i (p.u ("vid"), 3);
+            glActiveTexture (GL_TEXTURE0);
+            const float q = ((float) gw / (float) gh) / (playing ? juce::jmax (0.05f, video->aspect()) : 1.0f);
+            const bool fill = S.w[C::vvfit] == 0;
+            glUniform2f (p.u ("vsc"), fill ? juce::jmin (q, 1.0f) : juce::jmax (q, 1.0f), fill ? (q < 1.0f ? 1.0f : 1.0f / q) : (q < 1.0f ? 1.0f / q : 1.0f));
+            glUniform1f (p.u ("vok"), playing ? 1.0f : 0.0f);
+            glUniform1f (p.u ("vbri"), S.v[F::vvbright]);
+            glUniform1f (p.u ("vtnt"), S.v[F::vvtint]);
+            glUniform1f (p.u ("vpmp"), S.v[F::vvpump]);
         }
         glUniform1i (p.u ("mir"), S.w[C::vmirror]);
         glUniform1f (p.u ("fz"), k.feedback);
@@ -1961,7 +2018,7 @@ void Renderer::drawTv (const Settings& S, float dt, int W, int H, float aspect, 
         glUniform1f (p.u ("cband"), k.colour.lost > 0.0f ? 1.0f : 0.0f);
         glUniform1f (p.u ("hum"), S.v[F::vhum]);
         glUniform4f (p.u ("shut"), T - k.shuttle.from < (double) k.shuttle.length ? 1.0f : 0.0f, k.shuttle.pos, k.shuttle.count, k.shuttle.seed);
-        glUniform1f (p.u ("pink"), taped ? S.v[F::vpink] : 0.0f);
+        glUniform1f (p.u ("pink"), taped ? pinkNow : 0.0f);
         glUniform1f (p.u ("chroma"), S.v[F::vchroma]);
         glUniform1f (p.u ("age"), S.v[F::vage]);
         glUniform1f (p.u ("sig"), S.v[F::vsig]);
@@ -1985,6 +2042,7 @@ void Renderer::drawTv (const Settings& S, float dt, int W, int H, float aspect, 
     readout.psyNow.store (vpsy);
     const bool echo = S.w[C::vtrails] == 1;
     trailOut (W, H, dt, aspect, echo ? S.v[F::vtrails] * 0.8f : 0.0f, echo, std::abs (vpsy), 0.0f, o);
+    glActiveTexture (GL_TEXTURE3); glBindTexture (GL_TEXTURE_2D, 0);
     glActiveTexture (GL_TEXTURE2); glBindTexture (GL_TEXTURE_2D, 0);
 }
 }
