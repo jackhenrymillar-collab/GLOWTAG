@@ -48,7 +48,7 @@ namespace Vis
         std::array<std::array<float, 2>, 3> bandHz {};                   // what low, mid and high listen to, from and to
         int style = ink;
 
-        // Inkwell's six macros. Any faders can follow one, each over its own range: where the macro's 0 and its
+        // The six macros, shared by every mode. Any faders can follow one, each over its own range: where the macro's 0 and its
         // max land on that fader. Sounds plugged into m1 to m6 on the routing page lift a macro from where its
         // knob sits towards max. A fader that follows a macro is moved by it alone.
         struct Map { int key = 0; float lo = 0.0f, hi = 1.0f; };
@@ -240,12 +240,14 @@ private:
     int scene = -1;
     bool storing = false;
     std::array<float, 56> spectrumShown {};
-    // Inkwell's macros: which one is being mapped (-1: none), and what a press on a fader or knob turned out to be
+    // The macros: which one is being mapped (-1: none), and what a press on a fader or knob turned out to be
     int macLearn = -1;
-    void macroFaderDrag (int key, float u, float px, const std::function<void (float)>& set);
+    void macroFaderDrag (int key, float u, float px, float py, const std::function<void (float)>& set);
     void macroFaderUp();
     void macroKnobDrag (int macro, float px, float py);
     void toggleMacLearn (int macro);
+    int macAdded = -1;                       // the fader a tap last added to a macro, and when
+    juce::uint32 macAddedAt = 0;
     struct MacPress { bool pending = false; int kind = 0, macro = -1, key = -1; bool hi = false, moved = false; float x0 = 0.0f, y0 = 0.0f, v0 = 0.0f; } macPress;
     bool saveDue = false, edited = false;
     int frameCount = 0;
