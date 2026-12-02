@@ -329,6 +329,11 @@
     X (wtrails, 0.0f, "Trails", pct) \
     X (wtdrift, 0.793f, "Drift", pct) \
     X (wtshift, 0.0f, "Colour shift", pct) \
+    X (vvspeed, .5f, "Speed", rate) \
+    X (vvbright, .6f, "Brightness", pct) \
+    X (vvtint, .2f, "Theme colour", pct) \
+    X (vvpump, .35f, "With music", pct) \
+    X (vvjump, 0.0f, "Jumps", pct) \
 
 #define VIS_CHOICES(Y) \
     Y (surface, 0) \
@@ -418,4 +423,5 @@
     Y (wsurface, 0) \
     Y (wtones, 0) \
     Y (wtrail, 0) \
+    Y (vvfit, 0) \
 

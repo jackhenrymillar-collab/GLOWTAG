@@ -6,6 +6,7 @@
 #include "NeonKit.h"
 #include "VisualiserParams.inc"
 #include "VisualiserPicture.h"
+#include "VisualiserVideo.h"
 
 // The visualiser: a moving picture that follows the song. Nine modes (ink, liquid, sand, bloom,
 // kaleidoscope, lotus, picture, which works on a picture you drop in, tv, an analog set, and inkwell,
@@ -38,6 +39,7 @@ namespace Vis
     const char* faderLabel (int fader);
     int faderByName (const juce::String& name);     // -1 when there is none
     juce::String faderText (int fader, float value);
+    inline float videoRate (float v) { return v < 0.5f ? 0.25f + 1.5f * v : 1.0f + 2.0f * (v - 0.5f); }      // the video channel's speed fader: a quarter to twice as fast, as filmed in the middle
 
     // Everything the user can set. Plain data: the drawing thread takes a copy every frame.
     struct Settings
@@ -136,6 +138,9 @@ public:
     void setPicture (std::shared_ptr<const Vis::Picture>, bool byHand = true);
     void loadPicture (const juce::File&);
     void choosePicture();
+    void loadVideo (const juce::File&, bool byHand = true);     // a film for the tv's video channel, played on a loop
+    void chooseVideo();
+    void clearVideo();
 
 private:
     void newOpenGLContextCreated() override;
@@ -254,6 +259,7 @@ private:
     std::unique_ptr<juce::Component> picture;   // the picture's own window, when it sits behind the app's
     std::shared_ptr<const Vis::Picture> pic;    // what the Picture mode works on
     std::shared_ptr<const Vis::Picture> sharedPic;      // the drawing thread's (guarded by sharedLock)
+    std::shared_ptr<Vis::VideoLoop> video, sharedVideo;        // the film the tv's video channel plays, and the drawing thread's hold on it (guarded by sharedLock)
     juce::var picVar;                           // the same, as the song keeps it
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Colour windowColour;

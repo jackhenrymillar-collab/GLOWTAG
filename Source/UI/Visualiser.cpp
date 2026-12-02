@@ -260,6 +260,7 @@ void Visualiser::setup (const juce::String& words)
                 const int src = sourceNames.indexOf (parts[0] == "big" ? "loudest lows" : parts[0] == "level" ? "loudness" : parts[0]), dst = destNames.indexOf (parts[1]);
                 if (src >= 0 && dst >= 0) settings.route[(size_t) src][(size_t) dst] = parts.size() > 2 ? parts[2].getFloatValue() : 1.0f;
             }
+            else if (key == "video") loadVideo (juce::File (text), false);       // video=/path/to/film.mp4: the tv's video channel plays it
             else if (key == "file") { const int style = settings.style; loadPicture (juce::File (text)); settings.style = style; }
             else
             {
@@ -312,6 +313,14 @@ void Visualiser::projectReplaced()
     auto kept = Picture::fromVar (ctx.project.visualiser["picture"]);
     if (kept != nullptr) setPicture (kept, false);
     else if (pic == nullptr || pic->sample != 0) setPicture (Picture::builtIn (0), false);
+    // The song's film for the tv's video channel, if it has one and it is still where it was
+    if (const auto path = ctx.project.visualiser["video"].toString(); path.isEmpty()) clearVideo();
+    else if (video == nullptr || video->file != juce::File (path))
+    {
+        const auto was = settings;
+        loadVideo (juce::File (path), false);
+        settings = was;                     // opening the song does not change the mode it was left in
+    }
     markAll();
     const juce::SpinLock::ScopedLockType lock (sharedLock);
     shared = settings;
@@ -362,14 +371,59 @@ void Visualiser::choosePicture()
 
 bool Visualiser::isInterestedInFileDrag (const juce::StringArray& files)
 {
-    for (auto& f : files) if (Picture::isPictureFile (f)) return true;
+    for (auto& f : files) if (Picture::isPictureFile (f) || VideoLoop::isVideoFile (f)) return true;
     return false;
 }
 
 void Visualiser::filesDropped (const juce::StringArray& files, int, int)
 {
     for (auto& f : files)
+    {
+        if (VideoLoop::isVideoFile (f)) { loadVideo (juce::File (f)); return; }
         if (Picture::isPictureFile (f)) { loadPicture (juce::File (f)); return; }
+    }
+}
+
+//==============================================================================
+// The film the tv's video channel plays: on a loop, with no sound, through the tape and the tube
+
+void Visualiser::loadVideo (const juce::File& file, bool byHand)
+{
+    juce::String error;
+    auto film = VideoLoop::open (file, error);
+    if (film == nullptr)
+    {
+        last = error.isNotEmpty() ? error : juce::String ("that video could not be played");
+        relayout();
+        return;
+    }
+    video = film;
+    {
+        const juce::SpinLock::ScopedLockType lock (sharedLock);
+        sharedVideo = film;
+    }
+    settings.style = tvStyle;
+    settings.w[C::vform] = 6;
+    last = "video: " + file.getFileName();
+    if (byHand) { edited = true; saveDue = true; }
+    relayout();
+}
+
+void Visualiser::clearVideo()
+{
+    video.reset();
+    const juce::SpinLock::ScopedLockType lock (sharedLock);
+    sharedVideo.reset();
+}
+
+void Visualiser::chooseVideo()
+{
+    chooser = std::make_unique<juce::FileChooser> ("Choose a video", juce::File::getSpecialLocation (juce::File::userMoviesDirectory), "*.mp4;*.mov;*.m4v;*.avi;*.mkv;*.webm");
+    juce::Component::SafePointer<Visualiser> safe (this);
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [safe] (const juce::FileChooser& fc)
+    {
+        if (safe != nullptr && fc.getResult().existsAsFile()) safe->loadVideo (fc.getResult());
+    });
 }
 
 void Visualiser::changed()
@@ -421,6 +475,7 @@ void Visualiser::tick()
         for (auto& s : scenes) anyScene = anyScene || s.has_value();
         if (anyScene) now.getDynamicObject()->setProperty ("scenes", scenesVar());
         if (pic != nullptr && pic->sample != 0) now.getDynamicObject()->setProperty ("picture", picVar);     // the first built-in picture needs no keeping
+        if (video != nullptr) now.getDynamicObject()->setProperty ("video", video->file.getFullPathName());      // the film stays where it is: the song keeps its place
         if (juce::JSON::toString (now, true) != juce::JSON::toString (ctx.project.visualiser, true))
         {
             const bool had = ctx.project.visualiser.isObject();
@@ -466,12 +521,14 @@ void Visualiser::renderOpenGL()
     using namespace juce::gl;
     Settings s;
     std::shared_ptr<const Picture> image;
+    std::shared_ptr<VideoLoop> film;
     juce::Rectangle<int> area;
     bool ownWindow = false, isBehind = false;
     {
         const juce::SpinLock::ScopedLockType lock (sharedLock);
         s = shared;
         image = sharedPic;
+        film = sharedVideo;
         area = sharedArea;
         ownWindow = sharedOwnWindow;
         isBehind = sharedBehind;
@@ -512,6 +569,7 @@ void Visualiser::renderOpenGL()
                         juce::roundToInt ((float) area.getHeight() * scale),
                         isBehind ? 1.0f - 0.5f * s.v[F::back] : 1.0f };
     const float dx = dragX.load(), dy = dragY.load();
+    renderer->video = film;
     renderer->frame (s, ctx.engine.visListener, latency.load(), out, { dx, dx < 0.0f ? -1.0f : 1.0f - dy }, readout, image);
     glBindFramebuffer (GL_FRAMEBUFFER, (GLuint) framebuffer);
     glViewport (viewport[0], viewport[1], viewport[2], viewport[3]);
@@ -1056,19 +1114,19 @@ struct Visualiser::Draw
     // Picture buttons: the look (row 0) and the form (row 1) of the mode
     static int iconCount (int style, int row)
     {
-        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 6 }, { 5, 5 } };
+        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 7 }, { 5, 5 } };
         return counts[style][row];
     }
     void iconRow (int row, float x, float y, float bw, juce::Colour c)
     {
-        static const char* const names[numStyles][2][6] = { { { "smoke", "oil", "neon" }, { "blot", "petals", "rays", "tiles" } },
+        static const char* const names[numStyles][2][7] = { { { "smoke", "oil", "neon" }, { "blot", "petals", "rays", "tiles" } },
                                                             { { "lamp", "glass", "neon" }, { "drift", "lava", "orbit", "mirror" } },
                                                             { { "grains", "dust", "bulbs" }, { "square", "round", "ripple" } },
                                                             { { "glow", "lines", "relief" }, { "coral", "cells", "maze" } },
                                                             { { "glass", "jewels", "neon" }, { "wheel", "tiles", "facets" } },
                                                             { { "soft", "glass", "neon" }, { "petals", "scales", "spikes" } },
                                                             { { "smoke", "oil", "neon" }, { "pours", "beats", "parts", "melts" } },
-                                                            { { "tube", "grille", "mono" }, { "scope", "glitch", "synth", "feedback", "scan", "vhs" } },
+                                                            { { "tube", "grille", "mono" }, { "scope", "glitch", "synth", "feedback", "scan", "vhs", "video" } },
                                                             { { "velvet", "tank", "noir", "silk", "ember" }, { "drops", "plumes", "veils", "rings", "tendrils" } } };
         const int style = S().style, key = row == 0 ? S().surfaceKey() : S().formKey();
         const float wordSize = style == inkwell ? juce::jlimit (11.0f, 14.0f, bw * 0.22f) : style == tvStyle && row == 1 ? 14.0f : 16.0f;       // six channels (or five of each): their names are set a little smaller
@@ -1412,7 +1470,8 @@ struct Visualiser::Draw
             { F::pamt, gSmoke }, { F::psmoke, gSmoke }, { F::pfeed, gSmoke }, { F::pash, gAsh }, { F::prise, gRise }, { F::pwisp, gWisp }, { F::preach, gReach }, { F::marble, gMarble }, { F::bleed, gBleed },
             { F::iplfo, gLfo }, { F::lplfo, gLfo }, { F::bplfo, gLfo }, { F::iprate, gDetail }, { F::lprate, gDetail }, { F::bprate, gDetail }, { F::ipsway, gSway }, { F::lpsway, gSway }, { F::bpsway, gSway },
             { F::iwash, gRings }, { F::lwash, gRings }, { F::bwash, gRings }, { F::iwhirl, gTwist }, { F::imorph, gWob }, { F::ipig, gGrain }, { F::bage, gHold }, { F::bsap, gRise }, { F::depth, gLayer },
-            { F::ihitk, gForce }, { F::lhitk, gForce }, { F::bhitk, gForce }, { F::ilows, gLows }, { F::idry, gDry }, { F::lstr, gStretch }, { F::lthick, gThick }, { F::bwither, gWither }, { F::blean, gLean } };
+            { F::ihitk, gForce }, { F::lhitk, gForce }, { F::bhitk, gForce }, { F::ilows, gLows }, { F::idry, gDry }, { F::lstr, gStretch }, { F::lthick, gThick }, { F::bwither, gWither }, { F::blean, gLean },
+            { F::vvspeed, gFlow }, { F::vvbright, gLight }, { F::vvtint, gRings }, { F::vvpump, gSwell }, { F::vvjump, gScatter } };
         for (const auto& u : uses) if (u.key == k) return u.kind;
         return gNone;
     }
@@ -2162,6 +2221,12 @@ struct Visualiser::Draw
             if (i == 2) { out.push_back (Neon::roundRect (x - 12.0f, y - 8.0f, 24.0f, 16.0f, 2.0f)); out.push_back (seg (x - 12.0f, y, x - 7.0f, y)); out.push_back (seg (x + 12.0f, y, x + 7.0f, y)); out.push_back (seg (x, y - 8.0f, x, y - 4.0f)); out.push_back (seg (x, y + 8.0f, x, y + 4.0f)); }
             if (i == 3) for (auto o : { P (-2.0f, -2.0f), P (3.0f, -4.0f), P (1.0f, 3.0f), P (-4.0f, 2.0f), P (5.0f, 1.0f) }) out.push_back (ring (x + o.x - 3.0f, y + o.y, [] (float) { return 1.5f; }, 8));
         }
+        else if (key == C::vvfit)
+        {
+            // fill: the film is bigger than the screen; fit: all of it sits inside
+            out.push_back (Neon::roundRect (x - 9.5f, y - 7.5f, 19.0f, 15.0f, 2.0f));
+            out.push_back (i == 0 ? Neon::roundRect (x - 13.0f, y - 7.5f, 26.0f, 15.0f, 2.0f) : Neon::roundRect (x - 9.5f, y - 5.0f, 19.0f, 10.0f, 1.0f));
+        }
         else if (key == C::vaspect)
         {
             out.push_back (i == 0 ? Neon::roundRect (x - 13.0f, y - 7.5f, 26.0f, 15.0f, 2.0f) : Neon::roundRect (x - 9.5f, y - 7.5f, 19.0f, 15.0f, 2.0f));
@@ -2198,12 +2263,33 @@ struct Visualiser::Draw
     {
         const float hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
         const int form = S().w[C::vform];
-        const bool taped = form == 1 || form == 5;
+        const bool taped = form == 1 || form >= 5;
         const juce::StringArray mirrors { "off", "2-way", "4-way", "6-way", "8-way" };
         if (which == 0)
         {
             const float room = juce::jmax (244.0f, piece.designHeight - 84.0f);      // the shape card is as tall as the screen: the rows spread to use it
-            if (form == 5)
+            if (form == 6)
+            {
+                // video: a film of your own on a loop, then the tape's faults over it
+                auto* self = &v;
+                const auto col = nc();
+                const bool has = v.video != nullptr;
+                const float cw = word (has ? "change video" : "choose a video", x, y + 14.0f, 20.0f, col, true);
+                ui ({ x - 4.0f, y - 8.0f, cw + 8.0f, 28.0f }, [self] { self->chooseVideo(); });
+                cap (has ? "playing on a loop: " + v.video->file.getFileName() : juce::String ("or drop one on the visualiser (MP4 or MOV)"), x, y + 34.0f);
+                picRow (C::vvfit, x + w - 2.0f * 58.0f, y + 12.0f, 58.0f, { "fill", "fit" });
+                row ("mirror", C::vmirror, mirrors, x, y + 82.0f);
+                static const int keys[6][2] = { { F::vpix, F::vvspeed }, { F::vvbright, F::vvtint }, { F::vvpump, F::vvjump }, { F::vtrack, F::vjit }, { F::vstk, F::vnoise }, { F::vsmear, F::vpink } };
+                static const Shape kinds[6][2] = { { jag, wave }, { plain, rings }, { rings, jag }, { plain, wave }, { rings, jag }, { plain, plain } };
+                const float sp = juce::jmin (62.0f, (room - 112.0f) / 6.0f);
+                for (int i = 0; i < 6; ++i)
+                {
+                    const float yy = y + 122.0f + (float) i * sp;
+                    gfader (keys[i][0], x, yy, hw, nc(), kinds[i][0]);
+                    gfader (keys[i][1], x2, yy, hw, nc(), kinds[i][1]);
+                }
+            }
+            else if (form == 5)
             {
                 // vhs: the tape's own controls
                 static const int keys[5][3] = { { F::vpix, F::vtrack, F::vdet }, { F::vstk, F::vrain, F::vnoise }, { F::vjit, F::vhead, F::vflag }, { F::vzone, F::vvary, -1 }, { F::vsmear, F::vpink, -1 } };
@@ -3708,7 +3794,7 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
                    F::vchroma, F::vage, F::vsig, F::vclog, F::vhum, F::vlock, F::vpull, F::vclock, F::vshut,
                    F::vtrails, F::vcurve, F::vscan, F::vmask, F::vglow, F::vlace, F::vglass, F::vbleed, F::vghost, F::vsnow, F::vring })
         fader ("tv", k);
-    choice ("tv", "look", C::vsurface, 3); choice ("tv", "channel", C::vform, 6); choice ("tv", "screen", C::vaspect, 2);
+    choice ("tv", "look", C::vsurface, 3); choice ("tv", "channel", C::vform, 7); choice ("tv", "screen", C::vaspect, 2);
     choice ("tv", "figure", C::vfig, 5); choice ("tv", "pattern", C::vpat, 5); choice ("tv", "mirror", C::vmirror, 5);
     choice ("tv", "tape", C::vtape, 3); choice ("tv", "fields", C::vfshape, 4); choice ("tv", "lines", C::vlshape, 4);
     choice ("tv", "tones", C::vtones, 4); choice ("tv", "colours", C::vcolour, 4); choice ("tv", "trail kind", C::vtrails, 2);
@@ -3725,6 +3811,8 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     choice ("inkwell", "trail kind", C::wtrail, 4); choice ("inkwell", "glow comes in on", C::wlfrom, 3); choice ("inkwell", "through", C::wgobo, 5);
     choice ("inkwell", "mirrors", C::wmtype, 6); choice ("inkwell", "copies", C::wflip, 3); choice ("inkwell", "mix like", C::wmix, 3);
     choice ("inkwell", "also from", C::wsrc, 4); choice ("inkwell", "aim", C::wside, 2); choice ("inkwell", "plumes lit by", C::wplby, 5);
+    for (int k : { F::vvspeed, F::vvbright, F::vvtint, F::vvpump, F::vvjump }) fader ("tv", k);      // the video channel
+    choice ("tv", "video fit", C::vvfit, 2);
     for (int i = 0; i < numMacros; ++i)
     {
         P p; p.group = "macros"; p.name = "macro " + juce::String (i + 1); p.target = { AutoTarget::vis, 4, i };
