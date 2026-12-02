@@ -533,6 +533,7 @@ vec3 hrot(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a),sa=sin(a);re
 /* mirror: off, 2, 4, 6 or 8 matching pieces. 6 and 8 fold the picture round the middle like a kaleidoscope, always matching left to right */
 vec2 kal(vec2 d,int m){if(m==1)d.x=abs(d.x);else if(m==2)d=abs(d);else if(m>2){float sg=6.2831853/(m==3?3.:4.),a=atan(d.x,d.y);a=abs(mod(a+sg*.5,sg)-sg*.5);d=length(d)*vec2(sin(a),cos(a));}return d;}
 float L(float d){float fw=max(fwidth(d),1e-4);return smoothstep(fw*1.5,0.,abs(d))+exp(-abs(d)/(fw*4.+.01))*.32*glow;}
+uniform sampler2D vid;uniform vec2 vsc;uniform float vok,vbri,vtnt,vpmp;
 uniform sampler2D prev,bm;uniform float grid;uniform vec2 res;uniform int form,colm,npt;uniform int pat,mir,tape,fsh,lsh;uniform float zones,vary,stk,rain,vnz,jit,head,tpy,tpk,ten,flag;uniform vec4 strk[6];uniform float pink,tear,fold,smear,track,steps,gt,gk,det,size,bend,dec,fz,fr,fh,wash,cstep,cflow,dph,psy,pph;uniform vec3 sb;uniform float ons[6];uniform vec2 pts[96];
 float lu0(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float key0(vec2 p,vec2 c,float size,float lo){return smoothstep(.02,0.,length(p-c)-(.25+.45*size)*(.8+.4*lo));}
@@ -595,7 +596,7 @@ void main(){vec2 q=(uv-.5)*vec2(asp,1.)*2.;float r=length(q);vec3 col=vec3(0.);
   float v=sin(s.x*2.1+a*.7+bend*(.4+sb.x*2.)*sin(s.y*1.3+a*.4))+sin(s.y*1.7-a*.5+sin(s.x*.9+a*.3)*(1.+sb.y*1.5))+.6*sin(length(s)*1.6-a*.9+sb.z);
   v=sin(v*(.8+size*1.2));float nb=2.+floor(det*3.),lv=(v*.5+.5)*nb,k=floor(lv),f=fract(lv),e=min(f,1.-f)/max(fwidth(lv),1e-4);
   col=ps(pal(k*.29+csh(k,r)),k,r)*(.03+.65*exp(-e*e*1.1));}
- else if(form==5){/* vhs: a worn tape. The picture wobbles row by row (time-base error) and tears at the bottom where the heads switch,
+ else if(form>=5){/* vhs, and video (a film of your own played through the same worn tape): a worn tape. The picture wobbles row by row (time-base error) and tears at the bottom where the heads switch,
      colour smears to the right and fringes into rainbows at edges, hits leave bright streaks split into spectra, a tracking band of
      coloured static drifts through, and dropouts fleck the black */
   /* two layers. Faults belong to the tape and the machine, so they are worked out on the real screen and never mirror: row wobble, the head-switch
@@ -607,28 +608,32 @@ void main(){vec2 q=(uv-.5)*vec2(asp,1.)*2.;float r=length(q);vec3 col=vec3(0.);
      tear always sits in the bottom rows. Hits knock the transport, and the faults follow */
   float push=jit*(.006+.025*sb.x)*rn*(1.+ten*2.5)+jit*.12*pow(max(0.,1.-uv.y/.06),2.)*(h21(vec2(row,floor(t*15.)))-.3)*head*(1.+tpk)+tb*.05*(h21(vec2(row,floor(t*10.)))-.5)
    +flag*(.02+.2*ten)*pow(max(0.,(uv.y-.76)/.24),2.)*(.65+.35*sin(t*2.1+uv.y*7.));
-  vec3 pic=vec3(0.);
+  vec3 pic=vec3(0.);int tp=form==6?(vok>.5?3:2):tape;
   /* zones: the screen splits into horizontal bands, as when a tape is spliced or the tracking slips. Each band has its own offset, field count,
      colour, brightness and even its own field shape (with Vary up); strong hits move the splits */
   float zs=floor(gt*.5),nzn=1.+floor(zones*4.+.5),zy=uv.y+.12*zones*(h21(vec2(zs,2.))-.5),zi=floor(zy*nzn),zh=h21(vec2(zi,zs+11.)),zh2=h21(vec2(zi,zs+23.)),zf=fract(zy*nzn);
   float zon=nzn>1.?1.:0.;push+=zon*(zh-.5)*.35*zones;int fs=vary>.6&&zon>0.?int(mod(float(fsh)+floor(zh2*4.),4.)):fsh;
   float zb=mix(1.,.35+1.1*zh2,zon*vary),zhue=zon*vary*zh*.8;
   vec2 md=kal((vec2(uv.x+push,uv.y)-.5)*vec2(asp,1.),mir),mu=md/vec2(asp,1.)+.5;float x=mu.x;
-  if(tape==0||tape==2){/* fields: soft vertical bands of colour, bright at their left edge and smeared off to the right, some left black.
+  /* video: your own film, fitted to the screen (vsc), mirrored like the fields and then put through every fault of the tape. Its colours can lean
+     towards the theme (by brightness), and the lows and mids lift it. With no film loaded the set shows a test card under snow */
+  if(tp==3){vec2 vq=(mu-.5)*vsc+.5;vec3 vc=texture(vid,vec2(vq.x,1.-vq.y)).rgb*step(0.,vq.x)*step(vq.x,1.)*step(0.,vq.y)*step(vq.y,1.);
+   float vl=lu0(vc);vc=mix(vc,pal(vl*.9+csh(floor(vl*4.),r))*vl*1.5,vtnt);pic=vc*(.1+.9*vbri)*(1.+vpmp*(1.1*sb.x+.45*sb.y));}
+  if(tp==0||tp==2){/* fields: soft vertical bands of colour, bright at their left edge and smeared off to the right, some left black.
      static: the same bands as a faded test card under heavy snow. Shapes: bars, waves (edges bend down the screen), blocks (each band broken
      into stacked pieces), ramps (bands that brighten towards their right edge). Vary makes widths, brightness and timing uneven */
-   float N=(tape==2?7.:3.+floor(det*5.))*mix(1.,.5+zh*1.3,zon*vary),xw=x+vary*.075*sin(x*8.3+zs*1.7+zi*2.1),
+   float N=(tp==2?7.:3.+floor(det*5.))*mix(1.,.5+zh*1.3,zon*vary),xw=x+vary*.075*sin(x*8.3+zs*1.7+zi*2.1),
     xf=xw*N+.18*sin(mu.y*2.6+a*.4)+.05*sin(mu.y*17.+a)*sb.x;
    if(fs==1)xf+=(.55+.3*sb.x)*sin(mu.y*(3.+det*6.)+a*.6+floor(xf)*.9)+.15*sin(mu.y*21.-a*1.3);
-   float i=floor(xf),f=fract(xf),on=tape==2?1.:step(.3,h21(vec2(i,floor(gt*.5)+1.)));
+   float i=floor(xf),f=fract(xf),on=tp==2?1.:step(.3,h21(vec2(i,floor(gt*.5)+1.)));
    if(fs==2){float nb=3.+floor(det*6.),yb=floor(mu.y*nb+h21(vec2(i,5.))),hb=h21(vec2(i,yb+zs));on*=step(.3,hb);f=fract(f+(hb-.5)*.5*vary);}
    /* colour smears to the right of the real screen, also in the mirrored half, where the picture runs backwards */
    if(dFdx(mu.x)<0.)f=1.-f;
-   vec3 pc=mix(pal(i*.37+csh(i,r)+zhue+(fs==3?f*.35:0.)),spec(h21(vec2(i,3.))+zhue),rain*.55);float lvl=(tape==2?.16:.12+.3*h21(vec2(i,7.))*(.6+.6*sb.y))*(1.+size*.6)*zb*(1.+vary*(h21(vec2(i,9.))-.5));
+   vec3 pc=mix(pal(i*.37+csh(i,r)+zhue+(fs==3?f*.35:0.)),spec(h21(vec2(i,3.))+zhue),rain*.55);float lvl=(tp==2?.16:.12+.3*h21(vec2(i,7.))*(.6+.6*sb.y))*(1.+size*.6)*zb*(1.+vary*(h21(vec2(i,9.))-.5));
    float prof=fs==3?mix(1.,pow(f,1.6)*1.3,.85):mix(1.,exp(-f*2.6),.85);
-   pic=pc*on*lvl*(tape==2?1.:prof);
+   pic=pc*on*lvl*(tp==2?1.:prof);
    /* rainbow fringe where a field starts: the colour carrier lags the picture, so edges split into spectra (at the bright end for ramps) */
-   float fe=fs==3?1.-f:f;pic+=spec(fe*6.-.2)*rain*on*.5*exp(-fe*9.)*(tape==2?.6:1.)*zb;}
+   float fe=fs==3?1.-f:f;pic+=spec(fe*6.-.2)*rain*on*.5*exp(-fe*9.)*(tp==2?.6:1.)*zb;}
   /* a thin torn seam where two zones meet */
   if(zon>0.){float sd=min(zf,1.-zf)*res.y/nzn;pic+=(spec(zh+.2)*rain*.5+vec3(.25))*exp(-sd*sd*.5)*zones*smoothstep(.2,.6,h21(vec2(floor(uv.x*9.),zi)));}
   /* streaks: each hit leaves a bright line, white at its core and split into a spectrum above and below, fading to the right and over time.
@@ -644,7 +649,7 @@ void main(){vec2 q=(uv-.5)*vec2(asp,1.)*2.;float r=length(q);vec3 col=vec3(0.);
   /* noise: dropouts are short white flecks; static fills the tracking band and, on the static tape, the whole screen */
   /* static is coarser sideways than up and down: the beam smears each speck along its row */
   float sx=floor(uv.x*res.x/(2.+3.5*h21(vec2(row,floor(t*11.))))),nz=h21(vec2(sx,row)+fract(t*11.)*vec2(13.,29.)),nc2=h21(vec2(sx+5.,row)+fract(t*11.)*vec2(7.,3.));
-  float stc=tape==2?.35+.4*vnz:tb;pic=mix(pic,pic*.6+spec(nc2)*nz*nz*.35+vec3(nz)*.08,clamp(stc,0.,1.)*step(.25,nz));
+  float stc=tp==2?.35+.4*vnz:tb;pic=mix(pic,pic*.6+spec(nc2)*nz*nz*.35+vec3(nz)*.08,clamp(stc,0.,1.)*step(.25,nz));
   /* dropouts, where the tape has lost its oxide: a short dash that starts sharply and trails off to the right like a comet. Most are patched by the
      deck with the row above (so that row repeats), some flash white, a few go black. More of them in the tracking band */
   {float slot=floor(t*9.),dh=h21(vec2(row,slot));if(dh<.01+vnz*.03+sb.z*.015+tb*.25){float x0=h21(vec2(row,slot+3.)),ln=.02+.1*h21(vec2(row,slot+5.)),dx=uv.x-x0;
@@ -659,7 +664,7 @@ void main(){vec2 q=(uv-.5)*vec2(asp,1.)*2.;float r=length(q);vec3 col=vec3(0.);
  vec3 pv=texture(prev,uv).rgb*dec;
  /* glitch smear: slow circuits drag bright parts to the right */
  float pa=0.;
- if(form==1||form==5){/* the fader's lower half is the old range; the upper half lets the drag run most of the way across the screen.
+ if(form==1||form>=5){/* the fader's lower half is the old range; the upper half lets the drag run most of the way across the screen.
      No two rows drag alike: each has its own reach and its own strength, re-dealt now and then, so the smear is a comb of lines of different
      lengths and brightness, not a flat wash */
   float rw=floor(uv.y*res.y),sl=floor(gt*.7),hr=mix(h21(vec2(rw,sl)),h21(vec2(floor(rw/3.),sl+7.)),.5),hb=h21(vec2(rw,sl+3.));
