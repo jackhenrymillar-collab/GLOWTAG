@@ -344,8 +344,8 @@ void Visualiser::loadPicture (const juce::File& file)
         return;
     }
     setPicture (read);
-    // Inkwell keeps a dropped picture and puts it in front, on its picture page; any other mode goes to Picture
-    if (settings.style == inkwell) { settings.w[C::wpage] = 1; if (settings.w[C::wpuse] == 0) settings.w[C::wpuse] = 1; }
+    // Inkwell keeps a dropped picture and goes to its picture look; any other mode goes to Picture
+    if (settings.style == inkwell) settings.w[C::wsurface] = 5;
     else settings.style = pictureStyle;
     last = "picture: " + file.getFileName();
     edited = true;
@@ -1033,7 +1033,7 @@ struct Visualiser::Draw
     // Picture buttons: the look (row 0) and the form (row 1) of the mode
     static int iconCount (int style, int row)
     {
-        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 6 }, { 5, 5 } };
+        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 6 }, { 6, 5 } };
         return counts[style][row];
     }
     void iconRow (int row, float x, float y, float bw, juce::Colour c)
@@ -1046,7 +1046,7 @@ struct Visualiser::Draw
                                                             { { "soft", "glass", "neon" }, { "petals", "scales", "spikes" } },
                                                             { { "smoke", "oil", "neon" }, { "pours", "beats", "parts", "melts" } },
                                                             { { "tube", "grille", "mono" }, { "scope", "glitch", "synth", "feedback", "scan", "vhs" } },
-                                                            { { "velvet", "tank", "noir", "silk", "ember" }, { "drops", "plumes", "veils", "rings", "tendrils" } } };
+                                                            { { "velvet", "tank", "noir", "silk", "ember", "picture" }, { "drops", "plumes", "veils", "rings", "tendrils" } } };
         const int style = S().style, key = row == 0 ? S().surfaceKey() : S().formKey();
         const float wordSize = style == inkwell ? juce::jlimit (11.0f, 14.0f, bw * 0.22f) : style == tvStyle && row == 1 ? 14.0f : 16.0f;       // six channels (or five of each): their names are set a little smaller
         for (int i = 0; i < iconCount (style, row); ++i)
@@ -2545,18 +2545,20 @@ struct Visualiser::Draw
         cap (S().v[F::wtrails] < 0.02f ? "trails are off: raise Trails" : "with no music, trails still follow the ink", x, y + 250.0f);
     }
 
-    // The picture in the ink: in front (ink gathers behind it), edge flash (ink bursts out from its outline, never
-    // over it), or the older pools, traces and casts; and what makes it stand out against the ink
+    // The picture look's card, in place of mirrors. The picture in the ink: in front (ink gathers behind it), edge
+    // flash (ink bursts out from its outline, never over it), or pools, traces and casts; what makes it stand out
+    // against the ink; and a simple count of mirrors
     void iwPicture (float x, float y0, float w)
     {
-        static const char* const useCaps[] = { "drop a picture on the visualiser, or choose one", "the picture sits in front; ink gathers behind it",
+        static const char* const useCaps[] = { "the picture sits in front; ink gathers behind it",
                                                "ink flashes out from the outline, never over it", "the ink is drawn into the shape and pools there",
                                                "the ink runs round the outline and keeps drawing it", "light only gets through the shape" };
+        heading ("picture", x, y0 + 28.0f, "in the ink");
         auto* self = &v;
         const float y = y0 + 60.0f, ts = 46.0f;
         const auto col = nc();
-        const int use = juce::jlimit (0, 5, S().w[C::wpuse]);
-        const bool front = use == 1 || use == 2, flash = use == 2;
+        const int use = juce::jlimit (0, 4, S().w[C::wpuse]);
+        const bool front = use < 2, flash = use == 1;
         auto tile = [&] (float tx, auto&& draw)
         {
             const juce::Rectangle<float> frame (tx, y - 6.0f, ts, ts);
@@ -2607,18 +2609,17 @@ struct Visualiser::Draw
                [self] (int i)
                {
                    self->setPicture (Picture::builtIn (i));
-                   if (self->settings.w[C::wpuse] == 0) self->settings.w[C::wpuse] = 1;
                    self->edited = true;
                    self->changed();
                    self->last = {};
                }, false);
-        picRow (C::wpuse, x, y + 56.0f, (w + 6.0f) / 6.0f, { "off", "in front", "edge flash", "pools", "traces", "casts" });
+        picRow (C::wpuse, x, y + 56.0f, (w + 6.0f) / 5.0f, { "in front", "edge flash", "pools", "traces", "casts" });
         cap (useCaps[use], x, y + 106.0f);
         iwWords ("flash on", C::wpon, { "hits", "loudest lows", "loudness" }, x, y + 128.0f, 10.0f, flash ? col : dimmed);
         const float hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
         auto off = [&] (int k)
         {
-            if (k == F::wpsz || k == F::wphold) return use == 0;
+            if (k == F::wpsz || k == F::wphold) return false;
             if (k == F::wpflash || k == F::wpreach) return ! flash;
             return ! front;
         };
@@ -2629,17 +2630,13 @@ struct Visualiser::Draw
             iwFader (left[i], x, y + 160.0f + (float) i * 29.0f, hw, plain, off (left[i]));
             iwFader (right[i], x2, y + 160.0f + (float) i * 29.0f, hw, plain, off (right[i]));
         }
+        iwWords ("mirrors", C::wpmir, { "off", "2", "4", "6", "8" }, x, y + 304.0f, 14.0f, col);
     }
 
     // Where the ink comes from: the drops and plumes of the form at the top, and the extra sources
     void iwSources (float x, float y0, float w)
     {
-        // Two pages: where the ink comes from, and the picture in the ink
-        const int page = S().w[C::wpage];
-        heading (page ? "picture" : "the ink", x, y0 + 28.0f, page ? "in the ink" : "where it comes from");
-        words ({ "ink", "picture" }, x + w - 118.0f, y0 + 30.0f, 15.0f, nc(), page, 10.0f,
-               [this_ = &v] (int i) { this_->settings.w[C::wpage] = i; this_->edited = true; this_->changed(); });
-        if (page != 0) { iwPicture (x, y0, w); return; }
+        heading ("the ink", x, y0 + 28.0f, "where it comes from");
         const float y = y0 + 62.0f, hw = (w - 28.0f) / 2.0f, x2 = x + hw + 28.0f;
         const int src = juce::jlimit (0, 3, S().w[C::wsrc]);
         picRow (C::wsrc, x, y + 12.0f, (w - 86.0f) / 4.0f, { "only the ink", "anywhere", "the centre", "both" }, "also from");
@@ -3273,7 +3270,7 @@ struct Visualiser::Draw
             case cColour:  iwColour (0.0f, 0.0f, w); return true;
             case cMotion:  iwPattern (0.0f, 0.0f, w); return true;
             case cSignal:  iwShadows (0.0f, 0.0f, w); return true;
-            case cHits:    iwMirrors (0.0f, 0.0f, w); return true;
+            case cHits:    if (S().w[C::wsurface] == 5) iwPicture (0.0f, 0.0f, w); else iwMirrors (0.0f, 0.0f, w); return true;
             case cSpecial: iwSources (0.0f, 0.0f, w); return true;
             case cTrails:  iwTrails (0.0f, 0.0f, w); return true;
             default:       return false;
@@ -3770,12 +3767,12 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     for (int k : { F::bplfo, F::bprate, F::bpsway, F::bwash, F::bhitk, F::bage, F::bwither, F::blean, F::bsap }) fader ("bloom", k);
     choice ("bloom", "colours", C::bcolour, 4); choice ("bloom", "sway with", C::bpsyon, 4); choice ("bloom", "hit", C::bhit, 3); choice ("bloom", "grows from", C::broot, 4);
     for (int k = F::whue; k <= F::wtshift; ++k) fader ("inkwell", k);
-    choice ("inkwell", "look", C::wsurface, 5); choice ("inkwell", "the ink", C::wform, 5); choice ("inkwell", "tones", C::wtones, 4);
+    choice ("inkwell", "look", C::wsurface, 6); choice ("inkwell", "the ink", C::wform, 5); choice ("inkwell", "tones", C::wtones, 4);
     choice ("inkwell", "outside light", C::wltype, 5); choice ("inkwell", "glow", C::wglow, 6); choice ("inkwell", "which ink", C::wgwho, 5);
     choice ("inkwell", "trail kind", C::wtrail, 4); choice ("inkwell", "glow comes in on", C::wlfrom, 3); choice ("inkwell", "through", C::wgobo, 5);
     choice ("inkwell", "mirrors", C::wmtype, 6); choice ("inkwell", "copies", C::wflip, 3); choice ("inkwell", "mix like", C::wmix, 3);
     choice ("inkwell", "also from", C::wsrc, 4); choice ("inkwell", "aim", C::wside, 2); choice ("inkwell", "plumes lit by", C::wplby, 5);
-    choice ("inkwell", "picture use", C::wpuse, 6); choice ("inkwell", "flash on", C::wpon, 3);
+    choice ("inkwell", "picture use", C::wpuse, 5); choice ("inkwell", "flash on", C::wpon, 3); choice ("inkwell", "picture mirrors", C::wpmir, 5);
     for (int i = 0; i < numMacros; ++i)
     {
         P p; p.group = "inkwell"; p.name = "macro " + juce::String (i + 1); p.target = { AutoTarget::vis, 4, i };

@@ -1024,7 +1024,7 @@ void main(){vec2 p=(uv-.5)*vec2(asp,1.);
  if(abs(psy)>.001){float band=al*2.6+length(p)*3.5-t*.5+low*1.5;col=max(hrot(col,psy*(2.2*sin(band)+1.4*sin(band*.37+t*.3))),0.);}
  col/=1.+max(col.r,max(col.g,col.b))*.25;
  /* the picture in front: a shadow and a backlight in the water round it, the picture itself (or its dark shape), and a lit outline; the music lifts it */
- if(puse>=5){vec2 qq=u0*vec2(sasp,1.);float sd=wkSD(qq,sasp),ins=smoothstep(.003,-.003,sd),ou=max(sd,0.);
+ if(puse>=5){vec2 qq=p+vec2(sasp*.5,.5);float sd=wkSD(qq,sasp),ins=smoothstep(.003,-.003,sd),ou=max(sd,0.);
   vec3 pc=texture(pic,clamp(wkPU(qq,sasp),0.,1.)).rgb;pc=pow(pc,vec3(1.-plift*.45))*(.55+plift*.9)*(1.+pmu*.7);
   col*=1.-pshad*.85*exp(-ou/.05)*(1.-ins);
   col+=lcol*pback*exp(-ou/(.02+.08*pback))*(1.-ins)*(.35+pmu*.9)*.9;

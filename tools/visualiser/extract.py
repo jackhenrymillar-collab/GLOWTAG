@@ -70,7 +70,7 @@ order = [[['smoke', 'oil', 'neon'], ['blot', 'petals', 'rays', 'tiles']],
          [['z_soft', 'z_glass', 'z_neon'], ['z_petals', 'z_scales', 'z_spikes']],
          [['p_smoke', 'p_oil', 'p_neon'], ['p_pours', 'p_beats', 'p_parts', 'p_melts']],
          [['v_tube', 'v_grille', 'v_mono'], ['v_scope', 'v_glitch', 'v_synth', 'v_feedback', 'v_scan', 'v_vhs']],
-         [['w_velvet', 'w_tank', 'w_noir', 'w_silk', 'w_ember'], ['w_drops', 'w_plumes', 'w_veils', 'w_rings', 'w_tendrils']]]
+         [['w_velvet', 'w_tank', 'w_noir', 'w_silk', 'w_ember', 'w_picture'], ['w_drops', 'w_plumes', 'w_veils', 'w_rings', 'w_tendrils']]]
 js = '\n'.join(helpers) + '\n' + icon + '\nconst order=%s;\nconsole.log(JSON.stringify(order.map(m=>m.map(r=>r.map(n=>ICON[n](0,0))))));' % json.dumps(order)
 with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as f:
     f.write(js)

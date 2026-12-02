@@ -170,6 +170,7 @@ private:
     void iwLow (float strength, const Settings&);
     juce::Point<float> iwMap (float x, float y, const Settings&);
     int iwPieces (const Settings&) const;
+    int iwMirror (const Settings&) const;
     float iwZoom (const Settings&) const;
     void drawInkwell (const Settings&, float dt, int W, int H, float aspect, const Out&, juce::Point<float> drag);
 

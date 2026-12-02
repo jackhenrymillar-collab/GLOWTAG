@@ -19,8 +19,19 @@ static juce::Colour hslColour (float degrees, float s, float l)
 }
 static void uniformColour (GLint at, juce::Colour c) { glUniform3f (at, c.getFloatRed(), c.getFloatGreen(), c.getFloatBlue()); }
 
-int Renderer::iwPieces (const Settings& S) const { return juce::roundToInt (2.0f + S.v[F::wpieces] * 14.0f); }
-float Renderer::iwZoom (const Settings& S) const { return std::pow (2.0f, (0.5f - S.v[F::wzoom]) * 2.4f); }
+// The picture look (the sixth) has its own simple mirrors: off, 2, 4, 6 or 8
+static bool pictureLook (const Settings& S) { return S.w[C::wsurface] == 5; }
+int Renderer::iwPieces (const Settings& S) const
+{
+    static const int count[] = { 2, 2, 4, 6, 8 };
+    return pictureLook (S) ? count[juce::jlimit (0, 4, S.w[C::wpmir])] : juce::roundToInt (2.0f + S.v[F::wpieces] * 14.0f);
+}
+int Renderer::iwMirror (const Settings& S) const
+{
+    static const int kind[] = { 0, 1, 2, 3, 3 };      // off, book, cross, wheel, wheel
+    return pictureLook (S) ? kind[juce::jlimit (0, 4, S.w[C::wpmir])] : S.w[C::wmtype];
+}
+float Renderer::iwZoom (const Settings& S) const { return pictureLook (S) ? 1.0f : std::pow (2.0f, (0.5f - S.v[F::wzoom]) * 2.4f); }
 
 void Renderer::ensureInkwell (float aspect)
 {
@@ -173,11 +184,11 @@ void Renderer::iwSources (float dt, const Settings& S)
     iw.plumes.erase (std::remove_if (iw.plumes.begin(), iw.plumes.end(), [] (const InkPlume& pl) { return pl.t >= pl.life; }), iw.plumes.end());
 }
 
-// The picture's use as the shader knows it: off, in front (5), edge flash (6), pools (1), traces (2), casts (4)
+// The picture's use as the shader knows it, in the picture look only: in front (5), edge flash (6), pools (1), traces (2), casts (4)
 int Renderer::iwUse (const Settings& S) const
 {
-    static const int useOf[] = { 0, 5, 6, 1, 2, 4 };
-    return picture != nullptr ? useOf[juce::jlimit (0, 5, S.w[C::wpuse])] : 0;
+    static const int useOf[] = { 5, 6, 1, 2, 4 };
+    return picture != nullptr && pictureLook (S) ? useOf[juce::jlimit (0, 4, S.w[C::wpuse])] : 0;
 }
 
 // Edge flash: ink bursts out from points along the picture's outline, lit like the anywhere plumes
@@ -259,27 +270,29 @@ void Renderer::iwLow (float str, const Settings& S)
 // The same fold as the shader, so dragging on the screen stirs the ink under the pointer
 juce::Point<float> Renderer::iwMap (float x, float y, const Settings& S)
 {
-    const auto& V = S.v;
-    const int mt = S.w[C::wmtype], n = iwPieces (S);
+    const bool pl = pictureLook (S);     // the picture look keeps only the count of mirrors: the rest sit at rest
+    const float mcx = pl ? 0.0f : iw.mc[0], mcy = pl ? 0.0f : iw.mc[1], rot = pl ? 0.0f : theta + S.v[F::wmang] * juce::MathConstants<float>::pi;
+    const float bend = pl ? 0.0f : S.v[F::wbend], nest = pl ? 0.0f : S.v[F::wnest], look = pl ? 0.0f : S.v[F::wlook], turn = pl ? 0.0f : iw.turn + iw.tw;
+    const int mt = iwMirror (S), n = iwPieces (S);
     const float sw = iwVel[0].h > 0 ? (float) iwVel[0].w / (float) iwVel[0].h : 1.6f, pi = juce::MathConstants<float>::pi;
     if (mt == 0) { const float z = juce::jmin (iwZoom (S), 1.0f); return { x * z + sw * 0.5f, y * z + 0.5f }; }
-    x -= iw.mc[0]; y -= iw.mc[1];
+    x -= mcx; y -= mcy;
     if (mt == 5) y += 0.5f;
-    const float a0 = theta + V[F::wmang] * pi, ca = std::cos (a0), sa = std::sin (a0);
+    const float a0 = rot, ca = std::cos (a0), sa = std::sin (a0);
     { const float nx = ca * x + sa * y, ny = -sa * x + ca * y; x = nx; y = ny; }
     float r = std::hypot (x, y);
-    if (V[F::wnest] > 0.0f)
+    if (nest > 0.0f)
     {
-        const float R2 = 1.5f + (0.16f - 1.5f) * V[F::wnest], rr = R2 * tri (r / R2), k = rr / juce::jmax (r, 1e-4f);
+        const float R2 = 1.5f + (0.16f - 1.5f) * nest, rr = R2 * tri (r / R2), k = rr / juce::jmax (r, 1e-4f);
         x *= k; y *= k; r = rr;
     }
     if (mt == 1) x = std::abs (x);
     else if (mt == 2) { x = std::abs (x); y = std::abs (y); }
     else if (mt == 3 || mt == 5)
     {
-        const float a = std::atan2 (x, y) + V[F::wbend] * r * 2.2f, sg = (mt == 5 ? pi : pi * 2.0f) / (float) n, k = std::floor (a / sg + 0.5f);
+        const float a = std::atan2 (x, y) + bend * r * 2.2f, sg = (mt == 5 ? pi : pi * 2.0f) / (float) n, k = std::floor (a / sg + 0.5f);
         float ai = a - k * sg;
-        const int flip = S.w[C::wflip];
+        const int flip = pl ? 0 : S.w[C::wflip];
         if (flip == 0 || (flip == 2 && std::fmod (std::fmod (k, 2.0f) + 2.0f, 2.0f) < 0.5f)) ai = std::abs (ai);
         x = r * std::sin (ai); y = r * std::cos (ai);
     }
@@ -288,9 +301,9 @@ juce::Point<float> Renderer::iwMap (float x, float y, const Settings& S)
         const float s = 2.2f / (1.0f + (float) n * 0.6f);
         x = (tri (x / s + 0.5f) - 0.5f) * s; y = (tri (y / s + 0.5f) - 0.5f) * s;
     }
-    const float b = iw.turn + iw.tw, cb = std::cos (b), sb = std::sin (b);
+    const float b = turn, cb = std::cos (b), sb = std::sin (b);
     { const float nx = cb * x + sb * y, ny = -sb * x + cb * y; x = nx; y = ny; }
-    y += V[F::wlook] * 0.5f;
+    y += look * 0.5f;
     const float z = iwZoom (S);
     return { x * z + sw * 0.5f, y * z + 0.5f };
 }
@@ -483,20 +496,21 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
     const float lh = V[F::wlhue] * 360.0f;
     uniformColour (p->u ("lcol"), juce::Colour (0xfffff1df).interpolatedWith (hslColour (lh, 1.0f, 0.6f), V[F::wltint]));
     uniformColour (p->u ("fcol"), hslColour (lh + 180.0f, 0.85f, 0.62f).interpolatedWith (juce::Colours::white, 0.25f));
-    glUniform2f (p->u ("mctr"), iw.mc[0], iw.mc[1]);
+    const bool pl = pictureLook (S);     // the picture look keeps only the count of mirrors
+    glUniform2f (p->u ("mctr"), pl ? 0.0f : iw.mc[0], pl ? 0.0f : iw.mc[1]);
     glUniform2f (p->u ("lpos"), lp[0], lp[1]);
     glUniform1f (p->u ("sasp"), sw);
-    glUniform1f (p->u ("rot"), theta);
-    glUniform1f (p->u ("mang"), V[F::wmang] * pi);
-    glUniform1f (p->u ("seam"), V[F::wseam]);
-    glUniform1f (p->u ("bend"), V[F::wbend]);
-    glUniform1f (p->u ("nest"), V[F::wnest]);
-    glUniform1f (p->u ("look"), V[F::wlook]);
+    glUniform1f (p->u ("rot"), pl ? 0.0f : theta);
+    glUniform1f (p->u ("mang"), pl ? 0.0f : V[F::wmang] * pi);
+    glUniform1f (p->u ("seam"), pl ? 0.2f : V[F::wseam]);
+    glUniform1f (p->u ("bend"), pl ? 0.0f : V[F::wbend]);
+    glUniform1f (p->u ("nest"), pl ? 0.0f : V[F::wnest]);
+    glUniform1f (p->u ("look"), pl ? 0.0f : V[F::wlook]);
     glUniform1f (p->u ("zm"), iwZoom (S));
-    glUniform1f (p->u ("mtw"), iw.turn + iw.tw);
+    glUniform1f (p->u ("mtw"), pl ? 0.0f : iw.turn + iw.tw);
     glUniform1f (p->u ("npc"), (float) iwPieces (S));
-    glUniform1i (p->u ("mt"), S.w[C::wmtype]);
-    glUniform1i (p->u ("flip"), S.w[C::wflip]);
+    glUniform1i (p->u ("mt"), iwMirror (S));
+    glUniform1i (p->u ("flip"), pl ? 0 : S.w[C::wflip]);
     glUniform1f (p->u ("lev"), lev);
     static const int lightOf[] = { -1, 0, 1, 2, 4 };
     glUniform1i (p->u ("ltype"), lightOf[juce::jlimit (0, 4, S.w[C::wltype])]);
@@ -517,7 +531,7 @@ void Renderer::drawInkwell (const Settings& S, float dt, int W, int H, float asp
                                                   { "feather", F::wfeather }, { "lines", F::wlines } };
     for (auto& [n, k] : plain) glUniform1f (p->u (n), V[(size_t) k]);
     glUniform1i (p->u ("mixm"), S.w[C::wmix]);
-    glUniform1i (p->u ("surf"), S.w[C::wsurface]);
+    glUniform1i (p->u ("surf"), pictureLook (S) ? 0 : S.w[C::wsurface]);
     glUniform1f (p->u ("brk"), 0.0f);
     glUniform1f (p->u ("plev"), S.w[C::wsrc] == 1 || S.w[C::wsrc] == 3 || use == 6 ? iw.plev : 0.0f);
     // The picture in front: how much of it shows, its lift, outline, backlight and shadow, and what the music adds

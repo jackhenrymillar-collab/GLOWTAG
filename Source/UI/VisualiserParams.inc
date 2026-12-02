@@ -422,8 +422,8 @@
     Y (wltype, 0) \
     Y (wmix, 0) \
     Y (wmtype, 3) \
-    Y (wpage, 0) \
     Y (wplby, 0) \
+    Y (wpmir, 0) \
     Y (wpon, 0) \
     Y (wpuse, 0) \
     Y (wside, 1) \
