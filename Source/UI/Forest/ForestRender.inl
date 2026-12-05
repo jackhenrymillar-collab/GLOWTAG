@@ -317,7 +317,7 @@ void draw (int w, int h)
     // light
     glDisable (GL_DEPTH_TEST); glDepthMask (GL_FALSE);
     auto G = [&] (int rw, int rh) { UT ("g0", R.g0.id); UT ("g1", R.g1.id); UT ("g2", R.g2.id); UT ("gD", R.gD.id); U ("uIVP", IVP); U ("uVPj", VP); U ("uCam", CAM.pos); U ("uRes", { (D) rw, (D) rh }); U ("uFrame", taa ? frameN % 64 : 0); };
-    auto SK = [&] { U ("uSkyA", E.skyA); U ("uSkyB", E.skyB); U ("uMoonD", moonD); U ("uMoonC", E.moonC); U ("uStars", V.stars); };
+    auto SK = [&] { U ("uSkyT", t); U ("uSkyA", E.skyA); U ("uSkyB", E.skyB); U ("uMoonD", moonD); U ("uMoonC", E.moonC); U ("uStars", V.stars); };
     target (R.fLit); use (PR.light); UT ("uSh", shTex.id); U ("uShM", shM); U ("uSkyC", E.ambSky); U ("uGndC", E.ambGnd); U ("uAO", Q.ao); U ("uNeon", E.neon); U ("uShTex", 1.6 / SHN); G (w, h); SK(); pal(); fsq();
     if (lightCount)
     {

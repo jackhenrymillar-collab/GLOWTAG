@@ -37,7 +37,7 @@ function draw(){const w=cv.width,h=cv.height;if(!RT||RT.w!==w||RT.h!==h)makeTarg
   if(key!==wdKey){wdKey=key;gl.bindTexture(gl.TEXTURE_2D_ARRAY,wdTex);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);near8.forEach((ws,i)=>{if(!ws.dtex){const a=new Uint8Array(4096),B=ws.box;for(let j=0;j<64;j++)for(let q=0;q<64;q++)a[j*64+q]=Math.max(0,Math.min(255,Math.round(ws.dist(B[0]+(q+.5)/64*(B[2]-B[0]),B[1]+(j+.5)/64*(B[3]-B[1]))*16+128)));ws.dtex=a}gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,64,64,1,gl.RED,gl.UNSIGNED_BYTE,ws.dtex)})}}
  const WM={uWB:WBu,uWL:WLu,uWMist:V.wmist*1.6};
  // light
- gl.disable(gl.DEPTH_TEST);gl.depthMask(false);const G={g0:R.g0,g1:R.g1,g2:R.g2,gD:R.gD,uIVP:IVP,uVPj:VP,uCam:CAM.pos,uRes:[w,h],uFrame:taa?frame%64:0};const SK={uSkyA:E.skyA,uSkyB:E.skyB,uMoonD:moonD,uMoonC:E.moonC,uStars:V.stars};
+ gl.disable(gl.DEPTH_TEST);gl.depthMask(false);const G={g0:R.g0,g1:R.g1,g2:R.g2,gD:R.gD,uIVP:IVP,uVPj:VP,uCam:CAM.pos,uRes:[w,h],uFrame:taa?frame%64:0};const SK={uSkyT:t,uSkyA:E.skyA,uSkyB:E.skyB,uMoonD:moonD,uMoonC:E.moonC,uStars:V.stars};
  target(R.fLit);use(PR.light,Object.assign({uSh:shTex,uShM:shM,uSkyC:E.ambSky,uGndC:E.ambGnd,uAO:Q.ao,uNeon:E.neon,uShTex:1.6/SHN},G,SK,pal));fsq();
  if(lightCount&&!(window.GT&&GT.nolights)){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);use(PR.pl,Object.assign({uV:view,uDens:E.lightDens,uReach:V.glow,uGlowAmt:E.glowAmt,uSteps:Q.steps,uFogGlow:V.fglow*(.3+V.fog*2),uFogD:E.fogD,uMistY:CAM.ground,uHaloSh:Q.steps>5?6:Q.steps>0?4:Q.taa?3:0},G,pal,wv));gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.bindVertexArray(lightVAO);gl.drawArraysInstanced(gl.TRIANGLES,0,36,lightCount);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND)}
  // water: mirrors what is on screen, shows the floor beneath

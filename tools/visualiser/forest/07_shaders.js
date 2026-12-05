@@ -146,9 +146,34 @@ const POS=`uniform sampler2D g0,g1,g2,gD;uniform mat4 uIVP,uVPj;uniform vec3 uCa
 vec3 wpos(vec2 uv,float d){vec4 p=uIVP*vec4(uv*2.-1.,d*2.-1.,1.);return p.xyz/p.w;}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p+uFrame*5.588238,vec2(.06711056,.00583715))));}
 `;
-const SKY=`uniform vec3 uSkyA,uSkyB,uMoonD,uMoonC;uniform float uStars;
-vec3 sky(vec3 d){float y=max(d.y,0.);vec3 c=mix(uSkyB,uSkyA,pow(y,.6));float m=max(dot(d,uMoonD),0.);c+=uMoonC*(pow(m,3000.)*40.+pow(m,60.)*.25+pow(m,6.)*.06);
- vec3 q=d*220.;vec3 ci=floor(q);float st=step(.9985,h21(ci.xy+ci.z*17.3))*smoothstep(.75,.2,length(fract(q)-.5));c+=st*uStars*smoothstep(.02,.3,d.y)*vec3(.8,.9,1.)*2.;return c;}
+const SKY=`uniform vec3 uSkyA,uSkyB,uMoonD,uMoonC;uniform float uStars,uSkyT;
+float skn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
+float skf(vec2 p){return skn(p)*.5+skn(p*2.1+7.3)*.3+skn(p*4.3+1.7)*.2;}
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+// one layer of stars: a few bright and many faint, warm to blue-white, twinkling more near the horizon
+vec3 starL(vec3 d,float S,float prob,float rad,float amp){vec3 q=d*S,ci=floor(q);float h=h31(ci);if(h>prob)return vec3(0.);
+ vec3 o=vec3(h31(ci+11.3),h31(ci+23.7),h31(ci+37.1))*.6+.2;float r=length(q-ci-o),b=h31(ci+51.9);b*=b;b=b*b*b*4.+.05;
+ float tw=1.+.35*sin(uSkyT*(1.5+h*90.)+h*600.)*smoothstep(.9,.2,d.y),t=h31(ci+71.3);
+ vec3 col=mix(mix(vec3(1.,.72,.5),vec3(1.,.95,.88),smoothstep(0.,.35,t)),vec3(.72,.82,1.),smoothstep(.55,1.,t));
+ return col*(amp*b*tw*exp(-r*r/(rad*rad)));}
+vec3 sky(vec3 d){float y=max(d.y,0.);vec3 c=mix(uSkyB,uSkyA,pow(y,.6));float m=max(dot(d,uMoonD),0.);
+ // the moon: a halo, then a disc with seas and a darker limb
+ c+=uMoonC*(pow(m,900.)*1.2+pow(m,60.)*.25+pow(m,6.)*.06);
+ float x=1.-m,x0=2.6e-4,disc=1.-smoothstep(x0*.8,x0,x);
+ if(disc>0.){vec3 tx=normalize(cross(uMoonD,vec3(0.,1.,0.))),ty=cross(tx,uMoonD);vec2 mu=vec2(dot(d,tx),dot(d,ty))/.0228;float limb=sqrt(max(1.-dot(mu,mu),0.)),sea=smoothstep(.42,.62,skf(mu*1.7+3.));c=mix(c,uMoonC*(4.+7.*limb)*(1.-.5*sea),disc);}
+ if(uStars>0.&&d.y>0.){float hz=smoothstep(0.,.28,d.y);
+  // the Milky Way: a band of glow with dust lanes, where the faint stars crowd
+  vec3 mwN=normalize(vec3(.42,.38,-.82)),mwT=normalize(cross(mwN,vec3(0.,1.,0.)));float mb=dot(d,mwN);vec2 mq=vec2(atan(dot(d,mwT),dot(d,cross(mwN,mwT)))*2.2,mb*5.);
+  float band=exp(-mb*mb*14.),dust=smoothstep(.35,.7,skf(mq*vec2(1.1,3.)+9.))*exp(-mb*mb*60.),mw=band*(.35+skf(mq*1.6+2.)*1.1)*(1.-.7*dust);
+  vec3 st=starL(d,70.,.028,.07,2.8)+starL(d,150.,.045,.1,1.5)+starL(d,300.,.06+.3*mw,.17,.75)+starL(d,520.,.05+.55*mw,.26,.4);
+  // thin high cloud drifting across, veiling the stars and catching the moon
+  vec2 cp=d.xz/(d.y+.25)*1.3+vec2(uSkyT*.006,uSkyT*.003);float cloud=smoothstep(.5,.85,skf(cp))*.6*smoothstep(0.,.2,d.y);
+  c+=(st*2.+mw*vec3(.5,.56,.8)*.14)*uStars*hz*(1.-cloud)*(1.-disc)*(1.-.8*pow(m,40.));
+  c+=cloud*(uSkyB*.5+uMoonC*(.04+.5*pow(m,8.)))*.6;
+  // a shooting star now and then
+  float sid=floor(uSkyT/7.),sp=fract(uSkyT/7.)*7./.8;if(sp<1.&&h11(sid)>.45){vec3 a=normalize(vec3(h11(sid+.3)*2.-1.,.45+h11(sid+.6)*.5,h11(sid+.9)*2.-1.)),v=normalize(cross(a,vec3(h11(sid+1.3)-.5,1.,h11(sid+1.7)-.5)));
+   vec3 hd=normalize(a+v*sp*.3);float al=clamp(dot(d-hd,-v),0.,.09),pr=length(d-hd+v*al);c+=vec3(.9,.95,1.)*exp(-pr*pr/2.5e-6)*(1.-al/.09)*sin(sp*3.14159)*3.*uStars*hz;}}
+ return c;}
 `;
 const LIGHT_FS=COMMON+POS+SKY+`uniform sampler2DShadow uSh;uniform mat4 uShM;uniform vec3 uSkyC,uGndC;uniform float uAO,uNeon,uShTex;out vec4 o;
 void main(){vec2 uv=gl_FragCoord.xy/uRes;float d=texture(gD,uv).r;if(d>=1.){o=vec4(0.);return;}
