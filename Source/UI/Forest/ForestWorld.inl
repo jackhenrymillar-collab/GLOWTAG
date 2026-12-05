@@ -1,0 +1,342 @@
+// Forest: the land. One height function, and a water body for each stretch of the walk (port of 02_world.js).
+// This file is included inside the body of Forest::Engine.
+
+struct WorldParams { D pud = 0, wbig = .5, theme = .7, hills = .45, mounds = .6, wind = .5, wfreq = .6, wmix = .5, tmush = .5, clog = .5, treeD = 1, plen = .4, lm = .5; int place = 0, wpick = 0; } WP;
+int SEG = 56;
+
+D path (D z) const   { return (std::sin (z * .045) * 3.2 + std::sin (z * .019 + 1.3) * 5.5 + std::sin (z * .083 + 2.1) * 1.5) * WP.wind * 1.4; }
+D baseH (D x, D z) const
+{
+    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * WP.hills * 1.6;
+}
+
+// places: stretches of the walk that each have their own trees, floor, growth and air
+struct Place { const char* n; D th[2], ft[3], bk, haze, tree, mush, fern, shrub, grass, flower, rock, log, ms, rs, tk[7], fog, mist, moon, moss; };
+static constexpr int NP = 10;
+const Place PLACES[NP] = {
+    { "grove",         { .5, 1 },    { 1, 1, 1 },        1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,    1,   { .12, .08, .26, .34, .1, .04, .06 }, 1,   1,   1,    0 },
+    { "pine hollow",   { .12, .3 },  { .75, .9, 1.25 },  0.8, 1,   1.7, .3,  .12, .08, .15, .08, .6,  1.3, .55,  1,   { .04, 0, .86, 0, 0, .1, 0 },         1.5, 1.3, .55,  -.7 },
+    { "clearing",      { .88, .35 }, { 1.15, 1.05, .9 }, 0.35, 0.4, .1, .45, .35, .45, 2.2, 3,   .5,  .4,  .55,  .8,  { 0, .1, .15, .35, .3, 0, .1 },       .4,  .4,  1.15, .5 },
+    { "fern gully",    { .38, .3 },  { .75, 1.15, .95 }, 1.8, 0.8, .9,  .7,  3,   1.6, 1.2, .5,  .8,  1,   .8,   1,   { .1, .7, 0, .1, 0, .05, .05 },       1,   1.3, .75,  .8 },
+    { "giant grove",   { .68, .4 },  { 1.1, .85, 1.25 }, 0.7, 0.42, .28, 1.6, .6, .3,  .8,  1,   .5,  .5,  1.65, 1,   { .25, .1, .1, .35, .1, .05, .05 },   .5,  .6,  .7,   .2 },
+    { "boulder field", { .02, .28 }, { .9, .95, 1.12 },  1.4, 0.5, .55, .6,  .8,  .6,  .9,  .6,  4,   .8,  .8,   2.3, { .4, 0, .25, .1, .05, .1, .1 },      .6,  .6,  1,    .5 },
+    { "swamp",         { .3, .22 },  { .68, 1.1, .5 },   0.15, 0.65, .85, .8, 1,  .4,  1.9, .3,  .3,  3.2, .7,   .8,  { .2, .15, 0, .05, 0, .4, .2 },       1.4, 2.4, .5,   .6 },
+    { "village",       { .06, .3 },  { 1.2, 1, .8 },     .45, .6,  .6,  .45, .5,  .7,  1,   1.8, .3,  .2,  .7,   .7,  { .1, 0, .2, .45, .25, 0, 0 },        .6,  .6,  .9,   .3 },
+    { "pools",         { .42, .3 },  { .85, 1.15, .8 },  .6,  .7,  1,   .8,  1.5, .9,  1.3, .8,  .9,  .8,  .9,   1,   { .12, .1, .2, .38, .12, .04, .04 },  .8,  1.1, .9,   .7 },
+    { "tree tunnel",   { .2, .25 },  { 1.05, 1.15, .7 }, .3,  .8,  1.5, .5,  1.6, 1,   .9,  .4,  .3,  .5,  .6,   .8,  { .05, 0, 0, .65, .3, 0, 0 },         1.1, .9,  .5,   .9 } };
+
+std::unordered_map<int, int> placeCache;
+D placeLen() const { return 70 + WP.plen * 130; }
+int placeId (D id)
+{
+    const int i = (int) id;
+    if (WP.place) return WP.place - 1;
+    if (i <= 0) return 0;
+    if (auto f = placeCache.find (i); f != placeCache.end()) return f->second;
+    int lo = i; while (lo > 1 && ! placeCache.count (lo - 1)) --lo;
+    int t = 0;
+    for (int k = lo; k <= i; ++k)
+    {
+        const int p = k <= 1 ? 0 : placeCache[k - 1];
+        t = (int) std::floor (ih (k, 3, 555) * NP) % NP;
+        if (t == p) t = (t + 1 + (int) std::floor (ih (k, 5, 555) * (NP - 2))) % NP;
+        placeCache[k] = t;
+    }
+    return t;
+}
+const Place& placeAt (D x, D z, D rnd) { return PLACES[placeId (std::floor ((z + (vnoise (x * .04, z * .04, 91) - .5) * 26 + (rnd - .5) * 18) / placeLen()))]; }
+// how much of place id there is at z, fading over the border so the land never steps
+D placeW (D z, int id)
+{
+    const D L = placeLen(), f = z / L, i = std::floor (f), u = (f - i) * L, B = 11, c = placeId (i) == id ? 1 : 0;
+    if (u < B) return mix (placeId (i - 1) == id ? 1 : 0, c, sstep (-B, B, u));
+    if (u > L - B) return mix (c, placeId (i + 1) == id ? 1 : 0, sstep (-B, B, u - L));
+    return c;
+}
+
+// one water body
+struct Water
+{
+    int s = 0, big = 0, kind = 0;
+    bool pool = false, on = false, pond = false, hasG = false;
+    D murk = 0, zc = 0, glow = .25, cur = 0, p1 = 0, p2 = 0, depth = 0, bk0 = 0, bk1 = 0, xc = 0, rx = 0, rz = 0, wlFix = 0, wl = 0, g0 = 0, g1 = 0;
+    D box[4] = { 0, 0, 0, 0 };
+    std::vector<V3> isl;
+    std::function<D (D, D)> dist;
+    WaterGL gl;                 // what the drawing side keeps for it
+};
+using WaterP = std::shared_ptr<Water>;
+std::unordered_map<int, WaterP> segCache;
+
+// the pools place: still pools set lower than the trail, each crossed by a small arched stone bridge
+bool poolSeg (int s)  { return s >= 1 && placeId (std::floor ((s + .5) * SEG / placeLen())) == 8; }
+bool poolNear (int s) { for (int q = s - 2; q <= s + 2; ++q) if (poolSeg (q)) return true; return false; }
+D deckY (D z)
+{
+    const int s0 = (int) std::floor (z / SEG);
+    for (int s = s0 - 1; s <= s0 + 1; ++s)
+    {
+        if (! poolSeg (s)) continue;
+        Water& w = *waterSeg (s); const D t = (z - w.zc) / 7;
+        if (std::abs (t) >= 1) continue;
+        if (! w.hasG) { w.hasG = true; w.g0 = 0; w.g1 = 0; const D a = height (path (w.zc - 7), w.zc - 7), b = height (path (w.zc + 7), w.zc + 7); w.g0 = a; w.g1 = b; }
+        const D q = 1 - t * t;
+        return mix (w.g0, w.g1, (t + 1) / 2) + .8 * q * q;
+    }
+    return -1e9;
+}
+bool segTun (int s)   { return placeId (std::floor ((s * SEG + SEG / 2.0) / placeLen())) == 9; }
+bool segSwamp (int s) { return placeId (std::floor ((s * SEG + 28) / placeLen())) == 6; }
+bool segOn (int s)    { return WP.wpick ? s >= 0 : (s == 0 || (s > 0 && (ih (s, 1, 77) < WP.wfreq * 1.05 || (WP.wfreq > 0 && segSwamp (s))))); }
+// very large waters: 1 lake along the path, 2 marsh of joined pools, 3 river. Never two in a row; their neighbours stay dry
+bool great (int s)
+{
+    if (s < 5 || s % 5 || poolNear (s)) return false;
+    if (WP.wpick) return WP.wpick == 16;
+    return WP.wfreq > 0 && ih (s, 41, 77) < WP.wbig * .9;
+}
+bool nearGreat (int s) { const int c = (int) jsRound (s / 5.0) * 5; return c != s && great (c); }
+int bigAt (int s)
+{
+    if (poolSeg (s) || segTun (s)) return 0;
+    if (great (s)) return 4;
+    if (nearGreat (s)) return 0;
+    if (s < 2 || ! segOn (s)) return 0;
+    const int pick = WP.wpick;
+    if (pick) return pick > 12 && pick < 16 && s % 2 == 0 ? pick - 12 : 0;
+    if (WP.wbig <= .01) return 0;
+    auto f = [this] (int q) { return q >= 2 && segOn (q) && ih (q, 31, 77) < WP.wbig * (segSwamp (q) ? .8 : .36); };
+    if (! f (s) || (s % 2 == 1 && (f (s - 1) || f (s + 1)))) return 0;
+    return segSwamp (s) ? (ih (s, 32, 77) < .65 ? 2 : 1) : 1 + (int) std::floor (ih (s, 32, 77) * 3) % 3;
+}
+
+WaterP waterSeg (int s)
+{
+    if (auto f = segCache.find (s); f != segCache.end()) return f->second;
+    auto r = [s] (int n) { return ih (s, n, 77); };
+    const int pick = WP.wpick, big = bigAt (s);
+    auto wp = std::make_shared<Water>(); Water& w = *wp;
+    w.s = s; w.big = big; w.pool = poolSeg (s); w.murk = segSwamp (s) ? 1 : big == 2 ? .6 : 0;
+    w.on = (w.pool || big == 4) ? true
+         : (! big && (bigAt (s - 1) || bigAt (s + 1) || nearGreat (s) || segTun (s) || pick > 12)) ? false
+         : pick ? s >= 0
+         : (s == 0 || (s > 0 && (r (1) < WP.wfreq * 1.05 || (WP.wfreq > 0 && placeId (std::floor ((s * SEG + 28) / placeLen())) == 6))));
+    if (w.on)
+    {
+        bool pond; int kind;
+        if (big) { pond = big != 3; kind = 0; }
+        else if (pick) { pond = pick <= 6; kind = (pick - 1) % 6; }
+        else { pond = s == 0 || r (2) > WP.wmix * .9; kind = (int) std::floor (r (12) * 6) % 6; if (s == 0) kind = 0; }
+        const D side = r (3) < .5 ? -1 : 1;
+        w.zc = s * SEG + (s == 0 ? 30 : 16 + r (4) * (SEG - 32)); w.pond = pond; w.kind = kind; w.glow = .25; w.cur = 0; w.p1 = r (8) * 6.28; w.p2 = r (9) * 6.28;
+        const D p1 = w.p1, p2 = w.p2;
+        auto ell = [p1, p2] (D x, D z, D cx, D cz, D rx, D rz)
+        {
+            const D dx = (x - cx) / rx, dz = (z - cz) / rz, a = std::atan2 (dz, dx), l = std::hypot (dx, dz);
+            const D k = 1 + .17 * std::sin (3 * a + p1) + .09 * std::sin (5 * a + p2);
+            return l > k ? (1 - k / l) * std::hypot (x - cx, z - cz) : (l / k - 1) * std::min (rx, rz);
+        };
+        Engine* E = this;
+        if (w.pool)
+        {
+            w.pond = true; w.kind = 0; w.depth = .7; w.bk0 = .6; w.bk1 = 5.5;
+            const D zc0 = w.zc; w.xc = path (zc0); w.rx = 9; w.rz = 6;
+            const D xm = w.xc, sl = (r (9) - .5) * .5;
+            auto zc = [=] (D x) { return zc0 + sl * (x - xm) + 1.3 * std::sin ((x - xm) * .21 + p1) * sat (std::abs (x - xm) / 4); };
+            const std::array<std::array<D, 4>, 2> P { { { side * (6 + r (5) * 3), r (6) * 2 - 1, 3.6 + r (7) * 1.8, 3 + r (8) * 1.5 }, { -side * (7 + r (10) * 4), r (11) * 2 - 1, 3 + r (13) * 2, 2.6 + r (14) * 1.6 } } };
+            w.dist = [=] (D x, D z)
+            {
+                const D X = x - xm; D d = std::abs (z - zc (x)) * .9 - (2 + .5 * std::sin (X * .3 + p2) * sat (std::abs (X) / 3));
+                for (auto& q : P) d = std::min (d, ell (x, z, xm + q[0], zc (xm + q[0]) + q[1], q[2], q[3]));
+                const D e = std::abs (X) - 17; return d + (e > 0 ? e * .6 : 0);
+            };
+            w.box[0] = xm - 24; w.box[1] = zc0 - 14; w.box[2] = xm + 24; w.box[3] = zc0 + 14; w.wlFix = baseH (xm, zc0) - 1.5;
+        }
+        else if (big == 4)
+        {
+            const D rz = 52 + r (5) * 10, rx = 15.5 + r (6) * 3.5, zc = w.zc;
+            w.depth = 1.3; w.rx = rx; w.rz = rz; w.xc = path (zc);
+            std::vector<V3> isl;
+            for (int k = 0; k < 5; ++k) isl.push_back ({ (k % 2 ? 1 : -1) * (6.5 + ih (s, k, 811) * 6), zc + (ih (s, k, 812) - .5) * rz * 1.5, 2.2 + ih (s, k, 813) * 2.4 });
+            w.isl = isl;
+            w.dist = [=] (D x, D z)
+            {
+                const D X = x - E->path (z); D d = ell (X, z, 0, zc, rx, rz);
+                for (auto& q : isl) d = std::max (d, q[2] - std::hypot (X - q[0], z - q[1]) * (1 + .15 * std::sin (std::atan2 (z - q[1], X - q[0]) * 3 + p2)));
+                return d;
+            };
+            D a = 1e9, b = -1e9;
+            for (D z = zc - rz * 1.3; z <= zc + rz * 1.3; z += 4) { const D p = path (z); a = std::min (a, p); b = std::max (b, p); }
+            w.box[0] = a - rx * 1.3 - 3; w.box[1] = zc - rz * 1.3; w.box[2] = b + rx * 1.3 + 3; w.box[3] = zc + rz * 1.3;
+        }
+        else if (big == 1)
+        {
+            const D rz = 15 + r (5) * 4, rx = 8.5 + r (6) * 3, cu = side * (rx + 1.2), zc = w.zc, pz = path (zc);
+            w.depth = 1.1; w.rx = rx; w.rz = rz; w.xc = pz + cu;
+            const D bz = zc + (r (7) - .5) * rz;
+            const std::array<V3, 2> isl { { { cu + side * rx * (r (33) - .5) * .7, zc - rz * (.25 + r (34) * .3), 1.6 + r (35) * 1.4 }, { cu + side * rx * (r (36) - .3) * .6, zc + rz * (.2 + r (37) * .35), 1.4 + r (38) * 1.2 } } };
+            w.dist = [=] (D x, D z)
+            {
+                const D X = x - E->path (z); D d = std::min (ell (X, z, cu, zc, rx, rz), ell (X, z, cu - side * rx * .75, bz, rx * .6, rz * .28));
+                for (auto& q : isl) d = std::max (d, q[2] - std::hypot (X - q[0], z - q[1]) * (1 + .15 * std::sin (std::atan2 (z - q[1], X - q[0]) * 3 + p2)));
+                return d;
+            };
+            w.box[0] = w.xc - rx * 1.4 - 10; w.box[1] = zc - rz * 1.35; w.box[2] = w.xc + rx * 1.4 + 10; w.box[3] = zc + rz * 1.35;
+        }
+        else if (big == 2)
+        {
+            const D zc = w.zc; std::vector<std::array<D, 4>> P;
+            for (int k = 0; k < 10; ++k) P.push_back ({ (ih (s, k, 611) - .5) * 24, zc + (ih (s, k, 612) - .5) * 34, 2.4 + ih (s, k, 613) * 3.4, 2.2 + ih (s, k, 614) * 3 });
+            w.depth = .32; w.rx = 13; w.rz = 17; w.xc = path (zc);
+            w.dist = [=] (D x, D z) { const D X = x - E->path (z); D d = 99; for (auto& q : P) { const D e = ell (X, z, q[0], q[1], q[2], q[3]); if (e < d) d = e; } return d; };
+            w.box[0] = w.xc - 26; w.box[1] = zc - 23; w.box[2] = w.xc + 26; w.box[3] = zc + 23;
+        }
+        else if (big == 3)
+        {
+            w.depth = .7; w.cur = .5; w.xc = path (w.zc); w.rz = 6;
+            const D sl = (r (9) - .5) * .6, wzc = w.zc, wxc = w.xc;
+            auto zc = [=] (D x) { return wzc + sl * (x - wxc) + 3.4 * std::sin (x * .16 + p1) + 1.1 * std::sin (x * .41 + p2); };
+            auto zb = [=] (D x) { return wzc + sl * (x - wxc) - 3.2 * std::sin (x * .14 + p1 + .8) + 1.5; };
+            const D px = wxc + side * 7.5, pzz = zc (px), xm = wxc;
+            w.dist = [=] (D x, D z)
+            {
+                const D d0 = std::min ({ std::abs (z - zc (x)) * .8 - (1.7 + .8 * std::sin (x * .19 + p1)), std::abs (z - zb (x)) * .84 - (.7 + .3 * std::sin (x * .3 + p2)), ell (x, z, px, pzz, 4.6, 3.7) });
+                const D e = std::abs (x - xm) - 22; return d0 + (e > 0 ? e * .6 : 0);
+            };
+            w.box[0] = wxc - 29; w.box[1] = wzc - 24; w.box[2] = wxc + 29; w.box[3] = wzc + 24;
+        }
+        else if (pond)
+        {
+            w.depth = .5 + r (10) * .5; D rx, rz;
+            if (kind == 0) { rx = 3.6 + r (5) * 1.6; rz = rx * (.9 + r (6) * .3); }
+            else if (kind == 1) { rx = 2.2 + r (5); rz = 8 + r (6) * 3; }
+            else if (kind == 2) { rx = 6 + r (5) * 1.5; rz = rx; }
+            else if (kind == 3) { rx = 3.3; rz = 7.2; }
+            else if (kind == 4) { rx = 9 + r (5) * 2; rz = 4 + r (6); }
+            else { rx = 2.3 + r (5) * .6; rz = rx; w.glow = 1; w.depth = .8; }
+            w.rx = rx; w.rz = rz; w.xc = path (w.zc) + (kind == 4 ? side * 2 : side * rx * (.3 + .75 * r (7)));
+            const D xc = w.xc, zc = w.zc;
+            if (kind == 2) { const D ri = 1.5 + r (11); w.dist = [=] (D x, D z) { return std::max (ell (x, z, xc, zc, rx, rz), ri - std::hypot (x - xc, z - zc) * (1 + .15 * std::sin (std::atan2 (z - zc, x - xc) * 3 + p2))); }; }
+            else if (kind == 3) { const D ox = side * 1.4; w.dist = [=] (D x, D z) { return std::min (ell (x, z, xc - ox, zc - 3.4, 3.2, 3.5), ell (x, z, xc + ox, zc + 3.7, 2.6, 3)); }; }
+            else w.dist = [=] (D x, D z) { return ell (x, z, xc, zc, rx, rz); };
+            w.box[0] = xc - rx * 1.35 - 1.5; w.box[1] = zc - rz * 1.35; w.box[2] = xc + rx * 1.35 + 1.5; w.box[3] = zc + rz * 1.35;
+        }
+        else
+        {
+            w.depth = .3 + r (10) * .25; w.cur = .35; w.xc = path (w.zc); w.rz = 3;
+            const D wzc = w.zc, wxc = w.xc; const int SEGn = SEG;
+            if (kind == 2 || kind == 3)
+            {
+                const D sd = kind == 2 ? -1 : 1;
+                auto xc = [=] (D z) { return E->path (z) + sd * (3.4 + 1.6 * std::sin (z * .13 + p1)); };
+                w.dist = [=] (D x, D z) { const D e = std::abs (z - wzc) - 19.0 * SEGn / 56; return std::abs (x - xc (z)) - (.8 + .35 * std::sin (z * .31 + p1)) + (e > 0 ? e * .5 : 0); };
+                w.box[0] = wxc - 14; w.box[1] = wzc - 22; w.box[2] = wxc + 14; w.box[3] = wzc + 22;
+            }
+            else
+            {
+                const D sl = kind == 1 ? -.4 : kind == 0 ? .4 : (r (9) - .5) * .5;
+                auto zc = [=] (D x) { return wzc + sl * (x - wxc) + 1.8 * std::sin (x * .23 + p1); };
+                std::function<D (D, D)> d0;
+                if (kind == 4)
+                {
+                    auto zb = [=] (D x) { return wzc + sl * (x - wxc) - 1.9 * std::sin (x * .23 + p1 + .6) + .6; };
+                    d0 = [=] (D x, D z) { return std::min (std::abs (z - zc (x)) * .86 - (.5 + .2 * std::sin (x * .37 + p1 * 2)), std::abs (z - zb (x)) * .86 - (.42 + .18 * std::sin (x * .41 + p2))); };
+                }
+                else if (kind == 5) d0 = [=] (D x, D z) { return std::abs (z - zc (x)) * .86 - (.6 + 2.6 * sstep (-10, 9, (x - wxc) * side) + .3 * std::sin (x * .37 + p1 * 2)); };
+                else d0 = [=] (D x, D z) { return std::abs (z - zc (x)) * .86 - (.75 + .4 * std::sin (x * .37 + p1 * 2)); };
+                const D xm = wxc;
+                w.dist = [=] (D x, D z) { const D e = std::abs (x - xm) - 17; return d0 (x, z) + (e > 0 ? e * .5 : 0); };
+                w.box[0] = wxc - 23; w.box[1] = wzc - 22; w.box[2] = wxc + 23; w.box[3] = wzc + 22;
+            }
+        }
+        {
+            D lo = std::min (baseH (w.xc, w.zc), baseH (path (w.zc), w.zc));
+            const D rx = w.pond ? w.rx + 2 : 12, rz = w.pond ? w.rz + 2 : 5;
+            for (int k = 0; k < 10; ++k) { const D a = k / 10.0 * 6.283; lo = std::min (lo, baseH (w.xc + std::cos (a) * rx, w.zc + std::sin (a) * rz)); }
+            w.wl = lo - .3;
+        }
+        if (big == 4)
+        {
+            D lo = 1e9;
+            for (D z = w.zc - w.rz - 2; z <= w.zc + w.rz + 2; z += 4) for (D a : { -1.15, -.5, 0.0, .5, 1.15 }) lo = std::min (lo, baseH (path (z) + a * w.rx, z));
+            w.wl = lo - .3;
+        }
+        if (w.pool) w.wl = w.wlFix;
+    }
+    segCache[s] = wp;
+    return wp;
+}
+
+D H_wd = 9, H_wl = -99, H_m = 0, H_pd = 0;
+D height (D x, D z)
+{
+    D h = baseH (x, z);
+    const D dp = std::abs (x - path (z)), trail = 1 - sstep (.5, 2.4, dp);
+    {
+        const D sd = x > path (z) ? 1 : -1, pb = placeAt (x, z, .5).bk;
+        h += ((vnoise (z * .02, sd * 3.7 + 10, 11) - .42) * 4.2 * pb + (pb > 1.5 ? .5 : 0)) * sstep (2.2, 10, dp) * (.4 + WP.hills * 1.3);
+    }
+    D m = fbm (x * .3, z * .3, 5, 3); m = std::pow (sstep (.36, .72, m), 1.3);
+    const D b = (fbm (x * 1.25, z * 1.25, 9, 2) - .5) * .18;
+    H_m = m * (1 - trail * .85); h += (m * WP.mounds * 1.25 + b) * (1 - trail * .85) - trail * .05;
+    { const D tw = placeW (z, 9); if (tw > 0) h += tw * 2.2 * sstep (1.7, 4.8, dp) * (.8 + .4 * vnoise (x * .15, z * .15, 12)); }
+    H_pd = 0;
+    H_wd = 9; H_wl = -99;
+    const int s0 = (int) std::floor (z / SEG);
+    for (int s = s0 - 2; s <= s0 + 2; ++s)
+    {
+        const Water& w = *waterSeg (s); if (! w.on) continue;
+        const D d = w.dist (x, z);
+        if (d < H_wd) { H_wd = d; H_wl = w.wl; }
+        if (d <= 0) h = w.wl + std::max (-w.depth, d * .5);
+        else if (d < 26) { const D he = h - w.wl - .16; h = w.wl + .16 * sat (d / .8) + (he > 0 ? he * sstep (w.bk0 != 0 ? w.bk0 : 1, w.bk1 != 0 ? w.bk1 : 15, d) : he * sstep (11, 26, d)); }
+    }
+    return h;
+}
+
+// landmarks: one-off sights beside or across the path
+struct Landmark { bool ok = false; D z = 0, x = 0; int type = 0; D seed = 0; };
+std::unordered_map<int, Landmark> lmCache;
+D landSpan() const { return 440 - WP.lm * 320; }
+Landmark landmark (int i)
+{
+    if (i < 1 || WP.lm <= .02) return {};
+    if (auto f = lmCache.find (i); f != lmCache.end()) return f->second;
+    const D L = landSpan(); D z = i * L + (ih (i, 2, 321) - .5) * L * .4; Landmark m;
+    for (int t = 0; t < 4; ++t)
+    {
+        height (path (z), z);
+        if (H_wd >= 8.9) { m.ok = true; m.z = z; m.x = path (z); m.type = (int) std::floor (ih (i, 7, 321) * 5) % 5; m.seed = std::floor (ih (i, 9, 321) * 1e9) + 7; break; }
+        z += 26;
+    }
+    lmCache[i] = m; return m;
+}
+
+// cabins of the village: set back in the woods, each with its own side path
+struct Cabin { bool ok = false; D x = 0, z = 0, y = 0, yaw = 0, sd = 0; int type = 0; D sc = 0, hue = 0, dx = 0, dz = 0, px = 0, pz = 0; };
+std::unordered_map<int, Cabin> cabCache;
+Cabin cabin (int j)
+{
+    if (auto f = cabCache.find (j); f != cabCache.end()) return f->second;
+    Cabin c; const D z = j * 27 + (ih (j, 1, 871) - .5) * 9, L = placeLen();
+    if (j > 0 && placeId (std::floor ((z - 10) / L)) == 7 && placeId (std::floor ((z + 10) / L)) == 7)
+    {
+        const D sd = ih (j, 2, 871) < .5 ? -1 : 1, dist = 10 + ih (j, 3, 871) * 5.5, x = path (z) + sd * dist;
+        cabCache[j] = {};
+        D y = height (x, z);
+        if (H_wd > 6)
+        {
+            const D O[4][2] = { { 2.5, 2.5 }, { -2.5, 2.5 }, { 2.5, -2.5 }, { -2.5, -2.5 } };
+            for (auto& o : O) y = std::max (y, height (x + o[0], z + o[1]));
+            const D yaw = (sd > 0 ? 3.14159 : 0) + (ih (j, 4, 871) - .5) * .5, fx = std::cos (yaw), fz = -std::sin (yaw), zp = z + fz * dist * .9 + (ih (j, 5, 871) - .5) * 3;
+            c.ok = true; c.x = x; c.z = z; c.y = y; c.yaw = yaw; c.sd = sd; c.type = (int) std::floor (ih (j, 6, 871) * 3) % 3; c.sc = .92 + ih (j, 7, 871) * .16; c.hue = ih (j, 8, 871);
+            c.dx = x + fx * 3.6; c.dz = z + fz * 3.6; c.px = path (zp) + sd * 1.5; c.pz = zp;
+        }
+    }
+    cabCache[j] = c; return c;
+}
+void worldReset()
+{
+    cabCache.clear(); SEG = (int) jsRound (56 - 14 * std::min (1.0, std::max (0.0, (WP.wfreq - .6) / .4)));
+    releaseWaters(); segCache.clear(); placeCache.clear(); lmCache.clear();
+}

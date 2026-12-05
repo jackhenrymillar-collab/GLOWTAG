@@ -1,0 +1,758 @@
+// Forest: the forest in pieces of 16 x 16. Each piece is a terrain mesh and everything that grows on it, each
+// thing at its own spot (port of 06_chunks.js). Included inside the body of Forest::Engine. Nothing here draws:
+// a piece is worked out as plain numbers, and the drawing side sends them to the card.
+//
+// The order of the random numbers matters: it is what makes the same forest as the mockup. JavaScript works
+// arguments out left to right; C++ only promises that inside braces, so everything is passed in braces here.
+
+static constexpr int CS = 16, CR = 56;
+D wideK = 1;                       // a picture wider than 16:9 shows more forest to each side
+
+struct Shape                       // one fixed shape from the baked file
+{
+    std::string name;
+    D R = 0, ys = 0, H = 0, FL[3] = { 0, 0, 0 };
+    std::vector<std::array<D, 4>> TP;
+    const float* verts = nullptr; const void* idx = nullptr; uint32_t nv = 0, ni = 0; bool wide = false;
+    ShapeGL gl;
+    std::array<D, 3> trunk (D y, D an) const
+    {
+        const D t = std::pow (sat ((y + .6) / (H + .6)), 1 / 1.15), f = t * ((D) TP.size() - 1);
+        const int i = std::min ((int) TP.size() - 2, (int) std::floor (f)); const D u = f - i;
+        const D fl = 1 + FL[0] * std::exp (-std::max (0.0, y + .2) * 1.9) * (.35 + .9 * std::pow (.5 + .5 * std::cos (an * FL[1] + FL[2] + std::sin (an * 2) * .7), 2));
+        return { mix (TP[(size_t) i][0], TP[(size_t) i + 1][0], u), mix (TP[(size_t) i][2], TP[(size_t) i + 1][2], u), mix (TP[(size_t) i][3], TP[(size_t) i + 1][3], u) * fl };
+    }
+    std::array<D, 4> pt (D t) const            // a point along a log: x y z radius
+    {
+        const int n = (int) TP.size() - 1; const D f = sat (t) * n; const int i = std::min (n - 1, (int) std::floor (f)); const D u = f - i;
+        std::array<D, 4> o; for (size_t q = 0; q < 4; ++q) o[q] = mix (TP[(size_t) i][q], TP[(size_t) i + 1][q], u); return o;
+    }
+};
+std::vector<Shape> MESH;                      // in the order of TYPES
+std::unordered_map<std::string, int> typeIx;
+std::vector<uint8_t> meshBytes;
+int NT = 0;
+int ty (const std::string& n) const { auto f = typeIx.find (n); return f == typeIx.end() ? -1 : f->second; }
+
+struct TypeIx
+{
+    int m[8], mL[8], b[4], t[7][4], iv[7][4][2], grass[6], rock[4], plants[9], canopy[2], bough[2], cabin[3], paver[2], string[2], tarch[2], tvault[2];
+    int fern, shrub, log, stump, pad, lily, flower, lantern, bfly, moth, vine, arch, twig, cone, leafpile, proot, boat, plank, stone, frog, dfly, bat, lamppost, hlamp, tubel, bridge, bridgeA, pier, hollow;
+} TI;
+std::vector<int> catField; std::vector<D> catK;      // which of a place's amounts thins this kind, and by how much
+enum { cNone, cGrass, cMush, cFern, cShrub, cFlower, cRock, cLog };
+static D placeAmount (const Place& p, int f) { switch (f) { case cGrass: return p.grass; case cMush: return p.mush; case cFern: return p.fern; case cShrub: return p.shrub; case cFlower: return p.flower; case cRock: return p.rock; case cLog: return p.log; default: return 1; } }
+const int PLANTK[NP][9] = { { 2, 1, 0, 1, 2, 1, 2, 1, 1 }, { 0, 0, 0, 1, 3, 2, 1, 1, 0 }, { 1, 5, 0, 0, 3, 1, 2, 0, 0 }, { 3, 0, 0, 3, 2, 0, 0, 5, 3 }, { 2, 2, 0, 0, 2, 0, 1, 1, 3 },
+                            { 0, 1, 0, 1, 4, 3, 2, 0, 0 }, { 1, 0, 3, 4, 1, 0, 0, 1, 3 }, { 2, 3, 0, 0, 2, 1, 2, 0, 1 }, { 3, 1, 2, 2, 2, 0, 1, 3, 3 }, { 3, 0, 0, 1, 3, 2, 0, 4, 2 } };
+struct MorePicks { int tree = 0, cap = 0; D size = 1, sizevar = .5; } WQ;       // WP.tree, WP.cap, WP.size, WP.sizevar
+
+// the baked shapes: "FMSH", count, then per shape its name, numbers, trunk line, corners and triangles
+bool loadShapes (std::vector<uint8_t>&& bytes)
+{
+    meshBytes = std::move (bytes);
+    const uint8_t* p = meshBytes.data(); const uint8_t* end = p + meshBytes.size();
+    auto u32 = [&] { uint32_t v = 0; if (p + 4 <= end) std::memcpy (&v, p, 4); p += 4; return v; };
+    if (meshBytes.size() < 8 || std::memcmp (p, "FMSH", 4) != 0) return false;
+    p += 4; const uint32_t n = u32();
+    MESH.clear(); typeIx.clear();
+    for (uint32_t k = 0; k < n && p < end; ++k)
+    {
+        Shape s; const uint32_t len = u32(); s.name.assign ((const char*) p, len); p += len;
+        u32(); s.nv = u32(); s.ni = u32(); s.wide = u32() != 0;
+        float f[6]; std::memcpy (f, p, 24); p += 24; s.R = f[0]; s.ys = f[1]; s.H = f[2]; s.FL[0] = f[3]; s.FL[1] = f[4]; s.FL[2] = f[5];
+        const uint32_t ntp = u32();
+        for (uint32_t q = 0; q < ntp; ++q) { float t[4]; std::memcpy (t, p, 16); p += 16; s.TP.push_back ({ t[0], t[1], t[2], t[3] }); }
+        s.verts = (const float*) p; p += (size_t) s.nv * 48; s.idx = p; p += (size_t) s.ni * (s.wide ? 4 : 2);
+        if (p > end) return false;
+        typeIx[s.name] = (int) MESH.size(); MESH.push_back (std::move (s));
+    }
+    NT = (int) MESH.size();
+    auto T = [this] (const std::string& nm) { return ty (nm); };
+    const char* abcd = "abcd";
+    for (int k = 0; k < 8; ++k) { TI.m[k] = T ("m" + std::to_string (k)); TI.mL[k] = T ("m" + std::to_string (k) + "L"); }
+    for (int k = 0; k < 4; ++k) TI.b[k] = T ("b" + std::to_string (k));
+    for (int k = 0; k < 7; ++k) for (int v = 0; v < 4; ++v)
+    {
+        TI.t[k][v] = T (std::string ("t") + std::to_string (k) + abcd[v]);
+        for (int q = 0; q < 2; ++q) TI.iv[k][v][q] = T (std::string ("i") + std::to_string (k) + abcd[v] + std::to_string (q));
+    }
+    const char* GR[6] = { "grass", "grass2", "grass3", "grass4", "grass5", "grass6" }; for (int k = 0; k < 6; ++k) TI.grass[k] = T (GR[k]);
+    const char* RK[4] = { "rock", "rock2", "rock3", "rock4" }; for (int k = 0; k < 4; ++k) TI.rock[k] = T (RK[k]);
+    const char* PL[9] = { "hosta", "foxglove", "cattail", "horsetail", "cushion", "bramble", "sapling", "fiddle", "bigleaf" }; for (int k = 0; k < 9; ++k) TI.plants[k] = T (PL[k]);
+    TI.canopy[0] = T ("canopy"); TI.canopy[1] = T ("canopy2"); TI.bough[0] = T ("bough"); TI.bough[1] = T ("bough2");
+    for (int k = 0; k < 3; ++k) TI.cabin[k] = T ("cabin" + std::to_string (k));
+    TI.paver[0] = T ("paver"); TI.paver[1] = T ("paver2"); TI.string[0] = T ("string"); TI.string[1] = T ("string2");
+    TI.tarch[0] = T ("tarch"); TI.tarch[1] = T ("tarch2"); TI.tvault[0] = T ("tvault"); TI.tvault[1] = T ("tvault2");
+    TI.fern = T ("fern"); TI.shrub = T ("shrub"); TI.log = T ("log"); TI.stump = T ("stump"); TI.pad = T ("pad"); TI.lily = T ("lily"); TI.flower = T ("flower"); TI.lantern = T ("lantern");
+    TI.bfly = T ("bfly"); TI.moth = T ("moth"); TI.vine = T ("vine"); TI.arch = T ("arch"); TI.twig = T ("twig"); TI.cone = T ("cone"); TI.leafpile = T ("leafpile"); TI.proot = T ("proot");
+    TI.boat = T ("boat"); TI.plank = T ("plank"); TI.stone = T ("stone"); TI.frog = T ("frog"); TI.dfly = T ("dfly"); TI.bat = T ("bat"); TI.lamppost = T ("lamppost"); TI.hlamp = T ("hlamp");
+    TI.tubel = T ("tubel"); TI.bridge = T ("bridge"); TI.bridgeA = T ("bridgeA"); TI.pier = T ("pier"); TI.hollow = T ("hollow");
+    for (int* q = (int*) &TI; q < (int*) (&TI + 1); ++q) if (*q < 0) return false;
+    catField.assign ((size_t) NT, cNone); catK.assign ((size_t) NT, 1);
+    auto cat = [&] (int t, int f, D k) { catField[(size_t) t] = f; catK[(size_t) t] = k; };
+    for (int k = 0; k < 6; ++k) cat (TI.grass[k], cGrass, 1);
+    for (int k = 0; k < 8; ++k) cat (TI.m[k], cMush, .65);
+    cat (TI.hollow, cLog, .6); cat (TI.rock[2], cRock, .5); cat (TI.rock[3], cRock, .5);
+    for (int k : { 0, 8, 7, 3, 2 }) cat (TI.plants[k], cFern, .8);
+    cat (TI.plants[4], cGrass, .8); cat (TI.plants[5], cShrub, .8); cat (TI.plants[6], cShrub, .8); cat (TI.plants[1], cFlower, .6);
+    cat (TI.fern, cFern, .56); cat (TI.shrub, cShrub, 1); cat (TI.flower, cFlower, .5); cat (TI.rock[0], cRock, .5); cat (TI.rock[1], cRock, .5); cat (TI.log, cLog, .6); cat (TI.stump, cLog, .6);
+    return true;
+}
+
+struct Chunk
+{
+    int cx = 0, cz = 0;
+    std::vector<float> V;                           // terrain corners, 12 numbers each
+    std::vector<std::vector<float>> inst;           // per kind: 12 numbers for each thing
+    std::vector<float> lights;                      // 8 numbers for each light
+    std::vector<float> rootV; std::vector<uint32_t> rootI; float rootInst[12] = {};
+    ChunkGL gl;
+};
+using ChunkP = std::shared_ptr<Chunk>;
+
+// a tube along a list of points (x y z r), as the mockup's tube() makes it for the roots
+static void rootTube (std::vector<float>& v, std::vector<uint32_t>& ix, const std::vector<std::array<D, 4>>& pts, int S, D part, D vs, D uRep)
+{
+    const uint32_t base = (uint32_t) (v.size() / 12); V3 up { 0, 0, 1 }; D len = 0; const int n = (int) pts.size();
+    auto P = [&] (int k) { return V3 { pts[(size_t) k][0], pts[(size_t) k][1], pts[(size_t) k][2] }; };
+    for (int k = 0; k < n; ++k)
+    {
+        const V3 a = P (std::max (0, k - 1)), b = P (std::min (n - 1, k + 1)), t = v3::norm (v3::sub (b, a));
+        V3 x = v3::norm (v3::cross (up, t)); if (! std::isfinite (x[0]) || v3::len (v3::cross (up, t)) < 1e-4) x = { 1, 0, 0 };
+        const V3 y = v3::cross (t, x); up = y;
+        if (k) len += v3::len (v3::sub (P (k), P (k - 1)));
+        for (int j = 0; j <= S; ++j)
+        {
+            const D an = (D) j / S * 6.28318, c = std::cos (an), s = std::sin (an), r = pts[(size_t) k][3];
+            const V3 nn = v3::add (v3::mul (x, c), v3::mul (y, s)), p = v3::add (P (k), v3::mul (nn, r));
+            for (D q : { p[0], p[1], p[2], nn[0], nn[1], nn[2], (D) j / S * uRep, len * vs, part, 0.0, 0.0, 1.0 }) v.push_back ((float) q);
+        }
+    }
+    for (int k = 0; k < n - 1; ++k) for (int j = 0; j < S; ++j)
+    {
+        const uint32_t a = base + (uint32_t) (k * (S + 1) + j), s1 = (uint32_t) S + 1;
+        for (uint32_t q : { a, a + 1, a + s1 + 1, a, a + s1 + 1, a + s1 }) ix.push_back (q);
+    }
+}
+
+ChunkP buildChunk (int cx, int cz)
+{
+    const D x0 = cx * CS, z0 = cz * CS, st = (D) CS / CR; const int N = CR + 1, G = N + 2;
+    std::vector<float> hs ((size_t) (G * G)), wd ((size_t) (G * G)), wl ((size_t) (G * G)), hm ((size_t) (G * G));
+    for (int j = 0; j < G; ++j) for (int i = 0; i < G; ++i)
+    {
+        const size_t k = (size_t) (j * G + i);
+        hs[k] = (float) height (x0 + (i - 1) * st, z0 + (j - 1) * st); wd[k] = (float) H_wd; wl[k] = (float) H_wl; hm[k] = (float) H_m;
+    }
+    auto cp = std::make_shared<Chunk>(); Chunk& c = *cp; c.cx = cx; c.cz = cz;
+    c.V.resize ((size_t) (N * N * 12)); std::vector<float> W ((size_t) (N * N * 4));
+    for (int j = 0; j < N; ++j) for (int i = 0; i < N; ++i)
+    {
+        const size_t k = (size_t) ((j + 1) * G + i + 1), o = (size_t) ((j * N + i) * 12); const D x = x0 + i * st, z = z0 + j * st;
+        const D nx = hs[k - 1] - hs[k + 1], nz = hs[k - (size_t) G] - hs[k + (size_t) G]; const V3 n = v3::norm ({ nx, 2 * st, nz });
+        const D dp = std::abs (x - path (z)), tr = (1 - sstep (.15, 1.1, dp + (vnoise (x * .7, z * .7, 81) - .5) * 1.1)) * .8 * sstep (.25, .6, vnoise (x * .13, z * .13, 82) + .25);
+        const D d = wd[k], lush = d > 0 ? 1 - sstep (.2, 4.5, d) : 0, v1 = fbm (x * .045, z * .045, 60, 2), v2 = vnoise (x * .4, z * .4, 61);
+        D moss = sat (hm[k] * 1.1 + (v1 - .5) * 3.2 + lush * .9 + (v2 - .5) * .7 + .22 + placeAt (x, z, v2).moss * .55) * (1 - tr), soil = sat (tr + (d < .5 ? 1 - sstep (-.3, .5, d) * .6 : 0) + sat ((.32 - v1) * 3) * .35);
+        const D lit = std::max (.02, 1 - moss - soil); if (d < 0) { moss *= sat (1 + d * 3); soil = 1; }
+        const D s = moss + soil + lit, wet = d < 9 ? 1 - sstep (-.15, .9, d) : 0;
+        const D vals[12] = { x, hs[k], z, n[0], n[1], n[2], d, (D) wl[k] - hs[k], moss / s, lit / s, soil / s, wet };
+        for (size_t q = 0; q < 12; ++q) c.V[o + q] = (float) vals[q];
+        const size_t wo = (size_t) ((j * N + i) * 4); W[wo] = (float) (moss / s); W[wo + 1] = (float) lush; W[wo + 2] = (float) d; W[wo + 3] = (float) tr;
+    }
+    c.inst.resize ((size_t) NT);
+    auto hAt = [&] (D x, D z)
+    {
+        const D fx = clampD ((x - x0) / st, 0, CR - .001), fz = clampD ((z - z0) / st, 0, CR - .001); const int i = (int) std::floor (fx), j = (int) std::floor (fz);
+        const D u = fx - i, v = fz - j; const size_t k = (size_t) ((j + 1) * G + i + 1);
+        return mix (mix (hs[k], hs[k + 1], u), mix (hs[k + (size_t) G], hs[k + (size_t) G + 1], u), v);
+    };
+    auto wAt = [&] (D x, D z) { const int i = (int) clampD (jsRound ((x - x0) / st), 0, CR), j = (int) clampD (jsRound ((z - z0) / st), 0, CR); return (size_t) ((j * N + i) * 4); };
+    Rng R (std::floor (ih (cx, cz, 999) * 4e9) + 1); auto rr = [&] (D a, D b) { const D q = R(); return a + (b - a) * q; };
+    D LR = 0;
+    auto PUSH = [&] (int t, std::initializer_list<D> v) { auto& a = c.inst[(size_t) t]; for (D q : v) a.push_back ((float) q); };
+    auto LT = [&] (std::initializer_list<D> v) { for (D q : v) c.lights.push_back ((float) q); };
+    // put: x y z scale yaw width hue glow lean rank tint. A thing's rank says how soon it goes when its kind is thinned.
+    auto put = [&] (int t, const std::array<D, 11>& a) -> D
+    {
+        const D sd = R(); D rank = a[9];
+        if (catField[(size_t) t] != cNone) rank = std::min (9.0, rank / (placeAmount (placeAt (a[0], a[2], sd), catField[(size_t) t]) * catK[(size_t) t]));
+        LR = rank; PUSH (t, { a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], sd, rank, a[10] }); return sd;
+    };
+    struct Tree { D x, z, rad; int ty, kind, var; D sc, yaw, by, trk; };
+    std::vector<Tree> trees; std::vector<Landmark> LMS;
+    {
+        const D L = landSpan();
+        for (int i = (int) std::floor ((z0 - 40) / L) - 1; i <= (int) std::floor ((z0 + CS + 40) / L) + 1; ++i) { const Landmark lm = landmark (i); if (lm.ok && lm.z > z0 - 40 && lm.z < z0 + CS + 40) LMS.push_back (lm); }
+    }
+    auto lmHit = [&] (D x, D z, D r) { for (auto& lm : LMS) if (std::hypot (x - lm.x, z - lm.z) < r) return true; return false; };
+    std::vector<Cabin> CB;
+    for (int j = (int) std::floor ((z0 - 32) / 27); j <= (int) std::ceil ((z0 + CS + 32) / 27); ++j) { const Cabin cb = cabin (j); if (cb.ok) CB.push_back (cb); }
+    const D PLn = placeLen();
+    auto isP = [&] (D z, int id) { return placeId (std::floor (z / PLn)) == id; };
+    auto inC = [&] (D x, D z) { return x >= x0 && x < x0 + CS && z >= z0 && z < z0 + CS; };
+    auto segD = [] (D x, D z, D ax, D az, D bx, D bz) { const D dx = bx - ax, dz = bz - az, t = clampD (((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); return std::hypot (x - ax - dx * t, z - az - dz * t); };
+    auto vilD = [&] (D x, D z) { D d = 99; for (auto& cb : CB) d = std::min ({ d, std::hypot (x - cb.x, z - cb.z) - 4.7, segD (x, z, cb.dx, cb.dz, cb.px, cb.pz) - 1 }); return d; };
+
+    // trees
+    for (int j = 0; j < 5; ++j) for (int i = 0; i < 5; ++i)
+    {
+        const D x = x0 + (i + rr (.1, .9)) * 3.2; const D z = z0 + (j + rr (.1, .9)) * 3.2;
+        const size_t w = wAt (x, z); const D reg = vnoise (x * .022, z * .022, 70), r = R();
+        const Place& PL = placeAt (x, z, std::fmod (reg * 3, 1.0));
+        int kind = 6; D acc = 0; for (int q = 0; q < 7; ++q) { acc += PL.tk[q]; if (r < acc) { kind = q; break; } }
+        if (R() < .05) kind = (int) std::floor (reg * 70) % 7;
+        if (WQ.tree) kind = WQ.tree - 1;
+        const D rad = kind == 0 ? 1.5 : kind == 6 ? 1.1 : .7;
+        if (std::abs (x - path (z)) < 1.5 + rad || W[w + 2] < .7 + rad * .5 || lmHit (x, z, 7.5) || vilD (x, z) < 1 + rad) { R(); R(); R(); continue; }
+        bool ok = true; for (auto& t : trees) if (std::hypot (t.x - x, t.z - z) < 2.2 + rad) ok = false;
+        if (! ok) { R(); R(); R(); continue; }
+        const int var = (int) std::floor (R() * 4), tty = TI.t[kind][var]; const D tby = hAt (x, z) - .05, tsc = rr (.8, 1.2), tyaw = rr (0, 6.28), trk = std::min (9.0, R() / PL.tree);
+        trees.push_back ({ x, z, rad, tty, kind, var, tsc, tyaw, tby, trk });
+        put (tty, { x, tby, z, tsc, tyaw, 1, (D) kind, 0, 0, trk, rr (.8, 1.15) });
+    }
+    // mushrooms that grow out of the bark, in clusters that climb the trunk
+    Rng R2 (std::floor (ih (cx, cz, 777) * 4e9) + 3); auto r2 = [&] (D a, D b) { const D q = R2(); return a + (b - a) * q; };
+    auto put2 = [&] (int t, const std::array<D, 7>& a) { const D s1 = R2(), s2 = R2(); PUSH (t, { a[0], a[1], a[2], a[3], a[4], 1, a[5], a[6], 0, s1, 0, s2 }); };
+    for (auto& t : trees)
+    {
+        if (t.trk > WP.treeD || R2() > .8) continue;
+        const D ih2 = R2(), ir = R2(), ia = R2() * 6.28, rd = t.rad * .55 + .5; const int q = R2() < .5 ? 0 : 1; const D s1 = R2(), s2 = R2();
+        PUSH (TI.iv[t.kind][t.var][q], { t.x, t.by, t.z, t.sc, t.yaw, 1, ih2, 1, 0, s1, ir, s2 });
+        LT ({ t.x + std::cos (ia) * rd, t.by + 1.3, t.z + std::sin (ia) * rd, 3.4, 7 + ih2 * .999, .38, ir, .5 });
+        LT ({ t.x - std::cos (ia) * rd, t.by + 3.8, t.z - std::sin (ia) * rd, 3.6, 7 + ih2 * .999, .3, ir, .5 });
+    }
+    if (WP.tmush > 0) for (auto& t : trees)
+    {
+        if (t.trk > WP.treeD) continue;
+        const Shape& m = MESH[(size_t) t.ty]; const D sc = t.sc, cy = std::cos (t.yaw), sy = std::sin (t.yaw);
+        int nc = 0; if (R2() < WP.tmush * .8) nc = 1 + (int) std::floor (R2() * (.6 + WP.tmush * 2.6));
+        const D hmax = std::min (5.5, m.H * sc * .55);
+        for (int q = 0; q < nc; ++q)
+        {
+            const int kind = (int) std::floor (R2() * 4); const D hue = R2(), big = t.kind == 0 ? 1.5 : 1; D wa = r2 (0, 6.28); D h = r2 (.45, hmax * .75);
+            const std::array<D, 4> cn { 5 + R2() * 10, 2 + R2() * 3, 4 + R2() * 9, 6 + R2() * 10 }; const int cnt = (int) cn[(size_t) kind];
+            const D jit = std::array<D, 4> { .28, .8, .4, .6 }[(size_t) kind]; D lx = 0, ly = 0, lz = 0; int ln = 0;
+            for (int k = 0; k < cnt && h < hmax; ++k)
+            {
+                const D a = wa + r2 (-jit, jit), wx = std::cos (a), wz = std::sin (a), px = cy * wx - sy * wz, pz = sy * wx + cy * wz; const auto tr = m.trunk (h / sc, std::atan2 (pz, -px));
+                const D X = t.x + (cy * tr[0] + sy * tr[1]) * sc + wx * tr[2] * sc * .93, Z = t.z + (-sy * tr[0] + cy * tr[1]) * sc + wz * tr[2] * sc * .93, Y = t.by + h;
+                const std::array<D, 4> ss { r2 (.09, .26), r2 (.12, .34), r2 (.14, .34), r2 (.06, .17) }; const D s = ss[(size_t) kind] * big * (.75 + .5 * (1 - (D) k / cnt));
+                put2 (TI.b[kind], { X, Y, Z, s, 1.5708 - a, std::fmod (hue + r2 (-.03, .03) + 1, 1.0), r2 (.3, .55) }); lx += X; ly += Y; lz += Z; ++ln;
+                const std::array<D, 4> hh { r2 (.05, .13), r2 (.3, .7), r2 (.05, .16), r2 (.035, .1) }; h += hh[(size_t) kind] * big; wa += r2 (-.12, .12);
+            }
+            if (ln) LT ({ lx / ln + std::cos (wa) * .3, ly / ln, lz / ln + std::sin (wa) * .3, 4.6 + ln * .1, hue, .3 + ln * .012, 0, -.55 });
+        }
+    }
+    // roots that creep out over the ground from each tree, and vines that hang near them
+    {
+        for (auto& t : trees)
+        {
+            if (t.trk > WP.treeD) continue;
+            const int nr = 3 + (int) std::floor (R() * 3);
+            for (int q = 0; q < nr; ++q)
+            {
+                D an = rr (0, 6.28), px = t.x + std::cos (an) * t.rad * .5, pz = t.z + std::sin (an) * t.rad * .5; const D len = rr (1.6, 4.2); const int ns = 14;
+                std::vector<std::array<D, 4>> pts;
+                for (int k = 0; k <= ns; ++k)
+                {
+                    const D u = (D) k / ns, rr2 = mix (.06, .01, u) * (.6 + t.rad * .5); pts.push_back ({ px, hAt (px, pz) + .004 - rr2 * .15, pz, rr2 });
+                    an += rr (-.32, .32); px += std::cos (an) * len / ns; pz += std::sin (an) * len / ns;
+                }
+                const size_t b0 = c.rootV.size(); rootTube (c.rootV, c.rootI, pts, 5, 13, .6, 1);
+                for (size_t k = b0; k < c.rootV.size(); k += 12) c.rootV[k + 9] = (float) (q + t.x);
+            }
+        }
+        if (! c.rootI.empty()) { const D a = R(), b = R(); const float ri[12] = { 0, 0, 0, 1, 0, 1, (float) a, 1, 0, (float) b, 0, 1 }; std::memcpy (c.rootInst, ri, sizeof (ri)); }
+    }
+    auto vine = [&] (D x, D z, D top, D low, D rank)
+    {
+        const D L = std::max (1.2, top - low);
+        put (TI.vine, { x, top, z, L, rr (0, 6.28), 1 / L, R(), rr (.6, 1), 0, rank, 0 });
+        const auto& I = c.inst[(size_t) TI.vine]; const D hue = I[I.size() - 12 + 6];
+        LT ({ x, top - L - .05, z, 2.2, 4 + hue * .999, .42, rank, .06 });
+    };
+    for (auto& t : trees)
+    {
+        if (R() < .04 + .6 * W[wAt (t.x, t.z) + 1] && t.trk <= WP.treeD)
+        {
+            const D a = rr (0, 6.28), d = rr (1.2, 3), x = t.x + std::cos (a) * d, z = t.z + std::sin (a) * d;
+            if (std::abs (x - path (z)) > .8) { const D top = hAt (x, z) + rr (6, 9), low = hAt (x, z) + rr (1.6, 3.2), rk = .35 + R() * .65; vine (x, z, top, low, rk); }
+            else { R(); R(); R(); }
+        }
+    }
+    auto nearTree = [&] (D x, D z) { D m = 99; for (auto& t : trees) m = std::min (m, std::hypot (t.x - x, t.z - z) - t.rad * .6); return m; };
+    // the other plants grow in patches, each place favouring its own kinds; then the litter
+    for (int k = 0; k < 260; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D q1 = R(), q2 = R(), q3 = R(), q4 = R(), q5 = R(), q6 = R();
+        if (W[w + 2] < .1 || std::abs (x - path (z)) < 1.1 || vilD (x, z) < .2) continue;
+        const int* pk = PLANTK[&placeAt (x, z, q4) - PLACES]; const bool wet = W[w + 2] < 2.4; D tot = 0, wt[9];
+        for (int i = 0; i < 9; ++i) { wt[i] = i == 2 ? (wet ? pk[i] + 3 : 0) : i == 3 && wet ? pk[i] + 1 : pk[i]; tot += wt[i]; }
+        D q = q1 * tot; int tyk = 0; for (int i = 0; i < 9; ++i) { q -= wt[i]; if (q <= 0) { tyk = i; break; } }
+        if (vnoise (x * .13 + tyk * 13.7, z * .13, 70 + tyk) < .47 || nearTree (x, z) < .3) continue;
+        put (TI.plants[tyk], { x, hAt (x, z) - (tyk == 4 ? .03 : 0), z, (tyk == 4 ? .5 + q5 * .8 : .75 + q5 * .7) * (1 + W[w + 1] * .3), q2 * 6.28, 1, q3, 1, 0, q6, .6 + q5 * .5 });
+    }
+    for (int k = 0; k < 30; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D a = R(), b = R(), e = R(); if (W[w + 2] < .15) continue;
+        PUSH (TI.twig, { x, hAt (x, z), z, .6 + a, b * 6.28, 1, 0, 0, 0, e, R(), .7 + a * .4 });
+    }
+    for (int k = 0; k < 34; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D a = R(), b = R(), e = R(); if (W[w + 2] < .15 || e > placeAt (x, z, a).tk[2] * 1.5 + .06) continue;
+        PUSH (TI.cone, { x, hAt (x, z), z, .8 + a * .6, b * 6.28, 1, 0, 0, 0, e, R(), 1 });
+    }
+    for (int k = 0; k < 22; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D a = R(), b = R(), e = R(); if (W[w + 2] < .15 || std::abs (x - path (z)) < .5) continue;
+        PUSH (TI.leafpile, { x, hAt (x, z), z, .8 + a * 1.2, b * 6.28, 1, 0, 0, 0, e, R(), 1 });
+    }
+    // big mushrooms in families of one colour
+    auto mush = [&] (D x, D z, D H, int kind, D hue, D rank, D lean, D lyaw)
+    {
+        const size_t w = wAt (x, z); if (W[w + 2] < .12 || std::abs (x - path (z)) < .45 + H * .3 || nearTree (x, z) < .15 || vilD (x, z) < .3) return false;
+        const D y = hAt (x, z), wsc = rr (.78, 1.25), glow = rr (.55, 1);
+        const D sd = put (TI.m[kind], { x, y, z, H, lyaw, wsc, hue, glow, lean, rank, rr (0, 1) }); const D er = LR;
+        if (std::fmod (sd * 7.31, 1.0) < .4 && H > .3) LT ({ x, y + .1 * H, z, .9 + H * .9, 2, .5, er, .05 });
+        if (R() < .3) put (TI.moth, { x, y + H * rr (.5, 1.1), z, rr (.03, .05), 0, 1, hue, 1, rr (.4, 1.1) * std::min (2.0, .6 + H), R(), 0 });
+        const Shape& m = MESH[(size_t) TI.m[kind]]; const D ly = m.ys * H, lx = lean * m.ys * m.ys * H;
+        LT ({ x + std::cos (lyaw) * lx, y + ly * .9, z - std::sin (lyaw) * lx, 1.3 + H * 2.8, hue, glow * std::min (1.6, .25 + H * .8), er, H * m.R * wsc });
+        return true;
+    };
+    for (int k = 0; k < 40; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D pms = placeAt (x, z, .5).ms, like = .3 + W[w] * .4 + W[w + 1] * .9;
+        const D hue = R(); const int kr = (int) std::floor (R() * 8), kind = WQ.cap ? WQ.cap - 1 : kr; const D big = std::pow (R(), 2.2);
+        const D n1 = R(), n2 = R(); const int n = 1 + (int) std::floor (n1 * n2 * 6); const D rank0 = R() * .75;
+        if (R() > like) { for (int q = 0; q < n * 7; ++q) R(); continue; }
+        for (int q = 0; q < n; ++q)
+        {
+            const D a = rr (0, 6.28), d = q ? rr (.25, 1.1) * (1 + big) : 0, sv = WQ.sizevar;
+            const D H = (q ? rr (mix (.6, .2, sv), mix (.9, .8, sv)) : 1) * (mix (.9, .15, sv) + big * mix (.5, 4.6, sv)) * (kind == 2 ? .8 : 1) * WQ.size * pms;
+            int kd; if (R() < .8 || WQ.cap) { R(); kd = kind; } else kd = (int) std::floor (R() * 8);
+            const D hu = hue + rr (-.04, .04), rk = q ? std::min (1.0, rank0 + R() * .4) : rank0, ln = rr (0, .35), ly = a + rr (-.5, .5);
+            mush (x + std::cos (a) * d, z + std::sin (a) * d, H, kd, hu, rk, ln, ly);
+        }
+    }
+    // carpets of little ones
+    for (int k = 0; k < 32; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D hue = R(); const int kind = (int) std::floor (R() * 8), n = 4 + (int) std::floor (R() * 9); const D rank = R();
+        if (R() > .25 + W[w] * .5 + W[w + 1]) { for (int q = 0; q < n * 6; ++q) R(); continue; }
+        bool any = false;
+        for (int q = 0; q < n; ++q)
+        {
+            const D a = rr (0, 6.28), d = rr (0, .55), px = x + std::cos (a) * d, pz = z + std::sin (a) * d; const size_t w2 = wAt (px, pz); const D H = rr (.06, .2);
+            if (W[w2 + 2] < .05 || std::abs (px - path (pz)) < .3) { R(); R(); R(); continue; }
+            put (TI.m[kind], { px, hAt (px, pz), pz, H, a, rr (.8, 1.3), hue, rr (.6, 1), rr (0, .5), rank, R() }); any = true;
+        }
+        if (any) LT ({ x, hAt (x, z) + .22, z, 1.5, hue, .3, LR, .2 });
+    }
+    // undergrowth
+    for (int k = 0; k < 160; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z);
+        if (W[w + 2] < .1 || std::abs (x - path (z)) < 1.25 || R() > .2 + W[w] * .6 + W[w + 1] * .9 || vilD (x, z) < .2) continue;
+        put (TI.fern, { x, hAt (x, z), z, rr (.7, 1.5) * (1 + W[w + 1] * .5), rr (0, 6.28), 1, 0, 0, 0, R(), rr (.7, 1.15) });
+    }
+    for (int k = 0; k < 26; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z);
+        if (W[w + 2] < .2 || std::abs (x - path (z)) < 1.5 || R() > .35 + W[w + 1] || vilD (x, z) < .4) continue;
+        put (TI.shrub, { x, hAt (x, z), z, rr (.8, 1.7), rr (0, 6.28), 1, 0, 0, 0, R(), rr (.7, 1.1) });
+    }
+    for (int k = 0; k < 32; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const D sc = (std::pow (R(), 2.5) * .9 + .12) * placeAt (x, z, .5).rs;
+        if (std::abs (x - path (z)) < .5 + sc || vilD (x, z) < sc) continue;
+        const int rt = TI.rock[(int) std::floor (R() * 4)];
+        put (rt, { x, hAt (x, z) - sc * .12, z, sc, rr (0, 6.28), rr (.8, 1.2), 0, 0, 0, R(), rr (.7, 1.1) });
+    }
+    for (int k = 0; k < 5; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z);
+        if (W[w + 2] < 1 || std::abs (x - path (z)) < 2.8 || nearTree (x, z) < 1.2 || vilD (x, z) < 1.5) continue;
+        const bool st2 = R() < .4; const bool cov = ! st2 && R2() < WP.clog * .5; const D lby = hAt (x, z) - .03, lsc = cov ? rr (1.35, 1.8) : rr (.8, 1.25), lyaw = rr (0, 6.28);
+        put (st2 ? TI.stump : TI.log, { x, lby, z, lsc, lyaw, 1, 0, 0, 0, R(), rr (.8, 1.1) });
+        if (cov)
+        {
+            const Shape& m = MESH[(size_t) TI.log]; const D cy = std::cos (lyaw), sy = std::sin (lyaw), hue = R2(); const int n = 70 + (int) std::floor (R2() * 50), kd = (int) std::floor (R2() * 8), bk = (int) std::floor (R2() * 4);
+            for (int k2 = 0; k2 < n; ++k2)
+            {
+                const D tt = r2 (.03, .97); const auto o = m.pt (tt); const D ph = r2 (-2.1, 2.1); const bool top = std::abs (ph) < .75; const D rr3 = o[3] * (top ? .9 : .95);
+                const D lx = o[0], ly = o[1] + rr3 * std::cos (ph), lz = o[2] + rr3 * std::sin (ph);
+                const D X = x + (cy * lx + sy * lz) * lsc, Z = z + (-sy * lx + cy * lz) * lsc, Y = lby + ly * lsc, hh = std::fmod (hue + r2 (-.04, .04) + 1, 1.0);
+                if (top)
+                {
+                    int mk; if (R2() < .7) mk = kd; else mk = (int) std::floor (R2() * 8);
+                    const D s0 = r2 (.1, .3), sa = R2(), sb = R2();
+                    put2 (TI.m[mk], { X, Y, Z, s0 * (.6 + .8 * sa * sb), r2 (0, 6.28), hh, r2 (.6, .95) });
+                }
+                else
+                {
+                    const D sg = ph > 0 ? 1 : -1, wa = std::atan2 (cy * sg, sy * sg) + r2 (-.5, .5);
+                    int bb; if (R2() < .6) bb = bk; else bb = (int) std::floor (R2() * 4);
+                    put2 (TI.b[bb], { X, Y, Z, r2 (.08, .2), 1.5708 - wa, hh, r2 (.6, .95) });
+                }
+            }
+            for (D tt : { .2, .5, .8 }) { const auto o = m.pt (tt); LT ({ x + (cy * o[0] + sy * o[2]) * lsc, lby + (o[1] + o[3] + .3) * lsc, z + (-sy * o[0] + cy * o[2]) * lsc, 3.4, hue, .5, 0, -.4 }); }
+        }
+        if (! st2)
+        {
+            const D hue = R();
+            for (int q = 0; q < 7; ++q)
+            {
+                const D a = rr (0, 6.28), px = x + std::cos (a) * rr (.3, 1.6), pz = z + std::sin (a) * rr (.2, .5);
+                if (W[wAt (px, pz) + 2] > .1) put (TI.m[q % 8], { px, hAt (px, pz), pz, rr (.08, .28), a, 1, hue, .8, rr (0, .4), R(), R() });
+            }
+            LT ({ x, hAt (x, z) + .35, z, 1.8, hue, .35, R(), .2 });
+        }
+    }
+    for (int k = 0; k < 40; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D hue = R(), rank = R();
+        if (R() > .4 + W[w] * .7 + W[w + 1]) continue;
+        for (int q = 0; q < 12; ++q)
+        {
+            const D px = x + rr (-.8, .8), pz = z + rr (-.8, .8); const size_t w2 = wAt (px, pz); if (W[w2 + 2] < .08 || W[w2 + 3] > .3) continue;
+            put (TI.flower, { px, hAt (px, pz), pz, rr (.14, .34), rr (0, 6.28), 1, hue, rr (.4, 1), 0, rank, R() });
+        }
+        if (R() < .6) put (TI.bfly, { x, hAt (x, z) + rr (.35, 1.2), z, rr (.05, .08), 0, 1, R(), 1, rr (.8, 2.2), R(), 0 });
+    }
+    // rock outcrops well off the path
+    for (int k = 0; k < 2; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const D sc = rr (1.8, 3.4) * placeAt (x, z, .5).rs; const size_t w = wAt (x, z);
+        if (R() > .45 || std::abs (x - path (z)) < 4.5 + sc || W[w + 2] < 2 + sc || lmHit (x, z, 8)) continue;
+        const int rt = TI.rock[(int) std::floor (R() * 4)];
+        put (rt, { x, hAt (x, z) - sc * .3, z, sc, rr (0, 6.28), rr (.8, 1.2), 0, 0, 0, R() * .6, rr (.7, 1.05) });
+    }
+    // the path: boardwalk over ponds, lakes and marsh, stepping stones over creeks, stone steps on rises
+    for (int zi = (int) std::ceil (z0); zi < z0 + CS; ++zi)
+    {
+        const D z = zi + .5, x = path (z); if (x < x0 || x >= x0 + CS) continue;
+        const D g = height (x, z); WaterP wn; D dn = 99; const int sq = (int) std::floor (z / SEG);
+        for (int s = sq - 2; s <= sq + 2; ++s) { WaterP w = waterSeg (s); if (! w->on) continue; const D d = w->dist (x, z); if (d < dn) { dn = d; wn = w; } }
+        const D yw = std::atan2 (path (z + .5) - path (z - .5), 1), h1 = std::fmod (zi * .618, 1.0), h2 = std::fmod (zi * .371, 1.0);
+        const D dk = deckY (z);
+        if (dk > -1e8)
+        {
+            const D da = deckY (z + .5), db = deckY (z - .5); const bool over = wn && wn->pool && std::abs (z - wn->zc) < 2.6;
+            PUSH (over ? TI.bridgeA : TI.bridge, { x, dk, z, 1, yw, 1, 0, 1, da > -1e8 && db > -1e8 ? da - db : 0, h1, 0, .8 + h2 * .3 });
+            if (wn && wn->pool && zi == (int) std::floor (wn->zc))
+            {
+                const D zc = wn->zc, xc = path (zc), ya = std::atan2 (path (zc + .5) - path (zc - .5), 1);
+                PUSH (TI.pier, { xc, deckY (zc), zc, 1, ya, 1, 0, 1, 0, h1, 0, .85 + h2 * .25 });
+                for (D e : { -6.2, 6.2 }) for (D sd : { -1.0, 1.0 })
+                {
+                    const D zz = zc + e, yy = std::atan2 (path (zz + .5) - path (zz - .5), 1), lx = path (zz) + sd * 1.25 * std::cos (yy), lz = zz - sd * 1.25 * std::sin (yy), ly = deckY (zz) + .44;
+                    put (TI.lantern, { lx, ly, lz, .2, 0, 1, 0, 1, 0, 0, 0 }); LT ({ lx, ly + .25, lz, 4.2, 3, .8, 0, .15 });
+                }
+            }
+        }
+        else if (wn && dn < 1.6 && (wn->pond || wn->big))
+        {
+            const D py = std::max (g + .06, wn->wl + .3 - std::max (0.0, dn) * .2); put (TI.plank, { x, py, z, 1, yw, 1, 0, 0, 0, 0, .75 + h1 * .3 });
+            if (wn->big == 4 && dn < -1 && zi % 8 == 0)
+            {
+                const D sd = (zi / 8) % 2 ? 1 : -1, lx = x + sd * .62 * std::cos (yw), lz = z - sd * .62 * std::sin (yw);
+                put (TI.lantern, { lx, py + .03, lz, .3, 0, 1, 0, 1, 0, 0, 0 }); LT ({ lx, py + .25, lz, 3.4, 3, .75, 0, .15 });
+            }
+        }
+        else if (wn && dn < .8) put (TI.stone, { x + (zi % 2 ? .2 : -.2) + (h1 - .5) * .15, wn->wl + .06 + h2 * .03, z + (h2 - .5) * .2, .3 + h1 * .12, h1 * 6.28, .9 + h2 * .3, 0, 0, 0, 0, .8 + h2 * .3 });
+        else if (dn > 2.5)
+        {
+            const D sl = std::abs (height (path (z + 1), z + 1) - height (path (z - 1), z - 1)) * .5;
+            if (sl > .2) put (TI.stone, { x + (h1 - .5) * .3, g + .03, z, .5 + h2 * .15, yw + (h1 - .5) * .3, 1.5 + h1 * .5, 0, 0, 0, 0, .75 + h2 * .3 });
+        }
+        if (isP (z, 7) && dn > .6)      // village: paved way, small lights at its edge, lamp posts with strings of bulbs between them
+        {
+            for (int q = 0; q < 7; ++q)
+            {
+                const D px = x + (ih (zi, q, 881) - .5) * 2.8, pz = z + (ih (zi, q, 882) - .5) * 1.1;
+                PUSH (TI.paver[q % 2 ? 0 : 1], { px, height (px, pz) + .025, pz, .27 + ih (zi, q, 883) * .2, ih (zi, q, 884) * 6.28, 1, 0, 0, 0, ih (zi, q, 885), 0, .75 + ih (zi, q, 886) * .4 });
+            }
+            if (zi % 3 == 0) { const D sd = (zi / 3) % 2 ? 1 : -1, lx = x + sd * 1.6, ly = height (lx, z); put (TI.lantern, { lx, ly, z, .13, 0, 1, 0, 1, 0, 0, 0 }); LT ({ lx, ly + .2, z, 1.9, 3, .55, 0, .1 }); }
+            if (zi % 12 == 0)
+            {
+                const D sd = (zi / 12) % 2 ? 1 : -1, lx = x + sd * 1.95, ly = height (lx, z);
+                PUSH (TI.lamppost, { lx, ly, z, 1, sd > 0 ? 3.14159 : 0, 1, 0, 1, 0, h1, 0, 1 }); LT ({ lx - sd * .65, ly + 2.5, z, 7, 3, .95, 0, .15 });
+                const D z2 = z + 12;
+                if (isP (z2, 7))
+                {
+                    const D ex = path (z2) - sd * 1.95, ey = height (ex, z2) + 3, sy = ly + 3, dd = std::hypot (ex - lx, z2 - z);
+                    PUSH (TI.string[h1 < .5 ? 0 : 1], { lx, sy, z, dd / 12, std::atan2 (-(z2 - z), ex - lx), 1, h2 < .6 ? .2 : .8, 1, (ey - sy) / dd, h1, 0, 1 });
+                    LT ({ (lx + ex) / 2, (sy + ey) / 2 - 1, (z + z2) / 2, 5, 3, .5, 0, .15 });
+                }
+            }
+        }
+        if (placeW (z, 9) > .5 && dn > 1)   // tree tunnel: trunks that lean in from both banks and close overhead, leaves on the lane, a lantern now and then
+        {
+            for (int sd : { -1, 1 })
+            {
+                const D hq = ih (zi, sd + 2, 991); if (hq > .8) continue;
+                const D dp = 3.1 + ih (zi, sd + 2, 992) * 1.3, bx = x + sd * dp, bz = z + (ih (zi, sd + 2, 993) - .5) * .9, by = height (bx, bz); if (H_wd < .8) continue;
+                PUSH (TI.tarch[hq < .4 ? 0 : 1], { bx, by - .25, bz, (dp + 1.4) / 5.3 * (.95 + ih (zi, sd + 2, 994) * .25), (sd > 0 ? 3.14159 : 0) + yw + (ih (zi, sd + 2, 995) - .5) * .5, 1, 0, 0, 0, hq, ih (zi, sd + 2, 996) * .8, .6 + hq * .6 });
+            }
+            for (int q = 0; q < 2; ++q)
+            {
+                const D px = x + (ih (zi, q, 997) - .5) * 2.6, pz = z + ih (zi, q, 998);
+                PUSH (TI.leafpile, { px, height (px, pz), pz, .9 + ih (zi, q, 999) * 1.3, ih (zi, q, 996) * 6.28, 1, 0, 0, 0, ih (zi, q, 995), ih (zi, q, 994) * .7, 1 });
+            }
+            if (zi % 3 == 0) PUSH (TI.tvault[h1 < .5 ? 0 : 1], { x, g, z, .95 + h2 * .15, yw + (h1 - .5) * .2, 1, 0, 0, 0, h1, 0, .6 + h2 * .5 });
+            if (zi % 9 == 0) { const D lx = x + (h1 < .5 ? -1 : 1) * (1.1 + h2 * .5), ly = g + 3.4 + h2 * .5; PUSH (TI.hlamp, { lx, ly, z, 1.5, h1 * 6.28, 1, 0, 1, 0, h1, 0, 1 }); LT ({ lx, ly + .3, z, 7.5, 3, .8, 0, .2 }); }
+        }
+        if (dn > 3.5 && std::fmod (zi * .7548, 1.0) < .11) PUSH (TI.proot, { x, g, z, .8 + h2 * .6, yw + (h2 - .5) * .9, 1, 0, 0, 0, h1, h2, .8 + h2 * .3 });
+    }
+    // the village: cabins back in the woods, each with a paved side path, a lamp post where it leaves the way and a string of bulbs to the eave
+    for (auto& cb : CB)
+    {
+        const D fx = std::cos (cb.yaw), fz = -std::sin (cb.yaw); Rng Q (std::floor (cb.hue * 1e9) + 11);
+        if (inC (cb.x, cb.z))
+        {
+            PUSH (TI.cabin[cb.type], { cb.x, cb.y, cb.z, cb.sc, cb.yaw, 1, cb.hue, 1, 0, cb.hue, 0, 1 });
+            LT ({ cb.x + fx * 4.4, cb.y + 1.9, cb.z + fz * 4.4, 7.5, 3, .95, 0, .2, cb.x - fz * 4.2, cb.y + 1.7, cb.z + fx * 4.2, 5, 3, .6, 0, .2, cb.x + fz * 4.2, cb.y + 1.7, cb.z - fx * 4.2, 5, 3, .6, 0, .2, cb.x - fx * 4, cb.y + 1.7, cb.z - fz * 4, 4.5, 3, .5, 0, .2 });
+        }
+        const D Lp = std::hypot (cb.px - cb.dx, cb.pz - cb.dz), nx = -(cb.pz - cb.dz) / Lp, nz = (cb.px - cb.dx) / Lp;
+        for (int q = 0; q < Lp / .33; ++q)
+        {
+            const D t = q * .33 / Lp, o = (Q() - .5) * 1.5, a = Q(), b = Q(), e = Q(), px = mix (cb.dx, cb.px, t) + nx * o, pz = mix (cb.dz, cb.pz, t) + nz * o; if (! inC (px, pz)) continue;
+            PUSH (TI.paver[q % 2 ? 0 : 1], { px, std::max (hAt (px, pz), mix (cb.y + .2, -99, sat (t * 4))) + .025, pz, .27 + a * .2, b * 6.28, 1, 0, 0, 0, e, 0, .75 + a * .4 });
+        }
+        for (int q = 1; q < Lp / 3.5; ++q)
+        {
+            const D t = q * 3.5 / Lp, sd = q % 2 ? 1 : -1, px = mix (cb.dx, cb.px, t) + nx * sd * 1.05, pz = mix (cb.dz, cb.pz, t) + nz * sd * 1.05; if (! inC (px, pz)) continue;
+            const D ly = hAt (px, pz); put (TI.lantern, { px, ly, pz, .13, 0, 1, 0, 1, 0, 0, 0 }); LT ({ px, ly + .2, pz, 1.9, 3, .55, 0, .1 });
+        }
+        {
+            const D lx = cb.px + cb.sd * .5, lz = cb.pz + 1.2;
+            if (inC (lx, lz))
+            {
+                const D ly = hAt (lx, lz), ex = cb.x + fx * 3.4 * cb.sc, ez = cb.z + fz * 3.4 * cb.sc, ey = cb.y + (cb.type == 0 ? 4.6 : 2.9) * cb.sc, sy = ly + 3, dd = std::hypot (ex - lx, ez - lz);
+                PUSH (TI.lamppost, { lx, ly, lz, 1, cb.sd > 0 ? 3.14159 : 0, 1, 0, 1, 0, cb.hue, 0, 1 }); LT ({ lx - cb.sd * .65, ly + 2.5, lz, 6.5, 3, .9, 0, .15 });
+                PUSH (TI.string[cb.hue < .5 ? 0 : 1], { lx, sy, lz, dd / 12, std::atan2 (-(ez - lz), ex - lx), 1, std::fmod (cb.hue * 7, 1.0) < .65 ? .2 : .8, 1, (ey - sy) / dd, cb.hue, 0, 1 });
+                LT ({ (lx + ex) / 2, (sy + ey) / 2 - .9, (lz + ez) / 2, 5, 3, .5, 0, .15 });
+            }
+        }
+    }
+    // lanterns and light tubes hung in the village trees
+    for (auto& t : trees)
+    {
+        if (! isP (t.z, 7) || std::abs (t.x - path (t.z)) > 10 || t.trk > WP.treeD) continue;
+        const D q = R2(), a = R2() * 6.28, d = 1.1 + R2() * .8, x = t.x + std::cos (a) * d, z = t.z + std::sin (a) * d, e = R2(), f = R2(); if (std::abs (x - path (z)) < .7 || vilD (x, z) < .5) continue;
+        if (q < .42) { const D y = hAt (x, z) + 2.3 + e * 1.2; PUSH (TI.hlamp, { x, y, z, 1 + f * .6, a, 1, 0, 1, 0, e, 0, 1 }); LT ({ x, y + .3, z, 4.8, 3, .65, 0, .2 }); }
+        else if (q < .68)
+        {
+            const int n = 3 + (int) std::floor (e * 4); const D y0 = hAt (x, z) + 2.6;
+            for (int k = 0; k < n; ++k) { const D u = ih (k, std::floor (e * 1e6), 771), v = ih (k, std::floor (e * 1e6), 772); PUSH (TI.tubel, { x + (u - .5) * 1.8, y0 + v * 1.6, z + (ih (k, std::floor (f * 1e6), 773) - .5) * 1.8, .8 + u * .6, 0, 1, 0, 1, 0, u, 0, 1 }); }
+            LT ({ x, y0 + .8, z, 4.6, 5.2, .6, 0, .2 });
+        }
+    }
+    // hollow trunks: old standing shells with a way in, lit from inside by what grows there
+    for (int k = 0; k < 2; ++k)
+    {
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D h1 = R(), h2 = R(), h3 = R(), h4 = R(), h5 = R(), dx = x - path (z);
+        if (h1 > .22 || W[w + 2] < 1.5 || std::abs (dx) < 3 || std::abs (dx) > 11 || nearTree (x, z) < 1.3 || vilD (x, z) < 1.2 || lmHit (x, z, 7)) continue;
+        const D sc = .8 + h2 * .6, yaw = (dx > 0 ? 3.14159 : 0) + (h3 - .5) * 1.1, y = hAt (x, z) - .05; put (TI.hollow, { x, y, z, sc, yaw, 1, 0, 0, 0, h5 * .5, .8 + h2 * .3 });
+        for (int q = 0; q < 5; ++q) { const D a = R2() * 6.28, d = R2() * .32 * sc; put2 (TI.m[q % 8], { x + std::cos (a) * d, y + .04, z + std::sin (a) * d, r2 (.08, .2), a, std::fmod (h4 + r2 (-.03, .03) + 1, 1.0), .95 }); }
+        LT ({ x, y + .45 * sc, z, 3.6, h4, .7, 0, -.3 });
+    }
+    // row boats on the great lakes: some adrift, some moored at the boardwalk
+    {
+        const int sq = (int) std::floor (z0 / SEG);
+        for (int s = sq - 2; s <= sq + 2; ++s)
+        {
+            const Water& w = *waterSeg (s); if (! w.on || w.big != 4) continue;
+            for (int k = 0; k < 3; ++k)
+            {
+                const bool moor = k < 1; const D z = w.zc + ((k + ih (s, k, 901)) / 3 - .5) * w.rz * 1.5, sd = ih (s, k, 902) < .5 ? -1 : 1, X = moor ? sd * 1.75 : sd * (3.5 + ih (s, k, 903) * (w.rx - 6)), x = path (z) + X;
+                if (x < x0 || x >= x0 + CS || z < z0 || z >= z0 + CS || w.dist (x, z) > -1.6) continue;
+                const D yaw = moor ? std::atan2 (path (z + .5) - path (z - .5), 1) + 1.5708 + (ih (s, k, 904) - .5) * .3 : ih (s, k, 904) * 6.28, bs = .85 + ih (s, k, 905) * .3;
+                put (TI.boat, { x, w.wl - .07, z, .85 + ih (s, k, 905) * .3, yaw, 1, ih (s, k, 906), 0, 0, 0, .7 + ih (s, k, 907) * .4 });
+                const D bx = x + std::cos (yaw) * 1.04 * bs, bz = z - std::sin (yaw) * 1.04 * bs, by = w.wl - .07 + 1.2 * bs; put (TI.lantern, { bx, by, bz, .26, 0, 1, 0, 1, 0, 0, 0 }); LT ({ bx, by + .1, bz, 3.6, 3, .8, 0, .15 });
+            }
+        }
+    }
+    // dragonflies over water, frogs on the pads, bats in the gaps, boughs arching over the path
+    {
+        const int sq = (int) std::floor (z0 / SEG);
+        for (int s = sq - 2; s <= sq + 2; ++s)
+        {
+            const Water& w = *waterSeg (s); if (! w.on) continue;
+            const int n = (int) jsRound (8 * std::min (4.0, std::max (1.0, (w.box[2] - w.box[0]) * (w.box[3] - w.box[1]) / 260)));
+            for (int k = 0; k < n; ++k)
+            {
+                const D x = mix (w.box[0], w.box[2], ih (s, k, 701)), z = mix (w.box[1], w.box[3], ih (s, k, 702)); if (x < x0 || x >= x0 + CS || z < z0 || z >= z0 + CS || w.dist (x, z) > .6) continue;
+                put (TI.dfly, { x, w.wl + .45 + ih (s, k, 703) * 1.1, z, .1 + ih (s, k, 704) * .05, 0, 1, ih (s, k, 705), 1, 1.3, ih (s, k, 706), ih (s, k, 707) * .8 });
+            }
+        }
+        if (R2() < .15) put (TI.bat, { x0 + r2 (2, 14), hAt (x0 + 8, z0 + 8) + r2 (6.5, 10), z0 + r2 (2, 14), r2 (.2, .3), 0, 1, 0, 0, r2 (5, 8), R2(), r2 (0, .8) });
+        for (auto& t : trees)
+        {
+            const D dx = path (t.z) - t.x, ad = std::abs (dx); if (ad < 2.4 || ad > 7 || t.trk > WP.treeD || R2() > .4) continue;
+            const D mh = MESH[(size_t) t.ty].H, H = (mh != 0 ? mh : 9) * t.sc, by = r2 (4.4, 6.6); if (H < by + 1.5) continue;
+            const int bt = TI.bough[R2() < .5 ? 0 : 1]; const D bs = r2 (.85, 1.15) * std::min (1.25, (ad + 3.5) / 7), byaw = (dx > 0 ? 0 : 3.14159) + r2 (-.35, .35), brk = R2(), btn = R2() * .8; r2 (.6, 1);
+            put (bt, { t.x, t.by + by, t.z, bs, byaw, 1, 0, 0, 0, brk, btn });
+        }
+    }
+    // the canopy: slabs of high leaves with gaps between them
+    for (int j = 0; j < 4; ++j) for (int i = 0; i < 4; ++i)
+    {
+        const D x = x0 + (i + R()) * 4; const D z = z0 + (j + R()) * 4; const D mk = fbm (x * .05, z * .05, 33, 2), pt = std::min (1.0, placeAt (x, z, .5).tree), q1 = R(), q2 = R(), q3 = R(), q4 = R();
+        if (mk < .46 || q1 > pt) continue;
+        PUSH (TI.canopy[q2 < .5 ? 0 : 1], { x, hAt (x, z) + 8.5 + q3 * 4.5, z, .9 + q4 * .6, q2 * 6.28, 1, 0, 0, 0, q1, q3 * .999, .6 + q4 * .4 });
+    }
+    // landmarks
+    for (auto& lm : LMS)
+    {
+        Rng Q (lm.seed); auto q = [&] (D a, D b) { const D v = Q(); return a + (b - a) * v; };
+        auto pin = [&] (int t, const std::array<D, 11>& a) { const D sd = Q(); if (inC (a[0], a[2])) PUSH (t, { a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], sd, a[9], a[10] }); };
+        auto lt = [&] (D x, D y, D z, D r, D hue, D g, D cr) { if (inC (x, z)) LT ({ x, y, z, r, hue, g, 0, cr }); };
+        if (lm.type == 0)
+        {
+            const int n = 13 + (int) std::floor (Q() * 6); const D rad = q (2.8, 3.6); const int kind = (int) std::floor (Q() * 8); const D hue = Q(); const Shape& m = MESH[(size_t) TI.m[kind]];
+            for (int k = 0; k < n; ++k)
+            {
+                const D a = (D) k / n * 6.283 + q (-.1, .1), x = lm.x + std::cos (a) * rad, z = lm.z + std::sin (a) * rad, H = q (.5, .95); if (std::abs (x - path (z)) < .75) continue;
+                const D y = height (x, z); pin (TI.m[kind], { x, y, z, H, a, q (.9, 1.2), hue, q (.8, 1), q (0, .2), 0, Q() }); lt (x, y + H * m.ys * .9, z, 1.3 + H * 2.8, hue, .7, H * m.R);
+            }
+            lt (lm.x, height (lm.x, lm.z) + .4, lm.z, 4.5, hue, .3, .5);
+        }
+        else if (lm.type == 1)
+        {
+            const int n = 7 + (int) std::floor (Q() * 3); const D rad = q (4, 5);
+            for (int k = 0; k < n; ++k)
+            {
+                const D a = (D) k / n * 6.283 + q (-.12, .12), x = lm.x + std::cos (a) * rad, z = lm.z + std::sin (a) * rad, sc = q (2.2, 3.3); if (std::abs (x - path (z)) < 1.4) continue;
+                const int rt = Q() < .5 ? TI.rock[0] : TI.rock[1]; pin (rt, { x, height (x, z) + sc * .1, z, sc, q (0, 6.28), q (.3, .42), 0, 0, 0, 0, q (.8, 1.1) });
+            }
+            lt (lm.x, height (lm.x, lm.z) + .5, lm.z, 5, 2, .7, .3);
+        }
+        else if (lm.type == 2)
+        {
+            const D sd = Q() < .5 ? -1 : 1, x = lm.x + sd * q (5.2, 6.6), z = lm.z, sc = q (2.3, 2.9); const int var = Q() < .5 ? 0 : 1; const D yaw = q (0, 6.28), by = height (x, z) - .25, hue = Q(); const int kind = (int) std::floor (Q() * 8);
+            pin (TI.t[0][var], { x, by, z, sc, yaw, 1, 0, 0, 0, 0, q (.85, 1.1) }); pin (TI.iv[0][var][1], { x, by, z, sc, yaw, 1, hue, 1, 0, 0, Q() });
+            lt (x - sd * 2.6, by + 2, z, 5, 7 + hue * .999, .5, .5); lt (x - sd * 2.6, by + 5.5, z, 5, 7 + hue * .999, .4, .5);
+            for (int k = 0; k < 26; ++k)
+            {
+                const D a = q (0, 6.28), d = sc * q (1.5, 2.6), px = x + std::cos (a) * d, pz = z + std::sin (a) * d; if (std::abs (px - path (pz)) < .6) continue;
+                pin (TI.m[kind], { px, height (px, pz), pz, q (.12, .45), a, q (.9, 1.2), hue, q (.7, 1), q (0, .3), 0, Q() });
+            }
+            lt (x + sd * -2.5, by + 1.2, z, 5.5, hue, .45, .4); lt (x, by + 1, z + 3, 4, hue, .3, .4); lt (x, by + 1, z - 3, 4, hue, .3, .4);
+        }
+        else if (lm.type == 3)
+        {
+            const D sd = Q() < .5 ? -1 : 1, x = lm.x + sd * q (3.8, 4.8), z = lm.z, lsc = q (2.5, 3.1), lyaw = 1.5708 + q (-.22, .22), lby = height (x, z) - .12 * lsc; const Shape& m = MESH[(size_t) TI.log];
+            const D cy = std::cos (lyaw), sy = std::sin (lyaw), hue = Q(); const int kd = (int) std::floor (Q() * 8), bk = (int) std::floor (Q() * 4);
+            pin (TI.log, { x, lby, z, lsc, lyaw, 1, 0, 0, 0, 0, q (.8, 1.05) });
+            for (int k = 0; k < 170; ++k)
+            {
+                const D tt = q (.03, .97); const auto o = m.pt (tt); const D ph = q (-2.1, 2.1); const bool top = std::abs (ph) < .8; const D r3 = o[3] * (top ? .9 : .95), lx = o[0], ly = o[1] + r3 * std::cos (ph), lz = o[2] + r3 * std::sin (ph);
+                const D X = x + (cy * lx + sy * lz) * lsc, Z = z + (-sy * lx + cy * lz) * lsc, Y = lby + ly * lsc, hh = std::fmod (hue + q (-.05, .05) + 1, 1.0);
+                if (top)
+                {
+                    int mk; if (Q() < .7) mk = kd; else mk = (int) std::floor (Q() * 8);
+                    const D s0 = q (.14, .5), sa = Q(), sb = Q();
+                    pin (TI.m[mk], { X, Y, Z, s0 * (.6 + .8 * sa * sb), q (0, 6.28), 1, hh, q (.6, .95), 0, 0, Q() });
+                }
+                else
+                {
+                    const D sg = ph > 0 ? 1 : -1, wa = std::atan2 (cy * sg, sy * sg) + q (-.5, .5);
+                    int bb; if (Q() < .6) bb = bk; else bb = (int) std::floor (Q() * 4);
+                    pin (TI.b[bb], { X, Y, Z, q (.12, .34), 1.5708 - wa, 1, hh, q (.6, .95), 0, 0, Q() });
+                }
+            }
+            for (D tt : { .12, .37, .62, .87 }) { const auto o = m.pt (tt); lt (x + (cy * o[0] + sy * o[2]) * lsc, lby + (o[1] + o[3] + .3) * lsc, z + (-sy * o[0] + cy * o[2]) * lsc, 3.4, hue, .5, .4); }
+        }
+        else
+        {
+            const D y = height (lm.x, lm.z); pin (TI.arch, { lm.x, y, lm.z, q (1, 1.15), q (-.25, .25), 1, 0, 0, 0, 0, q (.8, 1.05) });
+            lt (lm.x - 3.2, y + .6, lm.z + 1.5, 4.5, 2, .6, .3); lt (lm.x + 3.2, y + .6, lm.z + 1.5, 4.5, 2, .6, .3);
+            for (int k = 0; k < 5; ++k)
+            {
+                const D vx = lm.x + q (-2.6, 2.6), top = y + 6.1 - std::abs (vx - lm.x) * .5, L = q (1.2, 2.6), h2 = Q(), vz = lm.z + q (-.4, .4);
+                pin (TI.vine, { vx, top, vz, L, q (0, 6.28), 1 / L, h2, q (.7, 1), 0, 0, 0 }); lt (vx, top - L - .05, vz, 2.4, 4 + h2 * .999, .45, .06);
+            }
+        }
+    }
+    // grass, blade by blade, thick on moss and at the banks, reeds in the shallows
+    float gcell[16] = {};
+    for (int k = 0; k < 9200; ++k)
+    {
+        const D x = x0 + R() * CS; const D z = z0 + R() * CS; const size_t w = wAt (x, z); const D d = W[w + 2], q1 = R(), q2 = R(), q3 = R(), q4 = R();
+        if (d < -.3 || (! CB.empty() && vilD (x, z) < -.15)) continue;
+        const D dens = d < .35 ? .95 : .3 + W[w] * .7 + W[w + 1] * .8 - W[w + 3] * 1.1; if (q1 > dens) continue;
+        const bool reed = d < .3 && q2 < .3 && std::abs (x - path (z)) > 1.6; if (d < .3 && ! reed && std::abs (x - path (z)) < 1.2 && q3 > .3) continue;
+        const D sc = reed ? .7 + q3 * .9 : (.16 + q3 * .22) * (1 + W[w + 1] * .6 + W[w] * .25); const D rk = R(), vr = std::fmod (q3 * 7.13 + q4 * 3.7, 1.0);
+        const int gt = TI.grass[reed || rk < .3 || vr < .45 ? (q4 < .5 ? 0 : 1) : vr < .6 ? 2 : vr < .78 ? 3 : vr < .9 ? 4 : 5];
+        put (gt, { x, hAt (x, z), z, sc, q2 * 6.28, reed ? .9 : 1 + q4, 0, 0, 0, rk, reed ? -.3 - q4 * .3 : q4 });
+        if (LR < .6) gcell[std::min (3, (int) std::floor ((z - z0) / 4)) * 4 + std::min (3, (int) std::floor ((x - x0) / 4))]++;
+    }
+    for (int j = 0; j < 4; ++j) for (int i = 0; i < 4; ++i)
+    {
+        const D n = gcell[j * 4 + i]; if (n < 25) continue; const D x = x0 + i * 4 + 2, z = z0 + j * 4 + 2;
+        LT ({ x, hAt (x, z) + .35, z, 3.2, 6, std::min (1.0, n / 160) * .5, 0, .6 });
+    }
+    // lily pads and lilies
+    const int s0 = (int) std::floor (z0 / SEG);
+    for (int s = s0 - 2; s <= s0 + 2; ++s)
+    {
+        const Water& w = *waterSeg (s);
+        const int am = w.on ? (int) jsRound (std::min (5.0, std::max (1.0, (w.box[2] - w.box[0]) * (w.box[3] - w.box[1]) / 260)) * (w.murk != 0 ? 1.7 : 1)) : 1;
+        auto out = [&] (D x, D z) { return x < x0 || x >= x0 + CS || z < z0 || z >= z0 + CS; };
+        if (w.on) for (int k = 0; k < 36 * std::min (2, am); ++k)
+        {
+            const D x = mix (w.box[0], w.box[2], ih (s, k, 401)), z = mix (w.box[1], w.box[3], ih (s, k, 402)); if (out (x, z) || w.dist (x, z) > 1.2 || (w.big == 4 && w.dist (x, z) < -2.5)) continue;
+            vine (x, z, w.wl + 6 + ih (s, k, 403) * 3.5, w.wl + .9 + ih (s, k, 404) * 2.6, ih (s, k, 405) * .9);
+        }
+        if (! w.on || ! w.pond) continue;
+        const bool LK = w.big == 4;
+        for (int k = 0; k < 9 * am; ++k)
+        {
+            const D x = mix (w.box[0], w.box[2], ih (s, k, 301)), z = mix (w.box[1], w.box[3], ih (s, k, 302)); if (out (x, z) || w.dist (x, z) > -.7) continue;
+            const D sc = .2 + .12 * ih (s, k, 303); put (TI.lantern, { x, w.wl - .02, z, sc, 0, 1, 0, 1, 0, ih (s, k, 304), 0 }); LT ({ x, w.wl + sc * .6, z, 2.6, 3, .7, ih (s, k, 304), .15 });
+        }
+        if (LK) for (int k = 0; k < 900; ++k)
+        {
+            const D x = mix (w.box[0], w.box[2], ih (s, k, 221)), z = mix (w.box[1], w.box[3], ih (s, k, 222)); if (out (x, z) || w.dist (x, z) > -.5 || std::abs (x - path (z)) < 1.1) continue;
+            const D fs = .16 + .2 * ih (s, k, 223), fh = ih (s, k, 224); put (TI.lily, { x, w.wl + .012, z, fs, 0, 1, fh, 1, 0, ih (s, k, 225), 0 });
+            if (ih (s, k, 226) < .22) LT ({ x, w.wl + .14, z, 1.7, fh, .2, ih (s, k, 225), .1 });
+        }
+        for (int k = 0; k < 70 * (LK ? 18 : am); ++k)
+        {
+            const D x = mix (w.box[0], w.box[2], ih (s, k, 201)), z = mix (w.box[1], w.box[3], ih (s, k, 202)); if (out (x, z)) continue;
+            const D d = w.dist (x, z); if (d > -.35 || (LK && std::abs (x - path (z)) < 1.2)) continue;
+            const D sc = (.14 + .2 * ih (s, k, 203)) * (LK ? 1.4 : 1); put (TI.pad, { x, w.wl + .004, z, sc, ih (s, k, 204) * 6.28, 1, 0, 0, 0, ih (s, k, 205), ih (s, k, 206) });
+            if (sc > .2 && ih (s, k, 209) < .22) put (TI.frog, { x, w.wl + .012, z, .2 + ih (s, k, 210) * .12, ih (s, k, 211) * 6.28, 1, ih (s, k, 212), 1, 0, ih (s, k, 213), ih (s, k, 214) * .8 });
+            if (ih (s, k, 207) < (LK ? .5 : .3))
+            {
+                put (TI.lily, { x + sc * .3, w.wl + .01, z, sc * (LK ? 1 : .8), 0, 1, ih (s, k, 208), 1, 0, ih (s, k, 205), 0 });
+                if (! LK || ih (s, k, 216) < .3) LT ({ x + sc * .3, w.wl + .12, z, LK ? 1.7 : 1.1, ih (s, k, 208), LK ? .2 : .16, ih (s, k, 205), .1 });
+            }
+        }
+    }
+    if (WP.theme > 0)
+    {
+        auto TH = [&] (D h, D x, D z) { const D* p = placeAt (x, z, .5).th; return h + WP.theme * (p[0] + (h - .5) * p[1] - h); };
+        std::vector<int> themed; for (int k = 0; k < 8; ++k) themed.push_back (TI.m[k]); for (int k = 0; k < 4; ++k) themed.push_back (TI.b[k]);
+        for (int t : { TI.flower, TI.moth, TI.bfly, TI.lily, TI.plants[1] }) themed.push_back (t);
+        for (int t : themed) { auto& a = c.inst[(size_t) t]; for (size_t i = 0; i < a.size(); i += 12) a[i + 6] = (float) TH (a[i + 6], a[i], a[i + 2]); }
+        auto& L = c.lights; for (size_t i = 0; i < L.size(); i += 8) if (L[i + 4] < 1.5f) L[i + 4] = (float) std::min (1.49, TH (L[i + 4], L[i], L[i + 2]));
+    }
+    return cp;
+}
+
+std::vector<std::pair<int, int>> chunkSet (D camZ)
+{
+    std::vector<std::pair<int, int>> keys;
+    for (int cz = (int) std::floor ((camZ - 12) / CS); cz <= (int) std::floor ((camZ + 110) / CS); ++cz)
+    {
+        const D px = path (cz * CS + CS / 2.0); D hw = 27 * wideK;
+        {
+            const D zm = cz * CS + CS / 2.0; const int s5 = (int) std::floor (zm / SEG);
+            for (int q = s5 - 3; q <= s5 + 3; ++q) { if (q < 1) continue; const Water& w = *waterSeg (q); if (w.on && w.big == 4 && std::abs (zm - w.zc) < w.rz + 16) hw = 38 * wideK; }
+        }
+        for (int cx = (int) std::floor ((px - hw) / CS); cx <= (int) std::floor ((px + hw) / CS); ++cx) keys.push_back ({ cx, cz });
+    }
+    return keys;
+}

@@ -2,6 +2,7 @@
 
 #include "Visualiser.h"
 #include "VisualiserVideo.h"
+#include "Forest/Forest.h"
 #include "../Engine/VisListener.h"
 #include <map>
 #include <string>
@@ -19,6 +20,7 @@ public:
     void destroy();
     void frame (const Settings&, VisListener&, double latencySeconds, const Out&, juce::Point<float> drag, Readout&, const std::shared_ptr<const Picture>&);
     bool ok = false;
+    float forestStart = -1.0f, forestCam[6] = {}; bool forestCamOn = false;     // for checks: where to stand in the forest, and a camera off the path
     std::shared_ptr<VideoLoop> video;           // the film the tv's video channel plays, if one is loaded (set before each frame)
 
 private:
@@ -179,6 +181,14 @@ private:
     int iwMirror (const Settings&) const;
     float iwZoom (const Settings&) const;
     void drawInkwell (const Settings&, float dt, int W, int H, float aspect, const Out&, juce::Point<float> drag);
+
+    // Forest: a 3D scene of its own (Source/UI/Forest), drawn to a texture and then put on the screen in the picture
+    // shape that was chosen (the window's own, 16:9, 21:9 or 32:9)
+    std::unique_ptr<Forest::Scene> forestScene;
+    bool forestFailed = false;
+    float forestHit = 0.0f;
+    Program forestOut;
+    void drawForest (const Settings&, float dt, const Out&, Readout&);
 
     std::shared_ptr<const Picture> picture;     // the one whose textures are on the card
     unsigned int picTex = 0, picDistTex = 0;
