@@ -53,6 +53,8 @@ void nextWater()
         if (w.on && w.zc - 12 > W.cz + 2) { W.cz = w.zc - (w.pond ? w.rz + 7 : 9); W.hasGy = false; hasPrev = false; return; }
     }
 }
+// shockwave speed in metres a second: as it was up to the middle of the fader, then rising fast to 120
+static D shockSpeed (D p) { const D q = std::max (p - .5, 0.0); return 5 + p * 30 + q * q * 340; }
 void tick (D dt, D lo, D mi, D hi, D hit)
 {
     t += dt; music (dt, lo, mi, hi, hit); const D mu = V.music;
@@ -76,8 +78,8 @@ void tick (D dt, D lo, D mi, D hi, D hit)
     }
     W.imp *= std::exp (-dt * 2.6); W.hueK *= std::exp (-dt * 1.2); W.drift += dt * V.hdrift * .05; W.cz += (W.v + W.imp) * dt;
     for (auto& w : W.waves) { w[0] += dt * 4; w[1] *= std::exp (-dt * .5); }
-    for (auto& w : W.sh) w[0] += dt * (5 + V.pspd * 30);
-    W.beat *= std::exp (-dt / (.12 + V.ptail * V.ptail * 1.6)); W.stv *= std::exp (-dt / 1.4); W.startle += (W.stv - W.startle) * std::min (1.0, dt * 3.5);
+    for (auto& w : W.sh) w[0] += dt * shockSpeed (V.pspd);
+    W.beat *= std::exp (-dt / (.03 + V.ptail * V.ptail * 1.96)); W.stv *= std::exp (-dt / 1.4); W.startle += (W.stv - W.startle) * std::min (1.0, dt * 3.5);
     const D z = W.cz, eye = .3 + V.eye * 1.5 + V.eye * V.eye * V.eye * 2.9;
     D g = 0; for (int k = 0; k < 9; ++k) g += groundAt (z - 2 + k * .8); g /= 9;
     D g2 = 0; for (int k = 0; k < 4; ++k) g2 += groundAt (z + 4 + k * 1.2); g2 /= 4;

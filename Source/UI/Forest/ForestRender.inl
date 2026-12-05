@@ -276,7 +276,7 @@ void draw (int w, int h)
         float wvs[8], sk[Walk::NSH * 2]; for (int i = 0; i < 4; ++i) { wvs[i * 2] = (float) W.waves[i][0]; wvs[i * 2 + 1] = (float) W.waves[i][1]; } for (int i = 0; i < Walk::NSH; ++i) { sk[i * 2] = (float) W.sh[i][0]; sk[i * 2 + 1] = (float) W.sh[i][1]; }
         UA ("uWv", wvs); U ("uWaveAmt", E.waveAmt); U ("uEmber", V.ember * 1.6); U ("uLantern", V.lantern * 1.5); UA ("uMus", E.mus); U ("uMusG", E.mus[3]); U ("uCreat", 1); U ("uGGrass", V.ggrass); U ("uRoots", V.roots * 1.6);
         U ("uIvy", V.ivy); U ("uVines", .4 + V.vines); U ("uVineCol", V.vinecol); U ("uIvyD", V.ivyd * 1.25); U ("uT", t); UA ("uSk", sk);
-        U ("uPu", { .25 + V.pbs * V.pbs * 5, V.pbd * .92, V.pdim * .9, (5 + V.pspd * 30) * (.25 + V.ptail * V.ptail * 5) }); U ("uPM", { (D) PMV[0], (D) PMV[1], (D) PMV[2], (D) PMV[3] }); U ("uPE", PMV[4]); U ("uBeat", W.beat); U ("uStartle", W.startle);
+        U ("uPu", { .25 + V.pbs * V.pbs * 5, V.pbd * .92, V.pdim * .9, shockSpeed (V.pspd) * (.04 + V.ptail * V.ptail * 5.84) }); U ("uPM", { (D) PMV[0], (D) PMV[1], (D) PMV[2], (D) PMV[3] }); U ("uPE", PMV[4]); U ("uBeat", W.beat); U ("uStartle", W.startle);
     };
     use (PR.obj); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); U ("uSway", E.sway); UT ("uA", texA); UT ("uN", texN); UT ("uC", texC); U ("uCapDark", E.capDark); U ("uGill", V.gill * 3); U ("uRim", V.rim); U ("uSpots", V.spots * E.spotK);
     U ("uCapGlow", V.cap * 2.2 + E.capGlow); U ("uMoss", V.moss); U ("uFlowerGlow", E.flowerGlow); U ("uDew", V.dew * 1.4); pal(); wv();
