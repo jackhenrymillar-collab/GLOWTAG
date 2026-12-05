@@ -2,7 +2,7 @@
 // the drawing half of 06_chunks.js and 08_render.js). Included inside the body of Forest::Engine.
 
 // ---- texture maps, painted once at start-up: colour + height, then bump + roughness + crevice shade
-static constexpr int TEXN = 2048, CUTN = 1024, NMAT = 7, NCUT = 5;
+static constexpr int TEXN = 2048, CUTN = 1024, NMAT = 7, NCUT = 7;
 GLuint texA = 0, texN = 0, texC = 0;
 GLuint arrayTex (int n, int layers)
 {

@@ -44,69 +44,113 @@ function tube(mb,pts,S,part,vs,o){o=o||{};const base=mb.v.length/12;let up=[0,0,
  for(let k=0;k<pts.length-1;k++)for(let j=0;j<S;j++){const a=base+k*(S+1)+j;mb.quad(a,a+1,a+S+2,a+S+1)}}
 // a flat card with a cut-out picture; n = shading normal
 function card(mb,c,ax,ay,layer,n,sway,ao,part){const p=(sx,sy)=>[c[0]+ax[0]*sx+ay[0]*sy,c[1]+ax[1]*sx+ay[1]*sy,c[2]+ax[2]*sx+ay[2]*sy];
- const a=mb.vert(p(-.5,0),n,0,0,part||1,layer,sway*.3,ao*.8),b=mb.vert(p(.5,0),n,1,0,part||1,layer,sway*.3,ao*.8),d=mb.vert(p(.5,1),n,1,1,part||1,layer,sway,ao),e=mb.vert(p(-.5,1),n,0,1,part||1,layer,sway,ao);mb.quad(a,b,d,e)}
+ if(!part||part===1)layer=cfrac(layer,0);const a=mb.vert(p(-.5,0),n,0,0,part||1,layer,sway*.3,ao*.8),b=mb.vert(p(.5,0),n,1,0,part||1,layer,sway*.3,ao*.8),d=mb.vert(p(.5,1),n,1,1,part||1,layer,sway,ao),e=mb.vert(p(-.5,1),n,0,1,part||1,layer,sway,ao);mb.quad(a,b,d,e)}
 // a strip that arches: frond or bough. pts along the spine, width w(t)
-function strip(mb,pts,w,side,layer,nb,sway,ao){const base=mb.v.length/12,n=pts.length;for(let k=0;k<n;k++){const t=k/(n-1);const a=pts[Math.max(0,k-1)],b=pts[Math.min(n-1,k+1)];const tg=v3.norm(v3.sub(b,a));
+function strip(mb,pts,w,side,layer,nb,sway,ao,dry,cls){layer=cfrac(layer,cls||0,dry?true:undefined);const base=mb.v.length/12,n=pts.length;for(let k=0;k<n;k++){const t=k/(n-1);const a=pts[Math.max(0,k-1)],b=pts[Math.min(n-1,k+1)];const tg=v3.norm(v3.sub(b,a));
   const s=v3.norm(v3.cross(tg,side)),sd=v3.norm(v3.cross(s,tg));let nn=v3.norm(v3.add(v3.mul(v3.cross(sd,tg),1),v3.mul(nb,.8)));if(nn[1]<0)nn=v3.mul(nn,-1);nn=v3.norm(v3.add(nn,[0,.6,0]));
   const ww=w(t)*.5;mb.vert(v3.sub(pts[k],v3.mul(sd,ww)),nn,0,t,1,layer,sway*t*t,ao*(.55+.45*t));mb.vert(v3.add(pts[k],v3.mul(sd,ww)),nn,1,t,1,layer,sway*t*t,ao*(.55+.45*t))}
  for(let k=0;k<n-1;k++){const a=base+k*2;mb.quad(a,a+1,a+3,a+2)}}
 function arch(o,dir,len,rise,droop,n){const pts=[];for(let k=0;k<=n;k++){const t=k/n;pts.push([o[0]+dir[0]*len*t,o[1]+rise*len*t-droop*len*t*t,o[2]+dir[2]*len*t])}return pts}
+// every leaf card carries a number of its own in the fraction of its picture layer: .05-.4 always drawn, .4-.5 only far off
+// (one big card standing in for many small ones), .5-.95 only near (the small leaves, thinned with distance). dry = a yellowed one
+let CARDN=0;function cfrac(layer,cls,dry){for(;;){const h=Math.abs(Math.sin(++CARDN*12.9898)*43758.5453)%1,f=cls===2?.5+h*.45:cls===1?.4+h*.1:.05+h*.35,e=Math.fround(layer+f),o=((e-layer)*131.7)%1;
+  if(dry===undefined||(dry?o>.975&&o<.995:o<.9))return e}}
+function lcard(mb,c,ax,ay,layer,n,sw0,sw1,ao,cls,dry){const e=cfrac(layer,cls||0,dry),p=(sx,sy)=>[c[0]+ax[0]*sx+ay[0]*sy,c[1]+ax[1]*sx+ay[1]*sy,c[2]+ax[2]*sx+ay[2]*sy];
+ const a=mb.vert(p(-.5,0),n,0,0,1,e,sw0,ao*.8),b=mb.vert(p(.5,0),n,1,0,1,e,sw0,ao*.8),d=mb.vert(p(.5,1),n,1,1,1,e,sw1,ao),g=mb.vert(p(-.5,1),n,0,1,1,e,sw1,ao);mb.quad(a,b,d,g)}
 function treeMesh(kind,seed){const R=rng(seed*7919+kind*131+5),mb=new MB();let TP,FL;const rr=(a,b)=>a+(b-a)*R();
  const flare=(amt,nl,ph)=>(y,an)=>1+amt*Math.exp(-Math.max(0,y+.2)*1.9)*(.35+.9*Math.pow(.5+.5*Math.cos(an*nl+ph+Math.sin(an*2)*.7),2));
  const trunkPts=(h,r0,r1,bend,n)=>{const pts=[],bx=rr(-1,1)*bend,bz=rr(-1,1)*bend,wx=rr(0,6),wz=rr(0,6);for(let k=0;k<=n;k++){const t=k/n,y=-.6+(h+.6)*Math.pow(t,1.15);
    pts.push({p:[bx*t*t*h+Math.sin(t*4+wx)*.12*t*h*.1,y,bz*t*t*h+Math.sin(t*3.3+wz)*.12*t*h*.1],r:mix(r0,r1,Math.pow(t,.8))})}return pts};
- const at=(pts,t)=>{const f=t*(pts.length-1),i=Math.min(pts.length-2,Math.floor(f)),u=f-i;return{p:[0,1,2].map(q=>mix(pts[i].p[q],pts[i+1].p[q],u)),r:mix(pts[i].r,pts[i+1].r,u)}};
- const leafBall=(c,rad,nc,size,crown)=>{for(let k=0;k<nc;k++){const d=v3.norm([rr(-1,1),rr(-.6,1),rr(-1,1)]);const p=v3.add(c,v3.mul(d,rad*Math.pow(R(),.5)));const ax=v3.norm([rr(-1,1),rr(-.3,.3),rr(-1,1)]);
-   let ay=v3.norm(v3.add(v3.mul(d,.8),[rr(-.5,.5),rr(-.9,.3),rr(-.5,.5)]));const s=size*rr(.7,1.3);const n=v3.norm(v3.add(v3.sub(p,crown),[0,1.5,0]));
-   card(mb,p,v3.mul(ax,s*.75),v3.mul(ay,s),0,n,1,.45+.55*sat(v3.len(v3.sub(p,c))/rad))}};
+ const at=(pts,t)=>{const f=sat(t)*(pts.length-1),i=Math.min(pts.length-2,Math.floor(f)),u=f-i,a=pts[i],b=pts[i+1];return{p:[0,1,2].map(q=>mix(a.p[q],b.p[q],u)),r:mix(a.r,b.r,u),sw:mix(a.sw||0,b.sw||0,u),tg:v3.norm(v3.sub(b.p,a.p))}};
+ const D3=(an,el)=>[Math.cos(an)*Math.cos(el),Math.sin(el),Math.sin(an)*Math.cos(el)];
+ // a limb: leaves o along dir, bends up or droops, wanders a little, tapers; what hangs on it sways with it
+ const limb=(o,dir,len,r0,r1,n,S,q)=>{q=q||{};let sd=v3.cross(dir,[0,1,0]);sd=v3.len(sd)<.05?[1,0,0]:v3.norm(sd);const ph=rr(0,6.28),wig=q.wig||0,s0=q.sw0||0,s1=q.sw1||0,pts=[];
+  for(let k=0;k<=n;k++){const u=k/n,wg=Math.sin(u*5+ph)*wig*len*u;pts.push({p:[o[0]+dir[0]*len*u+sd[0]*wg,o[1]+dir[1]*len*u+((q.lift||0)-(q.droop||0))*len*u*u+Math.cos(u*4+ph)*wig*.5*len*u,o[2]+dir[2]*len*u+sd[2]*wg],r:mix(r0,r1,Math.pow(u,.8)),sw:s0+s1*u*u})}
+  tube(mb,pts,S,0,q.vs||.3,{uRep:q.uRep||1,sway:t=>s0+s1*t*t});return pts};
+ // a side shoot leaves its parent at an angle, turned round it by a random amount, and lifts toward the light
+ const shoot=(tg,spread,up)=>{let a=v3.cross(tg,[0,1,0]);a=v3.len(a)<.05?[1,0,0]:v3.norm(a);const b=v3.cross(tg,a),an=rr(0,6.283),c=Math.cos(an),s=Math.sin(an);
+  return v3.norm([tg[0]+(a[0]*c+b[0]*s)*spread,tg[1]+(a[1]*c+b[1]*s)*spread+up,tg[2]+(a[2]*c+b[2]*s)*spread])};
+ const LV=[];
+ const leaf=(q,tg,s,cls,layer,hang,dry)=>{const rp=v3.norm([rr(-1,1),rr(-.7,.7),rr(-1,1)]);const ay=hang?v3.norm([rp[0]*.5+tg[0]*.2,-1,rp[2]*.5+tg[2]*.2]):v3.norm([tg[0]*.55+rp[0],tg[1]*.55+rp[1]-.12,tg[2]*.55+rp[2]]);
+  let ax=v3.cross(ay,[rr(-1,1),rr(-1,1),rr(-1,1)]);if(v3.len(ax)<.05)ax=v3.cross(ay,[1,0,0]);LV.push({p:q.p,ax:v3.norm(ax),ay,s,sw:q.sw||0,cls,layer,dry})};
+ const flush=()=>{if(!LV.length)return;const c=[0,0,0];for(const l of LV)for(let k=0;k<3;k++)c[k]+=l.p[k]/LV.length;let rm=0;for(const l of LV)rm=Math.max(rm,v3.len(v3.sub(l.p,c)));
+  for(const l of LV){const d=v3.sub(v3.add(l.p,v3.mul(l.ay,l.s*.5)),c),out=sat(v3.len(d)/(rm*.92));let fn=v3.cross(l.ax,l.ay);if(v3.dot(fn,d)<0)fn=v3.mul(fn,-1);const dn=v3.norm(d);
+   const n=v3.norm([dn[0]+fn[0]*.35,dn[1]+.5+fn[1]*.35,dn[2]+fn[2]*.35]);lcard(mb,l.p,v3.mul(l.ax,l.s*.78),v3.mul(l.ay,l.s),l.layer,n,l.sw,l.sw+.1,(.28+.72*Math.pow(out,1.6))*(l.cls===0?.7:1),l.cls,l.dry)}
+  LV.length=0};
+ // roots run out from the foot and dive into the ground
+ const roots=(tp,n,reach)=>{const b=at(tp,.6/(H+.6)*.9),r=b.r;for(let k=0;k<n;k++){const an=k/n*6.283+rr(-.4,.4),d=[Math.cos(an),0,Math.sin(an)],L=reach*rr(.7,1.2),ph=rr(0,6.28),sd=[-d[2],0,d[0]],pts=[];
+   for(let j=0;j<=5;j++){const u=j/5,rad=r*.55+L*u,wg=Math.sin(u*4+ph)*.12*L*u;pts.push({p:[b.p[0]+d[0]*rad+sd[0]*wg,.55*(1-u)*(1-u)-.02-.5*u*u*u,b.p[2]+d[2]*rad+sd[2]*wg],r:r*mix(.42,.1,Math.pow(u,.7))})}
+   tube(mb,pts,5,0,.3,{uRep:1,ao:t=>.55+.45*t})}};
+ // the mound of earth and old leaves a trunk stands in; its rim runs under the ground
+ const mound=(tp,rad)=>{const b=at(tp,.6/(H+.6)*.9),r=b.r*1.05,S=14,NR=5,base=mb.v.length/12;for(let j=0;j<=NR;j++){const t=j/NR,rho=r+rad*t;for(let i=0;i<=S;i++){const a=i/S*6.28318,ca=Math.cos(a),sa=Math.sin(a),wob=1+.18*Math.sin(a*3+seed)+.1*Math.sin(a*5+kind);
+    mb.vert([b.p[0]+ca*rho*wob,.24*Math.exp(-rad*t/.6)-.04-.9*t*t,b.p[2]+sa*rho*wob],v3.norm([ca*(.25+t),1,sa*(.25+t)]),i/S,t,28,0,0,.5+.5*t)}}
+  for(let j=0;j<NR;j++)for(let i=0;i<S;i++){const a=base+j*(S+1)+i;mb.quad(a,a+S+1,a+S+2,a+1)}
+  for(let k=0;k<12;k++){const a=rr(0,6.283),t=rr(.05,.42),rho=r+rad*t,p=[b.p[0]+Math.cos(a)*rho,.24*Math.exp(-rad*t/.6)-.02-.9*t*t,b.p[2]+Math.sin(a)*rho],g=rr(0,6.283),l=rr(.08,.13);
+   blade(mb,[p,[p[0]+Math.cos(g)*l*.5,p[1]+rr(.005,.03),p[2]+Math.sin(g)*l*.5],[p[0]+Math.cos(g)*l,p[1]+rr(-.01,.01),p[2]+Math.sin(g)*l]],u=>.065*Math.sin(3.14159*(.15+u*.8)),[1,0,0],8,0,1)}};
+ // a leafy crown grown by rule: boughs off the trunk, branches off the boughs, twigs off the branches, leaves on the twigs
+ const crown=(tp,c)=>{const tips=[];for(let b=0;b<c.nb;b++){const t=mix(c.t0,c.t1,(b+rr(.1,.9))/c.nb),o=at(tp,t),an=b*2.4+rr(-.5,.5),el=rr(c.el[0],c.el[1]),len=rr(c.len[0],c.len[1])*(c.lenT?c.lenT(t):1);
+   const bp=limb(o.p,D3(an,el),len,o.r*c.br,.035,7,6,{lift:c.lift,wig:c.wig,sw1:.3,vs:.25});
+   for(let s=0;s<=c.nbr;s++){const last=s===c.nbr,u=last?1:mix(.3,.92,(s+rr(0,.8))/c.nbr),q=at(bp,u),bl=len*(last?.3:rr(.32,.5)*(1.15-u*.5)),dir=last?q.tg:shoot(q.tg,rr(.7,1.1),c.up);
+    const br=limb(q.p,dir,bl,Math.max(.016,q.r*.6),.01,3,4,{lift:c.lift*.6,wig:c.wig,sw0:q.sw,sw1:.25,vs:.4});
+    for(let w=0;w<c.ntw;w++){const u2=mix(.25,1,(w+R())/c.ntw),q2=at(br,u2),d2=c.hang?v3.norm([q2.tg[0]*.5+rr(-.3,.3),-1,q2.tg[2]*.5+rr(-.3,.3)]):shoot(q2.tg,rr(.6,1.2),c.up*.5),tl=c.hang?rr(.8,1.7):rr(.45,.9);
+     const tw=limb(q2.p,d2,tl,.011,.004,2,3,{droop:c.hang?0:.15,sw0:q2.sw,sw1:.15,vs:.6});for(let l=0;l<c.nlf;l++){const q3=at(tw,mix(.15,1,(l+R())/c.nlf));leaf(q3,q3.tg,c.ls*rr(.75,1.3),2,c.layer,c.hang&&R()<.7,R()<.03?true:undefined)}}
+    for(let l=0;l<c.nbl;l++){const q3=at(br,rr(.3,1));leaf(q3,q3.tg,c.ls*rr(.9,1.5),R()<.5?2:0,c.layer,false)}
+    for(let l=0;l<4;l++){const q3=at(br,rr(.2,1));leaf({p:[q3.p[0]+rr(-.5,.5),q3.p[1]+rr(-.5,.3),q3.p[2]+rr(-.5,.5)],sw:q3.sw},q3.tg,rr(1.4,2)*c.fs,l?1:0,c.layer,false)}
+    tips.push(at(br,1).p)}}
+  flush();return tips};
  let H;
- if(kind===4){H=rr(9,13);const tp=TP=trunkPts(H,rr(.13,.19),.035,.05,14);tube(mb,tp,9,0,.3,{uRep:2,flare:FL=flare(.35,5,rr(0,6))});const crown=[tp[tp.length-1].p[0],H*.8,tp[tp.length-1].p[2]];
-  for(let b=0;b<7;b++){const t=rr(.45,.95),o=at(tp,t),an=b/7*6.283+rr(-.5,.5),len=rr(1.4,2.8)*(1.3-t*.6),el=rr(.5,1.05);const dir=[Math.cos(an)*Math.cos(el),Math.sin(el),Math.sin(an)*Math.cos(el)],bp=[];
-   for(let k=0;k<=4;k++){const u=k/4;bp.push({p:[o.p[0]+dir[0]*len*u,o.p[1]+dir[1]*len*u-.3*u*u,o.p[2]+dir[2]*len*u],r:mix(o.r*.4,.015,u)})}tube(mb,bp,5,0,.3,{uRep:1});for(const u of[.65,1]){const q=at(bp,u);leafBall(q.p,rr(.7,1.1),14,rr(.7,1),crown)}}
-  leafBall([crown[0],H+.2,crown[2]],1.2,18,.9,crown)}
+ if(kind===4){H=rr(9,13);const tp=TP=trunkPts(H,rr(.13,.19),.035,.05,14);tube(mb,tp,9,0,.3,{uRep:2,flare:FL=flare(.35,5,rr(0,6))});
+  crown(tp,{nb:8,t0:.42,t1:.97,el:[.6,1.1],len:[1.5,2.8],lenT:t=>1.3-t*.6,br:.4,lift:.05,wig:.04,up:.3,nbr:3,ntw:3,nlf:8,nbl:3,ls:.62,fs:.8,layer:5,hang:true});roots(tp,4,.5);mound(tp,1.5)}
  else if(kind===5){H=rr(4.5,8);const tp=TP=trunkPts(H,rr(.3,.45),rr(.15,.22),.05,10);tube(mb,tp,12,0,.2,{uRep:3,flare:FL=flare(1,5,rr(0,6))});
-  for(let b=0;b<5;b++){const t=rr(.3,.92),o=at(tp,t),an=rr(0,6.283),len=rr(.5,1.9),el=rr(-.15,.55);const dir=[Math.cos(an)*Math.cos(el),Math.sin(el),Math.sin(an)*Math.cos(el)],bp=[],wz=rr(0,6);
-   for(let k=0;k<=4;k++){const u=k/4;bp.push({p:[o.p[0]+dir[0]*len*u+Math.sin(u*4+wz)*.08,o.p[1]+dir[1]*len*u+.15*u*u,o.p[2]+dir[2]*len*u+Math.cos(u*3+wz)*.08],r:mix(o.r*.36,.03,u)})}tube(mb,bp,6,0,.3,{uRep:1})}
-  {const tpp=tp[tp.length-1],b=mb.vert([tpp.p[0],tpp.p[1]-.25,tpp.p[2]],[0,1,0],.5,.5,8,0,0,.5);const rg=[];for(let j=0;j<=12;j++){const a=j/12*6.283;rg.push(mb.vert([tpp.p[0]+Math.cos(a)*tpp.r,tpp.p[1]+(j%2?.0:-.02),tpp.p[2]+Math.sin(a)*tpp.r],[0,1,0],.5+.5*Math.cos(a),.5+.5*Math.sin(a),8,1,0,.6))}for(let j=0;j<12;j++)mb.tri(b,rg[j],rg[j+1])}}
- else if(kind===6){H=rr(7,9.5);const r0=rr(.5,.7);const tp=TP=trunkPts(H,r0,.12,.09,14);tube(mb,tp,14,0,.2,{uRep:4,flare:FL=flare(1.4,5,rr(0,6))});const crown=[tp[tp.length-1].p[0],H*.75,tp[tp.length-1].p[2]];
-  for(let b=0;b<6;b++){const t=rr(.25,.72),o=at(tp,t),an=b/6*6.283+rr(-.4,.4),len=rr(3.4,5.8)*(1.2-t*.5),el=rr(.1,.5),ph=rr(0,6);const dir=[Math.cos(an)*Math.cos(el),Math.sin(el),Math.sin(an)*Math.cos(el)],sd=[-dir[2],0,dir[0]],bp=[];
-   for(let k=0;k<=7;k++){const u=k/7,wg=Math.sin(u*5+ph)*.32*u;bp.push({p:[o.p[0]+dir[0]*len*u+sd[0]*wg,o.p[1]+dir[1]*len*u+.9*u*u+Math.cos(u*4+ph)*.15*u,o.p[2]+dir[2]*len*u+sd[2]*wg],r:mix(o.r*.5,.05,u)})}
-   tube(mb,bp,7,0,.25,{uRep:1});for(const u of[.5,.75,1]){const q=at(bp,u);leafBall(q.p,rr(1.3,1.9),24,rr(1.2,1.6),crown)}}
-  leafBall([crown[0],H+.3,crown[2]],2.2,30,1.5,crown)}
- else if(kind===3){H=rr(10,14);const r0=rr(.32,.46);const tp=TP=trunkPts(H,r0,.07,.03,16);tube(mb,tp,12,0,.22,{uRep:3,flare:FL=flare(1.1,5,rr(0,6))});const crown=[tp[tp.length-1].p[0],H*.78,tp[tp.length-1].p[2]];
-  const nb=7;for(let b=0;b<nb;b++){const t=rr(.42,.92),o=at(tp,t),an=b/nb*6.283+rr(-.4,.4),len=rr(2.6,4.6)*(1.25-t*.6),el=rr(.25,.75);
-   const dir=[Math.cos(an)*Math.cos(el),Math.sin(el),Math.sin(an)*Math.cos(el)],bp=[];for(let k=0;k<=5;k++){const u=k/5;bp.push({p:[o.p[0]+dir[0]*len*u,o.p[1]+dir[1]*len*u+.5*u*u,o.p[2]+dir[2]*len*u],r:mix(o.r*.42,.03,u)})}
-   tube(mb,bp,6,0,.3,{uRep:1});for(const u of[.55,.8,1]){const q=at(bp,u);leafBall(q.p,rr(1.1,1.7),26,rr(1.1,1.6),crown)}}
-  leafBall([crown[0],H+.4,crown[2]],2,34,1.5,crown)}
+  for(let b=0;b<6;b++){const t=rr(.3,.92),o=at(tp,t),len=rr(.6,2.1),bp=limb(o.p,D3(rr(0,6.283),rr(-.15,.55)),len,o.r*.36,.03,4,6,{lift:.08,wig:.07});
+   for(let s=0;s<2;s++){const q=at(bp,rr(.4,.9));limb(q.p,shoot(q.tg,1,.1),len*rr(.25,.45),q.r*.6,.012,2,4,{wig:.05})}}
+  {const tpp=tp[tp.length-1],b=mb.vert([tpp.p[0],tpp.p[1]-.25,tpp.p[2]],[0,1,0],.5,.5,8,0,0,.5);const rg=[];for(let j=0;j<=12;j++){const a=j/12*6.283;rg.push(mb.vert([tpp.p[0]+Math.cos(a)*tpp.r,tpp.p[1]+(j%2?.0:-.02),tpp.p[2]+Math.sin(a)*tpp.r],[0,1,0],.5+.5*Math.cos(a),.5+.5*Math.sin(a),8,1,0,.6))}for(let j=0;j<12;j++)mb.tri(b,rg[j],rg[j+1])}
+  roots(tp,5,.9);mound(tp,1.6)}
+ else if(kind===6){H=rr(7,9.5);const r0=rr(.5,.7);const tp=TP=trunkPts(H,r0,.12,.09,14);tube(mb,tp,14,0,.2,{uRep:4,flare:FL=flare(1.4,5,rr(0,6))});
+  crown(tp,{nb:7,t0:.25,t1:.98,el:[.1,.6],len:[3.2,5.6],lenT:t=>1.2-t*.55,br:.5,lift:.22,wig:.09,up:.45,nbr:4,ntw:3,nlf:9,nbl:4,ls:.95,fs:1,layer:6});roots(tp,6,1.5);mound(tp,2.1)}
+ else if(kind===3){H=rr(10,14);const r0=rr(.32,.46);const tp=TP=trunkPts(H,r0,.07,.03,16);tube(mb,tp,12,0,.22,{uRep:3,flare:FL=flare(1.1,5,rr(0,6))});
+  crown(tp,{nb:8,t0:.4,t1:.99,el:[.25,.8],len:[2.6,4.6],lenT:t=>1.25-t*.6,br:.42,lift:.14,wig:.05,up:.4,nbr:4,ntw:3,nlf:9,nbl:4,ls:.9,fs:1,layer:0});roots(tp,5,1.1);mound(tp,1.8)}
  else if(kind===2){H=rr(14,19);const tp=TP=trunkPts(H,rr(.26,.36),.04,.012,14);tube(mb,tp,10,0,.22,{uRep:2,flare:FL=flare(.7,6,rr(0,6))});const y0=rr(2.6,4.4);let y=y0,ph=0;
-  while(y<H-.2){const t=(y-y0)/(H-y0),len=mix(4.2,.5,Math.pow(t,.85))*rr(.85,1.1),o=at(tp,(y+.6)/(H+.6));const nb=t<.85?5:4;ph+=1.1;
-   for(let b=0;b<nb;b++){const an=b/nb*6.283+ph+rr(-.25,.25),dir=[Math.cos(an),0,Math.sin(an)];const pts=arch(o.p,dir,len,.12,.42+.2*(1-t),4);const side=[-dir[2],0,dir[0]];
-    strip(mb,pts,u=>len*.62*(1-.25*u)+.05,[0,1,0],1,dir,1,.5+.5*t);strip(mb,pts.map(p=>[p[0],p[1]-.05*len,p[2]]),u=>len*.4,side,1,dir,1,.4+.4*t)}
+  // whorls of boughs that droop under their own weight, each with sprays of needles to both sides and hanging below
+  while(y<H-.2){const t=(y-y0)/(H-y0),len=mix(4.2,.5,Math.pow(t,.85))*rr(.85,1.1),o=at(tp,(y+.6)/(H+.6));const nb=t<.85?6:4;ph+=1.1;
+   for(let b=0;b<nb;b++){const an=b/nb*6.283+ph+rr(-.3,.3),dir=D3(an,rr(.02,.2)),bl=len*rr(.8,1.1),bp=limb([o.p[0],o.p[1]+rr(-.15,.15),o.p[2]],dir,bl,Math.max(.012,o.r*.3),.006,4,4,{droop:.3+.16*(1-t),sw1:.35,vs:.4});
+    const side=v3.norm([-dir[2],0,dir[0]]),ns=Math.max(4,Math.round(bl*3.6));{const fp=bp.map(q=>q.p);strip(mb,fp,u=>bl*.62*(1-.25*u)+.05,[0,1,0],1,dir,.45,.4+.4*t,false,0);strip(mb,fp.map(p=>[p[0],p[1]-.05*bl,p[2]]),u=>bl*.4,side,1,dir,.45,.3+.35*t,false,1)}
+    for(let s=0;s<=ns;s++){const u=s===ns?1:mix(.14,.96,(s+rr(0,.6))/ns),q=at(bp,u),sg=s%2?1:-1,ll=(bl*.4*(1-.45*u)+.4)*rr(.85,1.15),last=s===ns;
+     const ay=last?q.tg:v3.norm([q.tg[0]*.62+side[0]*sg*.8,q.tg[1]*.62-.2,q.tg[2]*.62+side[2]*sg*.8]);let ax=v3.cross(ay,[0,1,0]);ax=v3.len(ax)<.05?side:v3.norm(ax);
+     lcard(mb,q.p,v3.mul(ax,ll*.7),v3.mul(ay,ll),1,v3.norm([dir[0]*.4,1,dir[2]*.4]),q.sw,q.sw+.12,(.45+.55*t)*(.6+.4*u),2);
+     if(!last){const hy=v3.norm([q.tg[0]*.8+rr(-.25,.25),-.8,q.tg[2]*.8+rr(-.25,.25)]),hl=ll*rr(.6,1.05);lcard(mb,q.p,v3.mul(side,hl*.42),v3.mul(hy,hl),1,v3.norm([dir[0],.5,dir[2]]),q.sw,q.sw+.12,(.4+.5*t)*(.5+.5*u),s%2?2:0)}}}
    y+=mix(1.25,.6,t)}
-  for(let b=0;b<4;b++){const o=at(tp,rr(.1,.2)),an=rr(0,6.28),l=rr(.5,1.2);tube(mb,[{p:o.p,r:.03},{p:[o.p[0]+Math.cos(an)*l,o.p[1]-.1,o.p[2]+Math.sin(an)*l],r:.012}],4,0,.4,{uRep:1})}}
- else if(kind===0){H=rr(15,21);const r0=rr(.7,1.05);const tp=TP=trunkPts(H,r0,r0*.38,.02,18);tube(mb,tp,16,0,.16,{uRep:5,flare:FL=flare(1.5,6,rr(0,6))});const crown=[tp[tp.length-1].p[0],H*.9,tp[tp.length-1].p[2]];
-  for(let b=0;b<6;b++){const t=rr(.6,.98),o=at(tp,t),an=b/6*6.283+rr(-.4,.4),len=rr(3.5,6),el=rr(.2,.6);const dir=[Math.cos(an)*Math.cos(el),Math.sin(el),Math.sin(an)*Math.cos(el)],bp=[];
-   for(let k=0;k<=5;k++){const u=k/5;bp.push({p:[o.p[0]+dir[0]*len*u,o.p[1]+dir[1]*len*u+.6*u*u,o.p[2]+dir[2]*len*u],r:mix(o.r*.4,.05,u)})}tube(mb,bp,7,0,.25,{uRep:2});
-   for(const u of[.5,.78,1]){const q=at(bp,u);leafBall(q.p,rr(1.5,2.2),28,rr(1.4,1.9),crown)}}
-  leafBall([crown[0],H+1,crown[2]],2.6,40,1.8,crown);
+  for(let b=0;b<5;b++){const o=at(tp,rr(.08,.2));limb(o.p,D3(rr(0,6.28),rr(-.2,.1)),rr(.5,1.3),.03,.01,2,4,{wig:.05})}roots(tp,5,.8);mound(tp,1.7)}
+ else if(kind===0){H=rr(15,21);const r0=rr(.7,1.05);const tp=TP=trunkPts(H,r0,r0*.38,.02,18);tube(mb,tp,16,0,.16,{uRep:5,flare:FL=flare(1.5,6,rr(0,6))});
+  crown(tp,{nb:8,t0:.58,t1:.99,el:[.15,.7],len:[3.6,6.2],br:.4,lift:.16,wig:.06,up:.4,nbr:4,ntw:3,nlf:9,nbl:4,ls:1.05,fs:1.15,layer:6});
   for(let b=0;b<5;b++){const y=rr(.8,5),an=rr(0,6.28),o=at(tp,(y+.6)/(H+.6));const c=[o.p[0]+Math.cos(an)*o.r*.92,y,o.p[2]+Math.sin(an)*o.r*.92];const w=rr(.25,.5);  // shelf fungus as a small bracket
    const a=mb.vert([c[0]-Math.sin(an)*w,c[1],c[2]+Math.cos(an)*w],[0,1,0],0,0,3,.5,0,1),b2=mb.vert([c[0]+Math.sin(an)*w,c[1],c[2]-Math.cos(an)*w],[0,1,0],1,0,3,.5,0,1),d=mb.vert([c[0]+Math.cos(an)*w*1.1,c[1]-.03,c[2]+Math.sin(an)*w*1.1],[0,1,0],.5,1,3,.05,0,1);mb.tri(a,d,b2);
-   const e=mb.vert([c[0],c[1]-.12,c[2]],[0,-1,0],.5,.2,4,.2,0,.7);mb.tri(a,b2,e);mb.tri(a,e,d);mb.tri(e,b2,d)}}
- else{H=rr(2.4,5);const tp=TP=trunkPts(H,rr(.13,.18),.11,.05,10);tube(mb,tp,9,0,.5,{uRep:2,flare:FL=flare(.5,7,0)});const top=tp[tp.length-1].p;const nf=13;
-  for(let f=0;f<nf;f++){const an=f/nf*6.283+rr(-.2,.2),len=rr(2,2.9),dir=[Math.cos(an),0,Math.sin(an)];const young=f%4===3;const pts=arch([top[0],top[1]-.05,top[2]],dir,len*(young?.6:1),young?1.3:rr(.5,.85),young?.5:rr(.75,1.05),7);
-   strip(mb,pts,u=>len*.42*(.25+.75*Math.sin(Math.min(1,u*1.15)*3.1416*.9)+.05),[0,1,0],2,dir,1,.75)}}
+   const e=mb.vert([c[0],c[1]-.12,c[2]],[0,-1,0],.5,.2,4,.2,0,.7);mb.tri(a,b2,e);mb.tri(a,e,d);mb.tri(e,b2,d)}
+  roots(tp,7,2.2);mound(tp,2.8)}
+ else{H=rr(2.4,5);const tp=TP=trunkPts(H,rr(.13,.18),.11,.05,10);tube(mb,tp,9,0,.5,{uRep:2,flare:FL=flare(.5,7,0)});const top=tp[tp.length-1].p;const nf=15;
+  for(let f=0;f<nf;f++){const an=f*2.4+rr(-.2,.2),len=rr(2,2.9),dir=[Math.cos(an),0,Math.sin(an)];const young=f%5===4,old=f%5===2;const pts=arch([top[0],top[1]-.05,top[2]],dir,len*(young?.6:old?.85:1),young?1.3:old?.1:rr(.5,.85),young?.5:old?1.5:rr(.75,1.05),7);
+   strip(mb,pts,u=>len*.42*(.25+.75*Math.sin(Math.min(1,u*1.15)*3.1416*.9)+.05),[0,1,0],2,dir,1,old?.5:.75,old)}mound(tp,1.2)}
  const m=mb.build();m.H=H;m.trunk=(y,an)=>{const t=Math.pow(sat((y+.6)/(H+.6)),1/1.15),o=at(TP,t);return[o.p[0],o.p[2],o.r*FL(y,an)]};return m}
-function fernMesh(seed){const R=rng(seed*31+3),mb=new MB(),nf=9;for(let f=0;f<nf;f++){const an=f/nf*6.283+R()*.5,len=.55+R()*.4,dir=[Math.cos(an),0,Math.sin(an)];
-  strip(mb,arch([dir[0]*.03,.02,dir[2]*.03],dir,len,.9+R()*.6,.85+R()*.4,6),u=>len*.36*(.3+.7*Math.sin(Math.min(1,u*1.1)*2.9))+.02,[0,1,0],2,dir,1,1)}return mb.build()}
+// a fern: long arching fronds outside, shorter upright ones in the middle, a curled young one, a couple of old brown ones lying down
+function fernMesh(seed){const R=rng(seed*31+3),mb=new MB(),nf=14;for(let f=0;f<nf;f++){const inner=f%3===1,old=f===4||f===11,an=f*2.4+R()*.5,len=(inner?.38:.55)+R()*.42,dir=[Math.cos(an),0,Math.sin(an)];
+  const rise=old?.25+R()*.2:inner?1.7+R()*.7:.9+R()*.6,droop=old?.9+R()*.3:inner?.7+R()*.3:.85+R()*.45,pts=arch([dir[0]*.03,.02,dir[2]*.03],dir,len,rise,droop,6);
+  if(f===7){const k=pts[4];for(let q=5;q<=6;q++)pts[q]=[k[0]+dir[0]*len*.1*(q-4),k[1]-len*.14*(q-4),k[2]+dir[2]*len*.1*(q-4)]}   // one frond is snapped and hangs
+  strip(mb,pts,u=>len*(inner?.3:.36)*(.3+.7*Math.sin(Math.min(1,u*1.1)*2.9))+.02,[0,1,0],2,dir,1,old?.6:1,old)}return mb.build()}
 function shrubMesh(seed){const R=rng(seed*57+9),mb=new MB();for(let s=0;s<7;s++){const an=R()*6.283,el=.5+R()*.8,len=.5+R()*.6,dir=[Math.cos(an)*Math.cos(el),Math.sin(el),Math.sin(an)*Math.cos(el)];
-  const pts=[];for(let k=0;k<=3;k++){const u=k/3;pts.push({p:[dir[0]*len*u,dir[1]*len*u-.12*u*u,dir[2]*len*u],r:mix(.018,.006,u)})}tube(mb,pts,4,0,1,{uRep:1});
-  for(let c=0;c<5;c++){const u=.3+.7*R(),p=[dir[0]*len*u,dir[1]*len*u-.12*u*u,dir[2]*len*u];const a2=R()*6.283;const ay=v3.norm([dir[0]+Math.cos(a2)*.9,dir[1]*.6+.35,dir[2]+Math.sin(a2)*.9]);const ax=v3.norm(v3.cross(ay,[R()-.5,1,R()-.5]));
-   const sz=.3+R()*.22;card(mb,p,v3.mul(ax,sz*.7),v3.mul(ay,sz),3,v3.norm(v3.add(p,[0,.5,0])),1,.6+.4*u)}}return mb.build()}
-function grassMesh(seed,nb,o){o=o||{};const R=rng(seed*91+1),mb=new MB();const H0=o.h0||.5,H1=o.h1||1,W0=o.w0||.016,W1=o.w1||.028,L0=o.l0===undefined?.15:o.l0,L1=o.l1||.65,RD=o.rad||.09;for(let b=0;b<nb;b++){const an=R()*6.283,rad=R()*RD,h=H0+R()*(H1-H0),lean=L0+R()*(L1-L0),w=W0+R()*(W1-W0),fa=an+R()*1.2-.6;
-  const o=[Math.cos(an)*rad,0,Math.sin(an)*rad],d=[Math.cos(fa),0,Math.sin(fa)],sd=[-d[2]*w,0,d[0]*w];const base=mb.v.length/12,ns=4;
-  for(let k=0;k<=ns;k++){const t=k/ns,y=h*t*(1-.25*lean*t),off=lean*h*t*t*.7,ww=1-t*t*.92;const p=[o[0]+d[0]*off,y-.02,o[2]+d[2]*off];const n=v3.norm([d[0]*(.5+t)*-.6,1,d[2]*(.5+t)*-.6]);
-   mb.vert([p[0]-sd[0]*ww,p[1],p[2]-sd[2]*ww],n,0,t,6,t,t*t,t);mb.vert([p[0]+sd[0]*ww,p[1],p[2]+sd[2]*ww],n,1,t,6,t,t*t,t)}
-  for(let k=0;k<ns;k++){const a=base+k*2;mb.quad(a,a+1,a+3,a+2)}}return mb.build()}
+  const pts=[];for(let k=0;k<=3;k++){const u=k/3;pts.push({p:[dir[0]*len*u,dir[1]*len*u-.12*u*u,dir[2]*len*u],r:mix(.018,.006,u)})}tube(mb,pts,4,0,1,{uRep:1,sway:t=>t*t*.6});
+  for(let c=0;c<9;c++){const u=.25+.75*R(),p=[dir[0]*len*u,dir[1]*len*u-.12*u*u,dir[2]*len*u];const a2=R()*6.283;const ay=v3.norm([dir[0]+Math.cos(a2)*.9,dir[1]*.6+.35-R()*.5,dir[2]+Math.sin(a2)*.9]);const ax=v3.norm(v3.cross(ay,[R()-.5,1,R()-.5]));
+   const sz=.2+R()*.17;lcard(mb,p,v3.mul(ax,sz*.75),v3.mul(ay,sz),3,v3.norm(v3.add(p,[0,.5,0])),u*u*.6,u*u*.6+.15,.45+.55*u,c%3?0:2)}}return mb.build()}
+// a clump of grass: young and old blades of very different heights, some dry, some bent over; o.heads = stems that carry a seed head
+function grassMesh(seed,nb,o){o=o||{};const R=rng(seed*91+1),mb=new MB();const H0=o.h0||.5,H1=o.h1||1,W0=o.w0||.016,W1=o.w1||.028,L0=o.l0===undefined?.15:o.l0,L1=o.l1||.65,RD=o.rad||.09,NH=o.heads||0;
+ for(let b=0;b<nb+NH;b++){const head=b>=nb,an=R()*6.283,rad=R()*RD*(head?.5:1),h=head?H1*(1.05+R()*.25):H0+Math.pow(R(),1.5)*(H1-H0),lean=head?.1+R()*.2:L0+R()*(L1-L0),w=head?W0*.45:W0+R()*(W1-W0),fa=an+R()*1.2-.6;
+  const dry=head||R()<.16?2:0,bent=!head&&R()<.14,tk=.5+R()*.2;
+  const o=[Math.cos(an)*rad,0,Math.sin(an)*rad],d=[Math.cos(fa),0,Math.sin(fa)],sd=[-d[2]*w,0,d[0]*w];const base=mb.v.length/12,ns=4;let tp=o;
+  for(let k=0;k<=ns;k++){const t=k/ns;let y=h*t*(1-.25*lean*t),off=lean*h*t*t*.7;if(bent&&t>tk){const yk=h*tk*(1-.25*lean*tk),ok=lean*h*tk*tk*.7;y=yk-(t-tk)*h*.55;off=ok+(t-tk)*h*.8}const ww=head?1:1-t*t*.92;const p=[o[0]+d[0]*off,y-.02,o[2]+d[2]*off];tp=p;const n=v3.norm([d[0]*(.5+t)*-.6,1,d[2]*(.5+t)*-.6]);
+   mb.vert([p[0]-sd[0]*ww,p[1],p[2]-sd[2]*ww],n,0,t,6,t,t*t,dry||t);mb.vert([p[0]+sd[0]*ww,p[1],p[2]+sd[2]*ww],n,1,t,6,t,t*t,dry||t)}
+  for(let k=0;k<ns;k++){const a=base+k*2;mb.quad(a,a+1,a+3,a+2)}
+  if(head)for(let q=0;q<3;q++){const ga=fa+q*2.1,g=[Math.cos(ga),0,Math.sin(ga)],l=.07+R()*.09,ww=.011,b2=mb.v.length/12;   // the seed head: a few short dry spikelets
+   for(let k=0;k<=2;k++){const t=k/2,p=[tp[0]+g[0]*l*.35*t*t,tp[1]-.03+l*t,tp[2]+g[2]*l*.35*t*t],wk=ww*(k===1?1:.35);mb.vert([p[0]-g[2]*wk,p[1],p[2]+g[0]*wk],[g[0],.4,g[2]],0,1,6,1,1,2);mb.vert([p[0]+g[2]*wk,p[1],p[2]-g[0]*wk],[g[0],.4,g[2]],1,1,6,1,1,2)}
+   for(let k=0;k<2;k++){const a=b2+k*2;mb.quad(a,a+1,a+3,a+2)}}}return mb.build()}
 function rockMesh(seed,fy){const mb=new MB(),A=12,B=8,sx=1,sy=(.55+ih(seed,1,3)*.3)*(fy||1),sz=.7+ih(seed,2,3)*.5;for(let j=0;j<=B;j++)for(let i=0;i<=A;i++){const th=i/A*6.28318,ph=j/B*3.14159;
    let d=[Math.sin(ph)*Math.cos(th),Math.cos(ph),Math.sin(ph)*Math.sin(th)];const ii=i%A;const dd=[Math.sin(ph)*Math.cos(ii/A*6.28318),Math.cos(ph),Math.sin(ph)*Math.sin(ii/A*6.28318)];
    let r=.7+.5*fbm(dd[0]*1.3+7+seed*9,dd[1]*1.3+dd[2]*1.7,seed+40,3)+.12*vnoise(dd[0]*5+dd[2]*3,dd[1]*5-dd[2]*2,seed+50);if(j===0||j===B)r=.95;
@@ -177,9 +221,12 @@ function ivyMesh(m,seed,style){const R=rng(seed*977+style*31+11),rr=(a,b)=>a+(b-
 // a stone arch that spans the path, and a slab of high leaves for the canopy
 function archMesh(){const pts=[],n=18;for(let k=0;k<=n;k++){const a=k/n*3.14159;pts.push({p:[Math.cos(a)*4.3+Math.sin(k*1.7)*.25,Math.sin(a)*7.6-.8+Math.sin(k*2.3)*.2,Math.sin(k*1.1)*.45],r:1.05+.38*Math.sin(k*1.9+1)+.2*Math.sin(k*4.3)})}
  const mb=new MB();tube(mb,pts,10,5,.14,{uRep:3});return mb.build()}
-function canopyMesh(seed){const R=rng(seed*53+9),rr=(a,b)=>a+(b-a)*R(),mb=new MB();for(let k=0;k<44;k++){const a=rr(0,6.283),d=Math.sqrt(R())*3.4,p=[Math.cos(a)*d,rr(-.7,.7)*(1-d/4.5),Math.sin(a)*d];
-  const ax=v3.norm([rr(-1,1),rr(-.25,.25),rr(-1,1)]),ay=v3.norm([rr(-1,1),rr(-.5,.2),rr(-1,1)]),sz=rr(1.5,2.5);card(mb,p,v3.mul(ax,sz*.8),v3.mul(ay,sz),R()<.6?0:3,v3.norm([p[0]*.15,1,p[2]*.15]),.6,rr(.45,.9))}return mb.build()}
-
+// a slab of high leaves: clusters of small leaves near, one large card each far off
+function canopyMesh(seed){const R=rng(seed*53+9),rr=(a,b)=>a+(b-a)*R(),mb=new MB();for(let k=0;k<44;k++){const a=rr(0,6.283),d=Math.sqrt(R())*3.4,p=[Math.cos(a)*d,rr(-.7,.7)*(1-d/4.5),Math.sin(a)*d],lay=R()<.6?0:3,ao=rr(.45,.9),n=v3.norm([p[0]*.15,1,p[2]*.15]);
+  const V=()=>[v3.norm([rr(-1,1),rr(-.25,.25),rr(-1,1)]),v3.norm([rr(-1,1),rr(-.5,.2),rr(-1,1)])];
+  {const[ax,ay]=V(),sz=rr(1.5,2.5);lcard(mb,p,v3.mul(ax,sz*.8),v3.mul(ay,sz),lay,n,.2,.6,ao,1)}
+  {const[ax,ay]=V(),sz=rr(1.1,1.6);lcard(mb,p,v3.mul(ax,sz*.8),v3.mul(ay,sz),lay,n,.2,.6,ao*.6,0)}
+  for(let q=0;q<7;q++){const[ax,ay]=V(),sz=rr(.55,.9),c=[p[0]+rr(-.9,.9),p[1]+rr(-.4,.4),p[2]+rr(-.9,.9)];lcard(mb,c,v3.mul(ax,sz*.8),v3.mul(ay,sz),lay,n,.2,.6,ao,2)}}return mb.build()}
 // ---- path furniture, creatures and overhead boughs
 function boxM(mb,c,h,part,e1){const F=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[0,1,0],[1,0,0]]];
  for(const [n,u,v] of F){const P=(a,b)=>[c[0]+(n[0]+u[0]*a+v[0]*b)*h[0],c[1]+(n[1]+u[1]*a+v[1]*b)*h[1],c[2]+(n[2]+u[2]*a+v[2]*b)*h[2]];const su=Math.abs(u[0]*h[0]+u[1]*h[1]+u[2]*h[2])*1.2,sv=Math.abs(v[0]*h[0]+v[1]*h[1]+v[2]*h[2])*1.2;

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- texture maps, painted once at start-up: colour + height, then bump + roughness + crevice shade
-const TEXN=1024,CUTN=512,NMAT=7,NCUT=5;
+const TEXN=1024,CUTN=512,NMAT=7,NCUT=7;
 const TG=`uniform int uLayer;out vec4 o;
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
@@ -55,12 +55,25 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);float st=uLayer==0?5.:uLayer==1?4.:uL
 const TEX_C=TG+`
 vec4 over(vec4 d,vec3 c,float a){a=clamp(a,0.,1.);return vec4(mix(d.rgb,c,a),max(d.a,a));}
 #define AA(d) smoothstep(0.,.012,d)
-vec4 sprig(vec2 uv,float round_){vec4 r=vec4(.10,.16,.05,0.);r=over(r,vec3(.10,.07,.04),smoothstep(.012,.006,abs(uv.x-.5+.03*sin(uv.y*7.)))*step(uv.y,.9));
+vec4 sprig(vec2 uv,float round_,float lob){vec4 r=vec4(.10,.16,.05,0.);r=over(r,vec3(.10,.07,.04),smoothstep(.012,.006,abs(uv.x-.5+.03*sin(uv.y*7.)))*step(uv.y,.9));
  for(int k=0;k<11;k++){float fk=float(k),sd=mod(fk,2.)*2.-1.,y=.06+fk*.078;vec2 b=vec2(.5-.03*sin(y*7.),y);float a=sd*(1.05-.45*y+.25*h21(vec2(fk,3.)))+1.5708*(1.-sd)*0.;
   vec2 q=rot(1.5708-sd*(.95-.4*y))*(uv-b);float len=(.30+.1*h21(vec2(fk,7.)))*(1.-.35*y)*mix(1.,.8,round_),wid=len*mix(.26,.42,round_);
-  float d=leaf(q,len,wid);if(d>0.){float rib=smoothstep(.008,.002,abs(q.y));float vn=smoothstep(.3,0.,abs(fract((q.x-abs(q.y)*1.2)*22.)-.5));
-   vec3 c=mix(vec3(.05,.16,.035),vec3(.16,.34,.07),h21(vec2(fk,9.)))*(.8+.3*d/wid);c=mix(c,vec3(.25,.42,.14),rib*.7);c*=1.-.12*vn;r=over(r,c,AA(d));}}
+  float d=leaf(q,len,wid*(1.+lob*.45*sin(q.x/len*19.)));d-=.004*abs(sin(q.x*230.))*(1.-lob);if(d>0.){float rib=smoothstep(.008,.002,abs(q.y));float vn=smoothstep(.3,0.,abs(fract((q.x-abs(q.y)*1.2)*22.)-.5))*smoothstep(.004,.02,abs(q.y));
+   vec3 c=mix(vec3(.05,.16,.035),vec3(.16,.34,.07),h21(vec2(fk,9.)))*(.8+.3*d/wid);c=mix(c,vec3(.25,.42,.14),rib*.7);c*=1.-.24*vn;c*=.82+.18*smoothstep(0.,.02,d);c=mix(c,c*vec3(1.25,1.,.55),step(.82,h21(vec2(fk,13.)))*.6);r=over(r,c,AA(d));}}
  {vec2 q=rot(1.5708)*(uv-vec2(.5,.84));float d=leaf(q,.16,.05);if(d>0.)r=over(r,vec3(.12,.30,.06),AA(d));}return r;}
+// a spray: a stem with side twigs, each carrying small leaves to both sides and one at its tip
+vec4 spray(vec2 uv,float round_,float lob){vec4 r=vec4(.10,.16,.05,0.);
+ for(int j=0;j<7;j++){float fj=float(j),sj=mod(fj,2.)*2.-1.,an=1.5708,tl=.9;vec2 o=vec2(.5,0.);
+  if(j>0){float y=.06+fj*.118;o=vec2(.5,y);an=1.5708-sj*(.85-.25*y+.2*h21(vec2(fj,1.)));tl=(.44-.2*y)*(.85+.3*h21(vec2(fj,2.)));}
+  vec2 p=rot(an)*(uv-o);float cv=j>0?.12*sj*sin(fj*3.):0.;p.y-=cv*p.x*p.x;
+  r=over(r,vec3(.10,.07,.04),smoothstep(j==0?.008:.005,.002,abs(p.y))*step(0.,p.x)*step(p.x,tl));
+  for(int k=0;k<10;k++){float fk=float(k),sk=mod(fk,2.)*2.-1.,x=j==0?tl*(.5+.07*fk):tl*(.1+.1*fk),id=fj*11.+fk;bool tip=k==9;if(tip)x=tl;else if(x>tl-.02)continue;
+   float la=tip?0.:sk*(1.-.3*x/tl+.3*h21(vec2(id,3.)));vec2 q=rot(la)*(p-vec2(x,0.));float len=(.11+.045*h21(vec2(id,7.)))*mix(1.,.85,round_),wid=len*mix(.3,.46,round_);
+   float d=leaf(q,len,wid*(1.+lob*.45*sin(q.x/len*19.)));d-=.0025*abs(sin(q.x*420.))*(1.-lob);
+   if(d>0.){float rib=smoothstep(.004,.001,abs(q.y)),vn=smoothstep(.3,0.,abs(fract((q.x-abs(q.y)*1.2)*55.)-.5))*smoothstep(.002,.01,abs(q.y));
+    vec3 c=mix(vec3(.05,.16,.035),vec3(.16,.34,.07),h21(vec2(id,9.)))*(.8+.3*d/wid);c=mix(c,vec3(.25,.42,.14),rib*.7);c*=1.-.24*vn;c*=.82+.18*smoothstep(0.,.01,d);
+    c=mix(c,c*vec3(1.25,1.,.55),step(.85,h21(vec2(id,13.)))*.6);r=over(r,c,smoothstep(0.,.006,d));}}}
+ return r;}
 vec4 bough(vec2 uv){vec4 r=vec4(.03,.09,.05,0.);float s=uv.x-.5,ax=abs(s);float w=.44*(1.-pow(uv.y,1.6))*smoothstep(0.,.08,uv.y)+.02;
  r=over(r,vec3(.09,.06,.035),smoothstep(.014,.007,ax)*step(uv.y,.97));
  for(int j=0;j<2;j++){float fr=j==0?52.:83.;float a=uv.y-ax*(j==0?.75:.5);float st=abs(fract(a*fr+h21(vec2(floor(a*fr),float(j)))*.3)-.5);float id=floor(a*fr);
@@ -74,10 +87,18 @@ vec4 frond(vec2 uv){vec4 r=vec4(.08,.2,.05,0.);r=over(r,vec3(.14,.2,.06),smooths
   float d=leaf(q,len,wid);float ser=.006*abs(sin(q.x*190.));d-=ser;if(d>0.){vec3 c=mix(vec3(.05,.17,.04),vec3(.14,.36,.08),.5+.5*sin(fk*2.3))*(.75+.4*q.x/max(len,.01));
    c=mix(c,vec3(.2,.4,.12),smoothstep(.006,.001,abs(q.y))*.6);r=over(r,c,AA(d));}}
  return r;}
+// a hanging birch twig: small pointed leaves on stalks, to both sides
+vec4 birch(vec2 uv){vec4 r=vec4(.12,.2,.06,0.);float sx=.5+.035*sin(uv.y*9.);r=over(r,vec3(.09,.06,.045),smoothstep(.009,.004,abs(uv.x-sx))*step(uv.y,.94));
+ for(int k=0;k<15;k++){float fk=float(k),sd=mod(fk,2.)*2.-1.,y=.05+fk*.06;vec2 b=vec2(.5+.035*sin(y*9.),y);float an=1.5708-sd*(1.05-.3*y+.3*h21(vec2(fk,3.)));
+  vec2 q=rot(an)*(uv-b);float st=.07+.03*h21(vec2(fk,5.));r=over(r,vec3(.1,.09,.04),smoothstep(.005,.002,abs(q.y))*step(0.,q.x)*step(q.x,st));q.x-=st;
+  float len=(.17+.05*h21(vec2(fk,7.)))*(1.-.3*y),t=clamp(q.x/len,0.,1.),wid=len*.62*pow(sin(3.1416*pow(t,.6)),1.)*(1.-.35*t);float d=(q.x>0.&&q.x<len)?wid-abs(q.y)-.004*abs(sin(q.x*300.)):-1.;
+  if(d>0.){vec3 c=mix(vec3(.08,.2,.04),vec3(.2,.38,.08),h21(vec2(fk,9.)));c=mix(c,vec3(.3,.45,.15),smoothstep(.006,.001,abs(q.y))*.6);c*=1.-.2*smoothstep(.3,0.,abs(fract((q.x-abs(q.y))*40.)-.5))*smoothstep(.004,.015,abs(q.y));
+   c=mix(c,vec3(.5,.42,.1),step(.85,h21(vec2(fk,13.)))*.6);r=over(r,c,AA(d));}}
+ return r;}
 vec4 flower(vec2 uv){vec4 r=vec4(.9,.9,.9,0.);vec2 p=uv-.5;for(int k=0;k<6;k++){vec2 q=rot(-float(k)*1.0472-.3)*p;float d=leaf(q+vec2(.02,0.),.46,.13);
   if(d>0.){vec3 c=vec3(1.)*(.72+.28*smoothstep(0.,.4,q.x));c*=1.-.25*smoothstep(.012,0.,abs(q.y));r=over(r,c,AA(d));}}
  r=over(r,vec3(1.,.8,.25),smoothstep(.075,.06,length(p)));return r;}
-void main(){vec2 uv=gl_FragCoord.xy/float(${CUTN});o=uLayer==0?sprig(uv,0.):uLayer==1?bough(uv):uLayer==2?frond(uv):uLayer==3?sprig(uv,1.):flower(uv);o.rgb=sqrt(max(o.rgb,0.));}`;
+void main(){vec2 uv=gl_FragCoord.xy/float(${CUTN});o=uLayer==0?spray(uv,0.,0.):uLayer==1?bough(uv):uLayer==2?frond(uv):uLayer==3?sprig(uv,1.,0.):uLayer==4?flower(uv):uLayer==5?birch(uv):spray(uv,.55,1.);o.rgb=sqrt(max(o.rgb,0.));}`;
 let texA,texN,texC;
 function arrayTex(n,layers){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.floor(Math.log2(n))+1,gl.RGBA8,n,n,layers);
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);

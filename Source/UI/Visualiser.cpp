@@ -245,6 +245,12 @@ void Visualiser::setup (const juce::String& words)
             else if (key == "form") settings.w[(size_t) settings.formKey()] = text.getIntValue();
             else if (key == "mirror") settings.w[(size_t) settings.mirrorKey()] = juce::jlimit (0, 4, text.getIntValue());
             else if (key == "fpage") forestPage = juce::jlimit (0, 1, text.getIntValue());           // which half of the forest's faders
+            else if (key == "fcam" && renderer != nullptr)                                           // fcam=x:eye:z:tx:dy:tz, a forest camera off the path
+            {
+                const auto parts = juce::StringArray::fromTokens (text, ":", {});
+                for (int i = 0; i < 6 && i < parts.size(); ++i) renderer->forestCam[i] = parts[i].getFloatValue();
+                renderer->forestCamOn = parts.size() >= 6;
+            }
             else if (key == "sample") setPicture (Picture::builtIn (text.getIntValue()), false);       // one of the built-in pictures
             else if (key.startsWith ("map") && key.length() == 4)      // map1=wcurl:0.2:0.9: inkwell's macro 1 moves Curl from 20% to 90%
             {
