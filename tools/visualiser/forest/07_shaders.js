@@ -179,7 +179,7 @@ void main(){int ix=IX[gl_VertexID];vec3 q=vec3(ix&1,(ix>>1)&1,(ix>>2)&1)*2.-1.;f
  vec3 lc=lB.x>6.5?pal(lB.x-7.)*uIvy*1.5*pulseF(uPM.z,dc,lA.xz):lB.x>5.5?pal(h11(floor(lA.x*.25)+floor(lA.z*.25)*7.))*uGGrass*1.6*pulseF(uPM.y,dc,lA.xz):lB.x>4.9995?vec3(.7,.85,1.)*uLantern*1.3*pulseF(uPM.w,dc,lA.xz):lB.x>3.5?mix(vec3(1.,.66,.32),pal(lB.x-4.),uVineCol)*uVines*1.2*pulseF(uPM.w,dc,lA.xz):lB.x>2.5?vec3(1.,.5,.18)*uLantern*1.7*pulseF(uPM.w,dc,lA.xz):lB.x>1.5?vec3(1.,.38,.08)*uEmber*1.5*pulseF(uPE,dc,lA.xz):pal(lB.x)*uGlowAmt*uMusG*(1.+uWaveAmt*wv)*pulseF(uPM.x,dc,lA.xz);vL=vec4(lA.xyz,R);vC=vec4(lc*lB.y*(1.-smoothstep(78.,100.,dz)),lB.x>1.5?-lB.w:lB.w);vN=1.-smoothstep(20.,30.,dz);
  vM=0.;
  gl_Position=uVPj*vec4(lA.xyz+q*R,1.);}`;
-const PL_FS=COMMON+POS+`in vec4 vL,vC;in float vN,vM;uniform float uSteps,uFogGlow,uFogD,uMistY,uT;out vec4 o;
+const PL_FS=COMMON+POS+`in vec4 vL,vC;in float vN,vM;uniform float uSteps,uFogGlow,uFogD,uMistY,uT,uHaloSh;out vec4 o;
 void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.xyz-ro;{vec3 r1=normalize(wpos(uv,.5)-ro);float t1=dot(oc,r1);if(dot(oc,oc)-t1*t1>vL.w*vL.w)discard;}
  float d=texture(gD,uv).r;vec3 P=wpos(uv,min(d,.99999));vec3 rd=P-ro;float T=length(rd);rd/=T;
  // glow hanging in the mist round the light
@@ -190,7 +190,16 @@ void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.x
  float tq=clamp(tc,0.,T);vec3 Pc=ro+rd*tq;float hs=.5+cr*1.6+vL.w*.07;float ext=exp(-hc/hs)*exp(-uFogD*tq*1.2);
  vec2 mp=Pc.xz*.33+vec2(uT*.035,uT*.021);vec2 mi=floor(mp),mf=fract(mp);mf=mf*mf*(3.-2.*mf);float mn=mix(mix(h21(mi),h21(mi+vec2(1.,0.)),mf.x),mix(h21(mi+vec2(0.,1.)),h21(mi+vec2(1.,1.)),mf.x),mf.y);
  float low=exp(-max(Pc.y-uMistY,0.)*.3);float dens=(.5+mn)*(.45+.9*low);
- vec3 col=vC.rgb*(uFogGlow+vM*1.6)*gi*win*ext*dens*.03;
+ float gl=(uFogGlow+vM*1.6)*gi*win*ext*dens*.03,vis=1.;
+ // What stands in the halo casts its shadow through it. A few points are taken along the line of sight, placed
+ // where the glow gathers (so their average is the true share of the glow that is lit), and from each a short walk
+ // is made towards the lamp against what the screen knows of depth. Near lamps only; smoothed over frames.
+ if(uHaloSh>0.&&vN>0.&&gl*max(vC.r,max(vC.g,vC.b))>.003){int n=int(uHaloSh);float a0=atan(-tc/hh),a1=atan((T-tc)/hh),j=ign(gl_FragCoord.xy),occ=0.;
+  for(int i=0;i<n;i++){float th=mix(a0,a1,(float(i)+j)/float(n));vec3 S=ro+rd*(tc+hh*tan(th)),dl=vL.xyz-S;float jj=fract(j*7.31+float(i)*.618);
+   for(int k=0;k<4;k++){vec3 sp=S+dl*(.12+.76*(float(k)+jj)*.25);vec4 q=uVPj*vec4(sp,1.);if(q.w<=0.)continue;vec3 s=q.xyz/q.w*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.)continue;
+    float sd=lin(texture(gD,s.xy).r),zd=lin(s.z);if(zd>sd+.04&&zd<sd+.9){occ+=1.;break;}}}
+  vis=mix(1.,1.-occ/float(n),vN);}
+ vec3 col=vC.rgb*gl*vis;
  vec3 Lv=vL.xyz-P;float dist=length(Lv);
  if(d<1.&&dist<vL.w){vec4 a=texture(g0,uv),b=texture(g1,uv);vec3 N=normalize(b.xyz),Ld=Lv/dist;float trans=b.a;float x=dist/vL.w;float win2=1.-x*x;win2*=win2;float r0=.45+cr*.9;
   float dq=max(dist,r0*.7);float att=win2/(1.+dq*dq/(r0*r0));float nl=dot(N,Ld);nl=mix(max(nl,0.),.35+.65*abs(nl),trans);
