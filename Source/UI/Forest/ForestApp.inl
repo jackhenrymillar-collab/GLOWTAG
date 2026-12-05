@@ -26,7 +26,7 @@ struct Walk
     D cz = 12, v = 0, imp = 0, hueK = 0, drift = 0, waves[4][2] = { { 99, 0 }, { 99, 0 }, { 99, 0 }, { 99, 0 } };
     int wi = 0, si = 0, pn = 0;
     struct { D fog = 1, mist = 1, moon = 1, haze = 1, ft[3] = { 1, 1, 1 }; bool init = false; } pe;
-    D sh[8][2] = { { 999, 0 }, { 999, 0 }, { 999, 0 }, { 999, 0 }, { 999, 0 }, { 999, 0 }, { 999, 0 }, { 999, 0 } };
+    static constexpr int NSH = 24; D sh[NSH][2]; Walk() { for (auto& w : sh) { w[0] = 999; w[1] = 0; } }
     D beat = 0, gy = 0, ty = 0, stv = 0, startle = 0; bool hasGy = false;
 } W;
 struct Cam { V3 pos { 0, 1, 0 }, tgt { 0, 1, 1 }, up { 0, 1, 0 }, fwd { 0, 0, 1 }; D ground = 0; } CAM;
@@ -68,7 +68,11 @@ void tick (D dt, D lo, D mi, D hi, D hit)
     if (M.hit > 0)
     {
         W.imp += M.hit * mu * V.mlunge * 1.6; W.waves[W.wi][0] = -3; W.waves[W.wi][1] = M.hit; W.wi = (W.wi + 1) % 4;
-        W.sh[W.si][0] = -2; W.sh[W.si][1] = std::min (1.0, .45 + M.hit * .6); W.si = (W.si + 1) % 8; W.beat = 1; W.stv = 1; W.hueK += M.hit * mu * V.mcol * .12;
+        {   // a new shockwave takes the place of the one that has gone furthest, and waits until the last one is 3 m out,
+            // so a slow wave is never cut short by the hits that follow it
+            int far = 0; D near = 1e9; for (int i = 0; i < Walk::NSH; ++i) { if (W.sh[i][0] > W.sh[far][0]) far = i; near = std::min (near, W.sh[i][0]); }
+            if (near > 1) { W.sh[far][0] = -2; W.sh[far][1] = std::min (1.0, .45 + M.hit * .6); }
+        } W.beat = 1; W.stv = 1; W.hueK += M.hit * mu * V.mcol * .12;
     }
     W.imp *= std::exp (-dt * 2.6); W.hueK *= std::exp (-dt * 1.2); W.drift += dt * V.hdrift * .05; W.cz += (W.v + W.imp) * dt;
     for (auto& w : W.waves) { w[0] += dt * 4; w[1] *= std::exp (-dt * .5); }

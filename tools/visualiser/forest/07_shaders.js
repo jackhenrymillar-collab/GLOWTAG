@@ -38,11 +38,11 @@ vec3 bump(vec3 N,vec2 nxy,vec3 p,vec2 uv,float k){vec3 dp1=dFdx(p),dp2=dFdy(p);v
  float im=inversesqrt(max(dot(T,T),dot(B,B))+1e-20);vec2 n=(nxy*2.-1.)*k;return normalize(T*im*n.x+B*im*n.y+N*sqrt(max(.08,1.-dot(n,n))));}
 `;
 const OBJ_FS=GB_HEAD+`uniform float uCapDark,uGill,uRim,uSpots,uCapGlow,uWaveAmt,uMoss,uFlowerGlow,uEmber,uLantern,uCreat,uGGrass,uRoots,uIvy,uVines,uVineCol,uDew;uniform vec4 uMus;uniform vec2 uWv[4];
-uniform vec2 uSk[8];uniform vec4 uPu,uPM;uniform float uPE,uBeat;
+uniform vec2 uSk[24];uniform vec4 uPu,uPM;uniform float uPE,uBeat;
 float pulseF(float mode,float dc,vec2 xz){if(mode<.5)return 1.;
  if(mode<1.5){float b=.5+.5*sin(uT*uPu.x+xz.x*.17+xz.y*.13);return 1.-uPu.y*b;}
  if(mode<2.5)return uPu.z+(1.5-uPu.z)*uBeat;
- float s=0.;for(int i=0;i<8;i++){float f=uSk[i].x-dc;s=max(s,smoothstep(-2.,0.,f)*exp(-max(f,0.)/uPu.w)*uSk[i].y);}
+ float s=0.;for(int i=0;i<24;i++){float f=uSk[i].x-dc;s=max(s,smoothstep(-2.,0.,f)*exp(-max(f,0.)/uPu.w)*uSk[i].y);}
  return uPu.z+(1.6-uPu.z)*s;}
 void main(){int part=int(vE.x+.5);vec3 N=normalize(vN);vec3 alb=vec3(.5),emi=vec3(0.);float rough=.8,ao=vE.w,trans=0.;
  vec3 gc=pal(vI.x);float wv=0.;float dc=distance(vW.xz,uCam.xz);for(int i=0;i<4;i++){float wq=(dc-uWv[i].x)*.16;wv+=uWv[i].y*exp(-wq*wq);}
@@ -167,11 +167,11 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float d=texture(gD,uv).r;if(d>=1.){o=ve
  if(any(isnan(col)))col=vec3(0.);o=vec4(col,1.);}`;
 const PL_VS=COMMON+`in vec4 lA,lB;uniform mat4 uV,uVPj;const int IX[36]=int[36](0,2,6,0,6,4,1,5,7,1,7,3,0,4,5,0,5,1,2,3,7,2,7,6,0,1,3,0,3,2,4,6,7,4,7,5);uniform float uDens,uReach,uWaveAmt,uGlowAmt,uEmber,uLantern,uMusG,uVines,uVineCol,uGGrass,uIvy,uIvyD;uniform vec3 uCam;uniform vec2 uWv[4];out vec4 vL,vC;out float vN,vM;
 uniform float uT;
-uniform vec2 uSk[8];uniform vec4 uPu,uPM;uniform float uPE,uBeat;
+uniform vec2 uSk[24];uniform vec4 uPu,uPM;uniform float uPE,uBeat;
 float pulseF(float mode,float dc,vec2 xz){if(mode<.5)return 1.;
  if(mode<1.5){float b=.5+.5*sin(uT*uPu.x+xz.x*.17+xz.y*.13);return 1.-uPu.y*b;}
  if(mode<2.5)return uPu.z+(1.5-uPu.z)*uBeat;
- float s=0.;for(int i=0;i<8;i++){float f=uSk[i].x-dc;s=max(s,smoothstep(-2.,0.,f)*exp(-max(f,0.)/uPu.w)*uSk[i].y);}
+ float s=0.;for(int i=0;i<24;i++){float f=uSk[i].x-dc;s=max(s,smoothstep(-2.,0.,f)*exp(-max(f,0.)/uPu.w)*uSk[i].y);}
  return uPu.z+(1.6-uPu.z)*s;}
 void main(){int ix=IX[gl_VertexID];vec3 q=vec3(ix&1,(ix>>1)&1,(ix>>2)&1)*2.-1.;float R=lA.w*(.45+uReach*1.1);vec4 vp=uV*vec4(lA.xyz,1.);float dz=-vp.z;
  if((lB.x>6.5?lB.z>uIvyD:lB.z>uDens)||dz<-R||dz>100.){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -179,12 +179,18 @@ void main(){int ix=IX[gl_VertexID];vec3 q=vec3(ix&1,(ix>>1)&1,(ix>>2)&1)*2.-1.;f
  vec3 lc=lB.x>6.5?pal(lB.x-7.)*uIvy*1.5*pulseF(uPM.z,dc,lA.xz):lB.x>5.5?pal(h11(floor(lA.x*.25)+floor(lA.z*.25)*7.))*uGGrass*1.6*pulseF(uPM.y,dc,lA.xz):lB.x>4.9995?vec3(.7,.85,1.)*uLantern*1.3*pulseF(uPM.w,dc,lA.xz):lB.x>3.5?mix(vec3(1.,.66,.32),pal(lB.x-4.),uVineCol)*uVines*1.2*pulseF(uPM.w,dc,lA.xz):lB.x>2.5?vec3(1.,.5,.18)*uLantern*1.7*pulseF(uPM.w,dc,lA.xz):lB.x>1.5?vec3(1.,.38,.08)*uEmber*1.5*pulseF(uPE,dc,lA.xz):pal(lB.x)*uGlowAmt*uMusG*(1.+uWaveAmt*wv)*pulseF(uPM.x,dc,lA.xz);vL=vec4(lA.xyz,R);vC=vec4(lc*lB.y*(1.-smoothstep(78.,100.,dz)),lB.x>1.5?-lB.w:lB.w);vN=1.-smoothstep(20.,30.,dz);
  vM=0.;
  gl_Position=uVPj*vec4(lA.xyz+q*R,1.);}`;
-const PL_FS=COMMON+POS+`in vec4 vL,vC;in float vN,vM;uniform float uSteps,uFogGlow;out vec4 o;
+const PL_FS=COMMON+POS+`in vec4 vL,vC;in float vN,vM;uniform float uSteps,uFogGlow,uFogD,uMistY,uT;out vec4 o;
 void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.xyz-ro;{vec3 r1=normalize(wpos(uv,.5)-ro);float t1=dot(oc,r1);if(dot(oc,oc)-t1*t1>vL.w*vL.w)discard;}
  float d=texture(gD,uv).r;vec3 P=wpos(uv,min(d,.99999));vec3 rd=P-ro;float T=length(rd);rd/=T;
  // glow hanging in the mist round the light
  float tc=dot(oc,rd),h2=max(dot(oc,oc)-tc*tc,0.),hc=sqrt(h2),hh=sqrt(h2+.5+cr*cr*1.5);float gi=(atan((T-tc)/hh)+atan(tc/hh))/hh;float win=1.-smoothstep(vL.w*.25,vL.w,hc);
- vec3 col=vC.rgb*(uFogGlow+vM*1.6)*gi*win*.012;
+ // The mist is a real volume: its light dies away with the distance it has to cross (from the lamp to the line of
+ // sight, and from there to the eye), so a halo stays round its lamp instead of washing over what stands far behind;
+ // and the mist is uneven, thicker low down and drifting, taken where the line of sight passes closest to the lamp.
+ float tq=clamp(tc,0.,T);vec3 Pc=ro+rd*tq;float hs=.5+cr*1.6+vL.w*.07;float ext=exp(-hc/hs)*exp(-uFogD*tq*1.2);
+ vec2 mp=Pc.xz*.33+vec2(uT*.035,uT*.021);vec2 mi=floor(mp),mf=fract(mp);mf=mf*mf*(3.-2.*mf);float mn=mix(mix(h21(mi),h21(mi+vec2(1.,0.)),mf.x),mix(h21(mi+vec2(0.,1.)),h21(mi+vec2(1.,1.)),mf.x),mf.y);
+ float low=exp(-max(Pc.y-uMistY,0.)*.3);float dens=(.5+mn)*(.45+.9*low);
+ vec3 col=vC.rgb*(uFogGlow+vM*1.6)*gi*win*ext*dens*.03;
  vec3 Lv=vL.xyz-P;float dist=length(Lv);
  if(d<1.&&dist<vL.w){vec4 a=texture(g0,uv),b=texture(g1,uv);vec3 N=normalize(b.xyz),Ld=Lv/dist;float trans=b.a;float x=dist/vL.w;float win2=1.-x*x;win2*=win2;float r0=.45+cr*.9;
   float dq=max(dist,r0*.7);float att=win2/(1.+dq*dq/(r0*r0));float nl=dot(N,Ld);nl=mix(max(nl,0.),.35+.65*abs(nl),trans);

@@ -273,7 +273,7 @@ void draw (int w, int h)
     auto pal = [&] { U ("uHue", E.hue); U ("uSpread", E.spread); U ("uSat", E.sat); };
     auto wv = [&]
     {
-        float wvs[8], sk[16]; for (int i = 0; i < 4; ++i) { wvs[i * 2] = (float) W.waves[i][0]; wvs[i * 2 + 1] = (float) W.waves[i][1]; } for (int i = 0; i < 8; ++i) { sk[i * 2] = (float) W.sh[i][0]; sk[i * 2 + 1] = (float) W.sh[i][1]; }
+        float wvs[8], sk[Walk::NSH * 2]; for (int i = 0; i < 4; ++i) { wvs[i * 2] = (float) W.waves[i][0]; wvs[i * 2 + 1] = (float) W.waves[i][1]; } for (int i = 0; i < Walk::NSH; ++i) { sk[i * 2] = (float) W.sh[i][0]; sk[i * 2 + 1] = (float) W.sh[i][1]; }
         UA ("uWv", wvs); U ("uWaveAmt", E.waveAmt); U ("uEmber", V.ember * 1.6); U ("uLantern", V.lantern * 1.5); UA ("uMus", E.mus); U ("uMusG", E.mus[3]); U ("uCreat", 1); U ("uGGrass", V.ggrass); U ("uRoots", V.roots * 1.6);
         U ("uIvy", V.ivy); U ("uVines", .4 + V.vines); U ("uVineCol", V.vinecol); U ("uIvyD", V.ivyd * 1.25); U ("uT", t); UA ("uSk", sk);
         U ("uPu", { .25 + V.pbs * V.pbs * 5, V.pbd * .92, V.pdim * .9, (5 + V.pspd * 30) * (.25 + V.ptail * V.ptail * 5) }); U ("uPM", { (D) PMV[0], (D) PMV[1], (D) PMV[2], (D) PMV[3] }); U ("uPE", PMV[4]); U ("uBeat", W.beat); U ("uStartle", W.startle);
@@ -321,7 +321,7 @@ void draw (int w, int h)
     target (R.fLit); use (PR.light); UT ("uSh", shTex.id); U ("uShM", shM); U ("uSkyC", E.ambSky); U ("uGndC", E.ambGnd); U ("uAO", Q.ao); U ("uNeon", E.neon); U ("uShTex", 1.6 / SHN); G (w, h); SK(); pal(); fsq();
     if (lightCount)
     {
-        glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); use (PR.pl); U ("uV", view); U ("uDens", E.lightDens); U ("uReach", V.glow); U ("uGlowAmt", E.glowAmt); U ("uSteps", Q.steps); U ("uFogGlow", V.fglow * (.3 + V.fog * 2)); G (w, h); pal(); wv();
+        glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); use (PR.pl); U ("uV", view); U ("uDens", E.lightDens); U ("uReach", V.glow); U ("uGlowAmt", E.glowAmt); U ("uSteps", Q.steps); U ("uFogGlow", V.fglow * (.3 + V.fog * 2)); U ("uFogD", E.fogD); U ("uMistY", CAM.ground); G (w, h); pal(); wv();
         glEnable (GL_CULL_FACE); glCullFace (GL_BACK); glBindVertexArray (lightVAO); glDrawArraysInstanced (GL_TRIANGLES, 0, 36, lightCount); glDisable (GL_CULL_FACE); glDisable (GL_BLEND);
     }
     // water: mirrors what is on screen, shows the floor beneath
