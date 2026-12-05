@@ -344,6 +344,95 @@
     X (vvtint, .2f, "Theme colour", pct) \
     X (vvpump, .35f, "With music", pct) \
     X (vvjump, 0.0f, "Jumps", pct) \
+    X (f_gill, 0.7f, "Gill light", pct) \
+    X (f_rim, 0.6f, "Rim light", pct) \
+    X (f_spots, 0.45f, "Spots", pct) \
+    X (f_cap, 0.25f, "Cap glow", pct) \
+    X (f_glow, 0.5f, "Light reach", pct) \
+    X (f_fglow, 0.5f, "Glow in the mist", pct) \
+    X (f_ember, 0.5f, "Embers", pct) \
+    X (f_mglow, 0.5f, "How much", pct) \
+    X (f_moon, 0.5f, "Moonlight", pct) \
+    X (f_dark, 0.5f, "Darkness", pct) \
+    X (f_fog, 0.35f, "Mist", pct) \
+    X (f_gmist, 0.5f, "Ground mist", pct) \
+    X (f_wmist, 0.6f, "Mist over water", pct) \
+    X (f_shafts, 0.4f, "God rays", pct) \
+    X (f_stars, 0.7f, "Stars", pct) \
+    X (f_mush, 0.6f, "Mushrooms", pct) \
+    X (f_size, 0.5f, "Mushroom size", pct) \
+    X (f_sizevar, 0.5f, "Size variety", pct) \
+    X (f_trees, 0.6f, "Trees", pct) \
+    X (f_logs, 0.6f, "Logs and stumps", pct) \
+    X (f_tmush, 0.5f, "Mushrooms on trees", pct) \
+    X (f_clog, 0.5f, "Covered logs", pct) \
+    X (f_grass, 0.7f, "Grass", pct) \
+    X (f_fern, 0.6f, "Ferns", pct) \
+    X (f_litter, 0.7f, "Twigs, cones, leaf piles, roots", pct) \
+    X (f_dew, 0.5f, "Dew on leaves and grass", pct) \
+    X (f_shrub, 0.5f, "Shrubs", pct) \
+    X (f_plants, 0.6f, "Flowers", pct) \
+    X (f_moss, 0.6f, "Moss", pct) \
+    X (f_rocks, 0.5f, "Rocks", pct) \
+    X (f_relief, 0.5f, "Bump depth", pct) \
+    X (f_wfreq, 0.6f, "How often", pct) \
+    X (f_wmix, 0.5f, "Ponds or creeks", pct) \
+    X (f_lily, 0.7f, "Lilies", pct) \
+    X (f_fire, 0.6f, "Fireflies over water", pct) \
+    X (f_refl, 0.8f, "Reflections", pct) \
+    X (f_rip, 0.35f, "Ripples", pct) \
+    X (f_wglow, 0.4f, "Water glow", pct) \
+    X (f_lantern, 0.5f, "Lanterns", pct) \
+    X (f_ggrass, 0.4f, "Glowing grass", pct) \
+    X (f_gflower, 0.5f, "Glowing flowers", pct) \
+    X (f_roots, 0.5f, "Glowing roots", pct) \
+    X (f_ivyd, 0.55f, "Ivy on trees", pct) \
+    X (f_ivy, 0.5f, "Ivy glow", pct) \
+    X (f_vines, 0.5f, "Hanging vines", pct) \
+    X (f_vinecol, 0.0f, "Vine lights: amber to colour", pct) \
+    X (f_plen, 0.4f, "Place length", pct) \
+    X (f_ptheme, 0.7f, "Place colours (0 is off)", pct) \
+    X (f_wbig, 0.5f, "Large waters", pct) \
+    X (f_fish, 0.6f, "Glowing fish in lakes", pct) \
+    X (f_lm, 0.5f, "Landmarks", pct) \
+    X (f_canopy, 0.35f, "Canopy", pct) \
+    X (f_pbs, 0.35f, "Breathe speed", pct) \
+    X (f_pbd, 0.5f, "Breathe depth", pct) \
+    X (f_pdim, 0.12f, "Dimmed level", pct) \
+    X (f_pspd, 0.4f, "Shockwave speed", pct) \
+    X (f_ptail, 0.5f, "Afterglow", pct) \
+    X (f_bfly, 0.6f, "Butterflies", pct) \
+    X (f_life, 0.6f, "Frogs, dragonflies, bats", pct) \
+    X (f_leaves, 0.5f, "Falling leaves", pct) \
+    X (f_walk, 1.0f, "Boardwalks and stepping stones", pct) \
+    X (f_boughs, 0.6f, "Boughs over the path", pct) \
+    X (f_back, 0.6f, "Far backdrop", pct) \
+    X (f_moth, 0.6f, "Moths", pct) \
+    X (f_flies, 0.6f, "Fireflies", pct) \
+    X (f_bloom, 0.35f, "Haze glow", pct) \
+    X (f_dof, 0.3f, "Soft focus", pct) \
+    X (f_spores, 0.5f, "Spores", pct) \
+    X (f_sporesz, 0.4f, "Spore size", pct) \
+    X (f_sporedrift, 0.35f, "Drift", pct) \
+    X (f_hills, 0.45f, "Hills", pct) \
+    X (f_mounds, 0.6f, "Mounds and hollows", pct) \
+    X (f_wind, 0.5f, "Winding path", pct) \
+    X (f_speed, 0.3f, "Speed", pct) \
+    X (f_eye, 0.45f, "Eye height", pct) \
+    X (f_tilt, 0.5f, "Look up", pct) \
+    X (f_sway, 0.4f, "Sway", pct) \
+    X (f_bob, 0.25f, "Footsteps", pct) \
+    X (f_music, 0.6f, "With music", pct) \
+    X (f_mhit, 0.4f, "Hits send a wave", pct) \
+    X (f_mlunge, 0.35f, "Hits push forward", pct) \
+    X (f_mhigh, 0.5f, "Highs sparkle", pct) \
+    X (f_mmid, 0.5f, "Mids sway", pct) \
+    X (f_mloud, 0.4f, "Loudness walks faster", pct) \
+    X (f_hue, 0.5f, "Hue", hue) \
+    X (f_spread, 0.6f, "Colour range", pct) \
+    X (f_sat, 0.85f, "Saturation", pct) \
+    X (f_hdrift, 0.0f, "Hue drift", pct) \
+    X (f_mcol, 0.3f, "Colour on hits", pct) \
 
 #define VIS_CHOICES(Y) \
     Y (surface, 0) \
@@ -437,4 +526,21 @@
     Y (wtones, 0) \
     Y (wtrail, 0) \
     Y (vvfit, 0) \
+    Y (flook, 0) \
+    Y (fform, 0) \
+    Y (fcap, 0) \
+    Y (ftree, 0) \
+    Y (fwater, 0) \
+    Y (fplace, 0) \
+    Y (fqual, 0) \
+    Y (fshape, 0) \
+    Y (fpulse1, 0) \
+    Y (fpulse2, 0) \
+    Y (fpulse3, 0) \
+    Y (fpulse4, 0) \
+    Y (fpulse5, 0) \
+    Y (fwith1, 0) \
+    Y (fwith2, 3) \
+    Y (fwith3, 0) \
+    Y (fwith4, 4) \
 

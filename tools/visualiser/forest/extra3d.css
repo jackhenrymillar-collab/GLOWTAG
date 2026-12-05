@@ -1,0 +1,9 @@
+#err{position:absolute;left:16px;top:16px;right:16px;color:#f9a8a8;font-family:var(--graf);font-size:14px;pointer-events:none}
+
+#left{overflow:auto}#mgrid .pr .lab{width:44px}#mgrid .ch{gap:8px;flex-wrap:wrap}#mgrid .ch span{cursor:pointer}
+
+#pgrid .pr{display:flex;align-items:center;margin:3px 0}#pgrid .pr .lab{width:92px;font-size:11px;opacity:.75}#pgrid .ch{gap:7px;flex-wrap:wrap}#pgrid .ch span{cursor:pointer}
+
+#placek{gap:9px;flex-wrap:wrap;margin:4px 0 8px}#placek span,#pnext{cursor:pointer}
+
+#bench{position:absolute;left:150px;bottom:8px;font-size:13px;cursor:pointer;opacity:.6}#benchout{position:absolute;left:12px;top:12px;margin:0;padding:12px 14px;background:rgba(0,0,0,.82);color:#cfe;font:12px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;user-select:text;z-index:5;white-space:pre}

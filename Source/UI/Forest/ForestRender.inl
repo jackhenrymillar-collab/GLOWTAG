@@ -1,0 +1,323 @@
+// Forest: the renderer. Surfaces first, then light, water, mist, and the camera finish (port of 04_tex.js,
+// the drawing half of 06_chunks.js and 08_render.js). Included inside the body of Forest::Engine.
+
+// ---- texture maps, painted once at start-up: colour + height, then bump + roughness + crevice shade
+static constexpr int TEXN = 1024, CUTN = 512, NMAT = 7, NCUT = 5;
+GLuint texA = 0, texN = 0, texC = 0;
+GLuint arrayTex (int n, int layers)
+{
+    GLuint t = 0; glGenTextures (1, &t); glBindTexture (GL_TEXTURE_2D_ARRAY, t);
+    int lv = 0; for (int s = n; s >= 1; s >>= 1, ++lv) glTexImage3D (GL_TEXTURE_2D_ARRAY, lv, GL_RGBA8, s, s, layers, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri (GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, lv - 1);
+    glTexParameteri (GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri (GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    GLfloat most = 1; glGetFloatv (0x84FF, &most); if (glGetError() == GL_NO_ERROR && most > 1) glTexParameterf (GL_TEXTURE_2D_ARRAY, 0x84FE, std::min (8.0f, most));
+    return t;
+}
+void paintLayers (Prog& pr, GLuint t, int n, int layers, GLuint uA)
+{
+    GLuint f = 0; glGenFramebuffers (1, &f); glBindFramebuffer (GL_FRAMEBUFFER, f); glViewport (0, 0, n, n); glDisable (GL_DEPTH_TEST); glDisable (GL_BLEND);
+    for (int i = 0; i < layers; ++i)
+    {
+        glFramebufferTextureLayer (GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, t, 0, i); const GLenum b = GL_COLOR_ATTACHMENT0; glDrawBuffers (1, &b);
+        use (pr); U ("uLayer", i); if (uA) UT ("uA", uA); fsq();
+    }
+    glBindFramebuffer (GL_FRAMEBUFFER, 0); glDeleteFramebuffers (1, &f); glBindTexture (GL_TEXTURE_2D_ARRAY, t); glGenerateMipmap (GL_TEXTURE_2D_ARRAY);
+}
+bool makeTextures()
+{
+    Prog a, n, c;
+    if (! makeProg (a, ForestShaders::FSV, ForestShaders::TEX_A, {}, "textures") || ! makeProg (n, ForestShaders::FSV, ForestShaders::TEX_N, {}, "bumps") || ! makeProg (c, ForestShaders::FSV, ForestShaders::TEX_C, {}, "leaves")) return false;
+    texA = arrayTex (TEXN, NMAT); texN = arrayTex (TEXN, NMAT); texC = arrayTex (CUTN, NCUT);
+    paintLayers (a, texA, TEXN, NMAT, 0); paintLayers (n, texN, TEXN, NMAT, texA); paintLayers (c, texC, CUTN, NCUT, 0);
+    glBindTexture (GL_TEXTURE_2D_ARRAY, texC); glTexParameteri (GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri (GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    for (Prog* p : { &a, &n, &c }) glDeleteProgram (p->p);
+    return true;
+}
+
+// ---- the shapes and the pieces of forest on the card
+GLuint lightBuf = 0, lightVAO = 0, terrainIB = 0, zeroInst = 0; int lightCount = 0;
+std::vector<int> ORD, lodOf; std::vector<uint8_t> isG, isFlower, smallP, shadowSkip, flyCode, isMush, isLod;
+void makeMeshes()
+{
+    for (auto& s : MESH) makeMesh (s.gl, s.verts, s.nv, s.idx, s.ni, s.wide);
+    meshBytes.clear(); meshBytes.shrink_to_fit(); for (auto& s : MESH) { s.verts = nullptr; s.idx = nullptr; }
+    glGenBuffers (1, &lightBuf); glGenVertexArrays (1, &lightVAO); glBindVertexArray (lightVAO); glBindBuffer (GL_ARRAY_BUFFER, lightBuf);
+    for (int i = 0; i < 2; ++i) { glEnableVertexAttribArray ((GLuint) i); glVertexAttribPointer ((GLuint) i, 4, GL_FLOAT, GL_FALSE, 32, (const void*) (intptr_t) (i * 16)); glVertexAttribDivisor ((GLuint) i, 1); }
+    glBindVertexArray (0);
+    std::vector<uint16_t> I; const int N = CR + 1;
+    for (int j = 0; j < CR; ++j) for (int i = 0; i < CR; ++i) { const int a = j * N + i; for (int q : { a, a + N, a + N + 1, a, a + N + 1, a + 1 }) I.push_back ((uint16_t) q); }
+    glGenBuffers (1, &terrainIB); glBindBuffer (GL_ELEMENT_ARRAY_BUFFER, terrainIB); glBufferData (GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr) (I.size() * 2), I.data(), GL_STATIC_DRAW);
+    const float z[12] = {}; glGenBuffers (1, &zeroInst); glBindBuffer (GL_ARRAY_BUFFER, zeroInst); glBufferData (GL_ARRAY_BUFFER, sizeof (z), z, GL_STATIC_DRAW);
+    // per kind: what the drawing needs to know about it
+    const size_t n = (size_t) NT; isG.assign (n, 0); isFlower.assign (n, 0); smallP.assign (n, 0); shadowSkip.assign (n, 0); flyCode.assign (n, 0); isMush.assign (n, 0); isLod.assign (n, 0); lodOf.assign (n, 0);
+    std::vector<int> pri (n, 1);
+    for (int t = 0; t < NT; ++t)
+    {
+        const std::string& nm = MESH[(size_t) t].name; const size_t i = (size_t) t; auto is = [&] (const char* s) { return nm == s; }; auto starts = [&] (const char* s) { return nm.rfind (s, 0) == 0; };
+        const bool digit1 = nm.size() > 1 && nm[1] >= '0' && nm[1] <= '9';
+        isG[i] = nm[0] == 'g'; isFlower[i] = is ("flower");
+        for (const char* s : { "hosta", "foxglove", "cattail", "horsetail", "cushion", "bramble", "fiddle", "twig", "cone", "leafpile", "proot", "paver", "paver2", "string", "string2", "hlamp", "tubel" }) if (is (s)) smallP[i] = 1;
+        isMush[i] = nm[0] == 'm' && nm.size() <= 3 && ! is ("moth"); isLod[i] = isMush[i] && nm.size() == 3; lodOf[i] = isLod[i] ? ty (nm.substr (0, 2)) : t;
+        shadowSkip[i] = isG[i] || isFlower[i] || is ("pad") || is ("lily") || is ("bfly") || is ("moth") || is ("lantern") || is ("vine") || is ("dfly") || is ("bat") || is ("frog") || smallP[i] || isLod[i] || (nm[0] == 'b' && nm.size() == 2) || nm[0] == 'i';
+        flyCode[i] = is ("bfly") ? 1 : is ("moth") ? 2 : is ("frog") ? 3 : is ("dfly") ? 4 : is ("bat") ? 5 : 0;
+        const bool big = (nm[0] == 't' && digit1) || (nm[0] == 'm' && digit1 && nm.size() == 2) || starts ("rock") || is ("log") || is ("stump") || is ("arch") || is ("plank") || starts ("cabin") || is ("bridge") || is ("pier") || is ("hollow");
+        pri[i] = big ? 0 : (isG[i] || smallP[i] || isFlower[i]) ? 2 : 1;
+    }
+    ORD.resize (n); for (int t = 0; t < NT; ++t) ORD[(size_t) t] = t;
+    std::stable_sort (ORD.begin(), ORD.end(), [&] (int a, int b) { return pri[(size_t) a] < pri[(size_t) b]; });
+}
+void uploadChunk (Chunk& c)
+{
+    glGenVertexArrays (1, &c.gl.vao); glBindVertexArray (c.gl.vao); glGenBuffers (1, &c.gl.vb); glBindBuffer (GL_ARRAY_BUFFER, c.gl.vb);
+    glBufferData (GL_ARRAY_BUFFER, (GLsizeiptr) (c.V.size() * 4), c.V.data(), GL_STATIC_DRAW); meshAttribs();
+    glBindBuffer (GL_ELEMENT_ARRAY_BUFFER, terrainIB); glBindBuffer (GL_ARRAY_BUFFER, zeroInst); instAttribs();
+    if (! c.rootI.empty())
+    {
+        makeMesh (c.gl.roots, c.rootV.data(), c.rootV.size() / 12, c.rootI.data(), c.rootI.size(), true); setInst (c.gl.roots, c.rootInst, 12);
+    }
+    glBindVertexArray (0); c.V.clear(); c.V.shrink_to_fit(); c.rootV.clear(); c.rootV.shrink_to_fit(); c.rootI.clear(); c.rootI.shrink_to_fit();
+}
+void freeChunk (Chunk& c) { if (c.gl.vao) glDeleteVertexArrays (1, &c.gl.vao); if (c.gl.vb) glDeleteBuffers (1, &c.gl.vb); freeMesh (c.gl.roots); c.gl = {}; }
+void drawTerrain (const Chunk& c) { glBindVertexArray (c.gl.vao); glDrawElementsInstanced (GL_TRIANGLES, CR * CR * 6, GL_UNSIGNED_SHORT, nullptr, 1); }
+
+std::map<std::pair<int, int>, ChunkP> chunks;         // keyed (cz, cx)
+bool mergeDirty = false; D mergeG = 1, mergeZ = -1e9, GDENS = 1; std::vector<float> mergeBuf;
+void mergeInstances (D camZ, bool moveOnly = false)
+{
+    mergeZ = camZ; mergeG = GDENS; const D gB = mergeG + .06;
+    for (int t = 0; t < NT; ++t)
+    {
+        const size_t ti = (size_t) t; const bool grassy = isG[ti] || isFlower[ti], mush = isMush[ti]; if (moveOnly && ! grassy && ! mush) continue;
+        const bool lod = isLod[ti]; const size_t src = (size_t) lodOf[ti]; auto& a = mergeBuf; a.clear();
+        for (auto& kv : chunks)
+        {
+            const Chunk& c = *kv.second; const auto& p = c.inst[src]; if (p.empty()) continue;
+            if (grassy)
+            {
+                if (c.cz * CS > camZ + 60 || c.cz * CS + CS < camZ - 12) continue;
+                for (size_t i = 0; i < p.size(); i += 12)
+                {
+                    const D dz = p[i + 2] - camZ; if (dz < -5 || dz > 60) continue; const D u = std::min (1.0, std::max (0.0, (dz - 4 - 19.6) / 36.4));
+                    if (p[i + 10] > gB * (1 - u * u * (3 - 2 * u))) continue; a.insert (a.end(), p.begin() + (long) i, p.begin() + (long) i + 12);
+                }
+            }
+            else if (mush)
+            {
+                for (size_t i = 0; i < p.size(); i += 12)
+                {
+                    const D dz = p[i + 2] - camZ; if (dz < -8) continue; const bool far = dz > 17 || (p[i + 3] < .22f && dz > 9); if (far != lod) continue;
+                    a.insert (a.end(), p.begin() + (long) i, p.begin() + (long) i + 12);
+                }
+            }
+            else a.insert (a.end(), p.begin(), p.end());
+        }
+        setInst (MESH[ti].gl, a.data(), a.size());
+    }
+    if (moveOnly) return;
+    std::vector<float> L; for (auto& kv : chunks) L.insert (L.end(), kv.second->lights.begin(), kv.second->lights.end());
+    glBindBuffer (GL_ARRAY_BUFFER, lightBuf); glBufferData (GL_ARRAY_BUFFER, (GLsizeiptr) (L.size() * 4), L.data(), GL_DYNAMIC_DRAW); lightCount = (int) (L.size() / 8);
+}
+void updateChunks (D camZ, bool all)
+{
+    auto keys = chunkSet (camZ); std::map<std::pair<int, int>, bool> want; for (auto& k : keys) want[{ k.second, k.first }] = true;
+    bool changed = false;
+    for (auto it = chunks.begin(); it != chunks.end();) { if (! want.count (it->first)) { freeChunk (*it->second); it = chunks.erase (it); changed = true; } else ++it; }
+    std::stable_sort (keys.begin(), keys.end(), [&] (auto& a, auto& b) { return std::abs (a.second * CS - camZ) < std::abs (b.second * CS - camZ); });
+    int built = 0; bool pending = false;
+    for (auto& k : keys)
+    {
+        const std::pair<int, int> key { k.second, k.first };
+        if (! chunks.count (key)) { if (! all && built >= 1) { pending = true; break; } auto c = buildChunk (k.first, k.second); uploadChunk (*c); chunks[key] = c; ++built; changed = true; }
+    }
+    if (changed) mergeDirty = true;
+    if (mergeDirty && ! pending) { mergeDirty = false; mergeInstances (camZ); }
+    else if (std::abs (camZ - mergeZ) > 3 || std::abs (GDENS - mergeG) > .04) mergeInstances (camZ, true);
+}
+void releaseWaters() { for (auto& kv : segCache) { auto& g = kv.second->gl; if (g.vao) glDeleteVertexArrays (1, &g.vao); if (g.buf) glDeleteBuffers (1, &g.buf); g = {}; } }
+void clearChunks() { for (auto& kv : chunks) freeChunk (*kv.second); chunks.clear(); worldReset(); wdKey.clear(); }
+
+// ---- programs and targets
+struct { Prog obj, ter, sh, light, pl, water, atmo, part, taa, shaft, blur, down, up, post; } PR;
+Tex shTex; Fbo fSh; M4 shM = m4::ortho (-1, 1, -1, 1, 0, 1), prevVP; bool hasPrev = false; int frameN = 0, histI = 0, shFrame = 0;
+static constexpr int SHN = 2048;
+bool makePrograms()
+{
+    namespace S = ForestShaders; const std::initializer_list<const char*> ATTR { "aP", "aN", "aUV", "aE", "iA", "iB", "iC" };
+    bool ok = makeProg (PR.obj, S::OBJ_VS, S::OBJ_FS, ATTR, "things");
+    ok = makeProg (PR.ter, S::OBJ_VS, S::TER_FS, ATTR, "ground") && ok;
+    ok = makeProg (PR.sh, S::OBJ_VS, S::SHADOW_FS, ATTR, "shadows") && ok;
+    ok = makeProg (PR.light, S::FSV, S::LIGHT_FS, {}, "light") && ok;
+    ok = makeProg (PR.pl, S::PL_VS, S::PL_FS, { "lA", "lB" }, "lamps") && ok;
+    ok = makeProg (PR.water, S::WATER_VS, S::WATER_FS, { "aP" }, "water") && ok;
+    ok = makeProg (PR.atmo, S::FSV, S::ATMO_FS, {}, "mist") && ok;
+    ok = makeProg (PR.part, S::PART_VS, S::PART_FS, {}, "spores") && ok;
+    ok = makeProg (PR.taa, S::FSV, S::TAA_FS, {}, "smoothing") && ok;
+    ok = makeProg (PR.shaft, S::FSV, S::SHAFT_FS, {}, "rays") && ok;
+    ok = makeProg (PR.blur, S::FSV, S::BLUR_FS, {}, "blur") && ok;
+    ok = makeProg (PR.down, S::FSV, S::DOWN_FS, {}, "glow down") && ok;
+    ok = makeProg (PR.up, S::FSV, S::UP_FS, {}, "glow up") && ok;
+    ok = makeProg (PR.post, S::FSV, S::POST_FS, {}, "finish") && ok;
+    shTex = tex2d (SHN, SHN, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, GL_LINEAR);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE); glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+    fSh = fbo ({}, &shTex);
+    return ok;
+}
+struct Targets
+{
+    int w = 0, h = 0; std::vector<GLuint> tex, fb;
+    Tex g0, g1, g2, gD, lit, lit2, scene, sA, sB, hist[2], down[6], up[6], final;
+    Fbo fG, fLit, fLit2, fScene, fSA, fSB, fHist[2], fDown[6], fUp[6], fFinal;
+} RT;
+void freeTargets() { if (! RT.tex.empty()) glDeleteTextures ((GLsizei) RT.tex.size(), RT.tex.data()); if (! RT.fb.empty()) glDeleteFramebuffers ((GLsizei) RT.fb.size(), RT.fb.data()); RT = {}; }
+void makeTargets (int w, int h)
+{
+    freeTargets(); Targets& R = RT; R.w = w; R.h = h;
+    auto T = [&] (Tex t) { R.tex.push_back (t.id); return t; }; auto F = [&] (Fbo f) { R.fb.push_back (f.id); return f; };
+    R.g0 = T (tex2d (w, h, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, GL_NEAREST)); R.g1 = T (hdrTex (w, h, GL_NEAREST)); R.g2 = T (hdrTex (w, h, GL_NEAREST)); R.gD = T (depthTex (w, h)); R.fG = F (fbo ({ R.g0, R.g1, R.g2 }, &R.gD));
+    R.lit = T (hdrTex (w, h)); R.fLit = F (fbo ({ R.lit })); R.lit2 = T (hdrTex (w, h)); R.fLit2 = F (fbo ({ R.lit2 })); R.scene = T (hdrTex (w, h)); R.fScene = F (fbo ({ R.scene }));
+    { const int sw = std::max (2, w >> 1), sh2 = std::max (2, h >> 1); R.sA = T (hdrTex (sw, sh2)); R.fSA = F (fbo ({ R.sA })); R.sB = T (hdrTex (sw, sh2)); R.fSB = F (fbo ({ R.sB })); }
+    for (int i = 0; i < 2; ++i) { R.hist[i] = T (hdrTex (w, h)); R.fHist[i] = F (fbo ({ R.hist[i] })); }
+    int mw = w, mh = h;
+    for (int i = 0; i < 6; ++i) { mw = std::max (2, mw >> 1); mh = std::max (2, mh >> 1); R.down[i] = T (hdrTex (mw, mh)); R.fDown[i] = F (fbo ({ R.down[i] })); R.up[i] = T (hdrTex (mw, mh)); R.fUp[i] = F (fbo ({ R.up[i] })); }
+    R.final = T (tex2d (w, h, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, GL_LINEAR)); R.fFinal = F (fbo ({ R.final }));
+    hasPrev = false;
+}
+static D halton (int i, int b) { D f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = i / b; } return r; }
+
+void drawScene (const std::vector<float>& dens, bool shadow)
+{
+    U ("uTerrain", 1); const D cz = CAM.pos[2];
+    for (auto& kv : chunks) { const Chunk& c = *kv.second; if (shadow ? (c.cz * CS > cz + 68 || c.cz * CS + CS < cz - 20) : c.cz * CS + CS < cz - 3) continue; drawTerrain (c); }
+    U ("uTerrain", 0);
+    for (int t = 0; t < NT; ++t)
+    {
+        const size_t i = (size_t) t; if (shadow && shadowSkip[i]) continue;
+        const D d = dens[(size_t) lodOf[i]]; if (d <= 0) continue;
+        U ("uDens", d); U ("uFar", isG[i] || isFlower[i] ? 56 : 0); drawMesh (MESH[i].gl);
+    }
+}
+
+GLuint wdTex = 0; std::string wdKey;
+// One frame into RT.final. w and h are the size it is worked out at.
+void draw (int w, int h)
+{
+    if (RT.w != w || RT.h != h) makeTargets (w, h);
+    Targets& R = RT; const Quality& Q = QL(); const Env E = ENV(); ++frameN;
+    const bool taa = Q.taa; const D jx = taa ? (halton (frameN % 16 + 1, 2) - .5) * 2 / w : 0, jy = taa ? (halton (frameN % 16 + 1, 3) - .5) * 2 / h : 0;
+    const D fov = .95; const M4 proj = m4::persp (fov, (D) w / h, .08, 260, jx, jy), projU = m4::persp (fov, (D) w / h, .08, 260), view = m4::look (CAM.pos, CAM.tgt, CAM.up),
+        VP = m4::mul (proj, view), VPu = m4::mul (projU, view), IVP = m4::inv (VP);
+    const V3 moonD = E.moonD;
+    glDepthFunc (GL_LESS); glFrontFace (GL_CCW); glColorMask (GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE); glEnable (GL_PROGRAM_POINT_SIZE);
+    // moon shadow map
+    if (Q.shadow && (shFrame++ % Q.shEvery == 0 || ! hasPrev))
+    {
+        const V3 c { CAM.pos[0] + CAM.fwd[0] * 24, CAM.pos[1], CAM.pos[2] + CAM.fwd[2] * 24 };
+        const M4 lv = m4::look (v3::add (c, v3::mul (moonD, 90)), c, { 0, 1, 0 }), lp = m4::ortho (-40, 40, -40, 40, 10, 190), lvp = m4::mul (lp, lv);
+        shM = m4::mul (M4 { .5f, 0, 0, 0, 0, .5f, 0, 0, 0, 0, .5f, 0, .5f, .5f, .5f, 1 }, lvp);
+        target (fSh); glEnable (GL_DEPTH_TEST); glDepthMask (GL_TRUE); glDisable (GL_BLEND); glClear (GL_DEPTH_BUFFER_BIT); glEnable (GL_POLYGON_OFFSET_FILL); glPolygonOffset (2, 4);
+        use (PR.sh); U ("uZMax", 74); U ("uVP", lvp); U ("uT", t); U ("uSway", E.sway); U ("uCam", CAM.pos); UT ("uC", texC); U ("uFar", 0);
+        drawScene (E.dens, true); glDisable (GL_POLYGON_OFFSET_FILL);
+    }
+    // surfaces
+    target (R.fG); glEnable (GL_DEPTH_TEST); glDepthMask (GL_TRUE); glDisable (GL_BLEND); glDisable (GL_CULL_FACE); glClearColor (0, 0, 0, 0); glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    auto pal = [&] { U ("uHue", E.hue); U ("uSpread", E.spread); U ("uSat", E.sat); };
+    auto wv = [&]
+    {
+        float wvs[8], sk[16]; for (int i = 0; i < 4; ++i) { wvs[i * 2] = (float) W.waves[i][0]; wvs[i * 2 + 1] = (float) W.waves[i][1]; } for (int i = 0; i < 8; ++i) { sk[i * 2] = (float) W.sh[i][0]; sk[i * 2 + 1] = (float) W.sh[i][1]; }
+        UA ("uWv", wvs); U ("uWaveAmt", E.waveAmt); U ("uEmber", V.ember * 1.6); U ("uLantern", V.lantern * 1.5); UA ("uMus", E.mus); U ("uMusG", E.mus[3]); U ("uCreat", 1); U ("uGGrass", V.ggrass); U ("uRoots", V.roots * 1.6);
+        U ("uIvy", V.ivy); U ("uVines", .4 + V.vines); U ("uVineCol", V.vinecol); U ("uIvyD", V.ivyd * 1.25); U ("uT", t); UA ("uSk", sk);
+        U ("uPu", { .25 + V.pbs * V.pbs * 5, V.pbd * .92, V.pdim * .9, (5 + V.pspd * 30) * (.25 + V.ptail * V.ptail * 5) }); U ("uPM", { (D) PMV[0], (D) PMV[1], (D) PMV[2], (D) PMV[3] }); U ("uPE", PMV[4]); U ("uBeat", W.beat); U ("uStartle", W.startle);
+    };
+    use (PR.obj); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); U ("uSway", E.sway); UT ("uA", texA); UT ("uN", texN); UT ("uC", texC); U ("uCapDark", E.capDark); U ("uGill", V.gill * 3); U ("uRim", V.rim); U ("uSpots", V.spots * E.spotK);
+    U ("uCapGlow", V.cap * 2.2 + E.capGlow); U ("uMoss", V.moss); U ("uFlowerGlow", E.flowerGlow); U ("uDew", V.dew * 1.4); pal(); wv();
+    U ("uTerrain", 0); U ("uDens", 1); U ("uFar", 0); U ("uFly", 0);
+    if (V.roots > 0) for (auto& kv : chunks) { const Chunk& c = *kv.second; if (c.gl.roots.vao && c.cz * CS + CS > CAM.pos[2] - 3) drawMesh (c.gl.roots); }
+    for (int tyi : ORD)
+    {
+        const size_t i = (size_t) tyi; const D d = E.dens[(size_t) lodOf[i]]; if (d <= 0) continue;
+        U ("uDens", d); U ("uFar", isG[i] || isFlower[i] ? 56 : smallP[i] ? 75 : 0); U ("uFly", flyCode[i]); drawMesh (MESH[i].gl);
+    }
+    use (PR.ter); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("uA", texA); UT ("uN", texN); U ("uRelief", V.relief); U ("uPom", Q.pom); U ("uMossAmt", V.moss); pal(); U ("uTerrain", 1);
+    for (auto& kv : chunks) { const Chunk& c = *kv.second; if (c.cz * CS + CS < CAM.pos[2] - 3) continue; drawTerrain (c); }
+    std::vector<WaterP> segs;
+    for (int s = (int) std::floor ((CAM.pos[2] - 20) / SEG) - 2; s <= (int) std::floor ((CAM.pos[2] + 116) / SEG) + 2; ++s) { WaterP ws = waterSeg (s); if (ws->on && ws->box[3] > CAM.pos[2] - 20 && ws->box[1] < CAM.pos[2] + 116) segs.push_back (ws); }
+    float WBu[32] = {}, WLu[32] = {}; std::vector<WaterP> near8 = segs;
+    std::stable_sort (near8.begin(), near8.end(), [&] (const WaterP& p, const WaterP& q) { return std::abs (p->zc - CAM.pos[2] - 20) < std::abs (q->zc - CAM.pos[2] - 20); });
+    if (near8.size() > 8) near8.resize (8);
+    for (size_t i = 0; i < near8.size(); ++i) { const Water& ws = *near8[i]; for (size_t q = 0; q < 4; ++q) WBu[i * 4 + q] = (float) ws.box[q]; WLu[i * 4] = (float) ws.wl; WLu[i * 4 + 1] = ws.murk != 0 ? 1.4f : ws.big == 4 ? 1.2f : ws.pond || ws.big ? 1.0f : .7f; }
+    {
+        std::string key = wdKey; if (V.wmist > 0) { key.clear(); for (auto& ws : near8) key += std::to_string ((long) jsRound (ws->zc * 10)) + ","; }
+        if (! wdTex)
+        {
+            glGenTextures (1, &wdTex); glBindTexture (GL_TEXTURE_2D_ARRAY, wdTex); glTexImage3D (GL_TEXTURE_2D_ARRAY, 0, GL_R8, 64, 64, 8, 0, GL_RED, GL_UNSIGNED_BYTE, nullptr);
+            for (GLenum p : { GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER }) glTexParameteri (GL_TEXTURE_2D_ARRAY, p, GL_LINEAR); for (GLenum p : { GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T }) glTexParameteri (GL_TEXTURE_2D_ARRAY, p, GL_CLAMP_TO_EDGE);
+        }
+        if (key != wdKey)
+        {
+            wdKey = key; glBindTexture (GL_TEXTURE_2D_ARRAY, wdTex); glPixelStorei (GL_UNPACK_ALIGNMENT, 1);
+            for (size_t i = 0; i < near8.size(); ++i)
+            {
+                Water& ws = *near8[i];
+                if (ws.gl.dtex.empty()) { ws.gl.dtex.resize (4096); const D* B = ws.box; for (int j = 0; j < 64; ++j) for (int q = 0; q < 64; ++q) ws.gl.dtex[(size_t) (j * 64 + q)] = (uint8_t) std::max (0.0, std::min (255.0, jsRound (ws.dist (B[0] + (q + .5) / 64 * (B[2] - B[0]), B[1] + (j + .5) / 64 * (B[3] - B[1])) * 16 + 128))); }
+                glTexSubImage3D (GL_TEXTURE_2D_ARRAY, 0, 0, 0, (GLint) i, 64, 64, 1, GL_RED, GL_UNSIGNED_BYTE, ws.gl.dtex.data());
+            }
+            glPixelStorei (GL_UNPACK_ALIGNMENT, 4);
+        }
+    }
+    // light
+    glDisable (GL_DEPTH_TEST); glDepthMask (GL_FALSE);
+    auto G = [&] (int rw, int rh) { UT ("g0", R.g0.id); UT ("g1", R.g1.id); UT ("g2", R.g2.id); UT ("gD", R.gD.id); U ("uIVP", IVP); U ("uVPj", VP); U ("uCam", CAM.pos); U ("uRes", { (D) rw, (D) rh }); U ("uFrame", taa ? frameN % 64 : 0); };
+    auto SK = [&] { U ("uSkyA", E.skyA); U ("uSkyB", E.skyB); U ("uMoonD", moonD); U ("uMoonC", E.moonC); U ("uStars", V.stars); };
+    target (R.fLit); use (PR.light); UT ("uSh", shTex.id); U ("uShM", shM); U ("uSkyC", E.ambSky); U ("uGndC", E.ambGnd); U ("uAO", Q.ao); U ("uNeon", E.neon); U ("uShTex", 1.6 / SHN); G (w, h); SK(); pal(); fsq();
+    if (lightCount)
+    {
+        glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); use (PR.pl); U ("uV", view); U ("uDens", E.lightDens); U ("uReach", V.glow); U ("uGlowAmt", E.glowAmt); U ("uSteps", Q.steps); U ("uFogGlow", V.fglow * (.3 + V.fog * 2)); G (w, h); pal(); wv();
+        glEnable (GL_CULL_FACE); glCullFace (GL_BACK); glBindVertexArray (lightVAO); glDrawArraysInstanced (GL_TRIANGLES, 0, 36, lightCount); glDisable (GL_CULL_FACE); glDisable (GL_BLEND);
+    }
+    // water: mirrors what is on screen, shows the floor beneath
+    if (! segs.empty())
+    {
+        glBindFramebuffer (GL_READ_FRAMEBUFFER, R.fLit.id); glBindFramebuffer (GL_DRAW_FRAMEBUFFER, R.fLit2.id); glBlitFramebuffer (0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        target (R.fLit); glEnable (GL_BLEND); glBlendFunc (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        use (PR.water); U ("uVP", VP); UT ("uLit", R.lit2.id); U ("uT", t); U ("uRefl", V.refl); U ("uRip", V.rip * 2.2 + .25); U ("uSsr", Q.ssr); U ("uWGlow", V.wglow * 1.6); U ("uCamZ", CAM.pos[2]); G (w, h); SK(); pal();
+        for (auto& wp : segs)
+        {
+            Water& ws = *wp;
+            if (! ws.gl.vao)
+            {
+                glGenVertexArrays (1, &ws.gl.vao); glBindVertexArray (ws.gl.vao); glGenBuffers (1, &ws.gl.buf); glBindBuffer (GL_ARRAY_BUFFER, ws.gl.buf); const D* B = ws.box; const float y = (float) ws.wl;
+                const float q[12] = { (float) B[0], y, (float) B[1], (float) B[2], y, (float) B[1], (float) B[0], y, (float) B[3], (float) B[2], y, (float) B[3] };
+                glBufferData (GL_ARRAY_BUFFER, sizeof (q), q, GL_STATIC_DRAW); glEnableVertexAttribArray (0); glVertexAttribPointer (0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
+            }
+            U ("uCur", ws.cur); U ("uGlowK", ws.glow); U ("uMurk", ws.murk); U ("uFish", V.fish * (ws.big == 4 ? 1.6 : ws.big ? 1.2 : 0)); glBindVertexArray (ws.gl.vao); glDrawArrays (GL_TRIANGLE_STRIP, 0, 4);
+        }
+        glDisable (GL_BLEND);
+    }
+    // mist, god rays, sky
+    const bool rays = (Q.shadow && V.shafts > 0) || V.wmist > 0;
+    if (rays)
+    {
+        target (R.fSA); use (PR.shaft); UT ("uSh", shTex.id); U ("uShM", shM); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground); U ("uShSteps", Q.shaftSteps); U ("uT", t); U ("uShOn", Q.shadow && V.shafts > 0 ? 1 : 0);
+        G (R.sA.w, R.sA.h); UA ("uWB", WBu); UA ("uWL", WLu); U ("uWMist", V.wmist * 1.6); UT ("uWD", wdTex); fsq();
+        target (R.fSB); use (PR.blur); UT ("uS", R.sA.id); U ("uDir", { 1.0 / R.sA.w, 0 }); fsq(); target (R.fSA); use (PR.blur); UT ("uS", R.sB.id); U ("uDir", { 0, 1.0 / R.sA.h }); fsq();
+    }
+    target (R.fScene); use (PR.atmo); UT ("uLit", R.lit.id); UT ("uShaftT", R.sA.id); U ("uFogC", E.fogC); U ("uFogC2", E.fogC2); U ("uShaftC", E.shaftC); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground);
+    U ("uShaft", rays && Q.shadow ? V.shafts * 2 : 0); U ("uWMist", rays ? V.wmist * 1.6 : 0); U ("uBack", V.back * 1.6); G (w, h); SK(); pal(); fsq();
+    // spores and fireflies
+    glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); glBindVertexArray (emptyVAO);
+    use (PR.part); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); U ("uPx", h / (2 * std::tan (fov / 2))); U ("uHi", M.hi); U ("uHiAmt", E.hiAmt); U ("uDrift", .3 + V.sporedrift * 3); U ("uSize", .5 + V.sporesz * 2.2); U ("uStartle", W.startle); pal();
+    U ("uKind", 0); U ("uCount", jsRound (V.spores * V.spores * 5200)); glDrawArrays (GL_POINTS, 0, 5200); U ("uKind", 3); U ("uCount", jsRound (V.leaves * 260)); glDrawArrays (GL_POINTS, 0, 260); U ("uKind", 1); U ("uCount", jsRound (V.flies * 170)); glDrawArrays (GL_POINTS, 0, 170);
+    for (auto& wp : segs) { const Water& ws = *wp; if (ws.zc > CAM.pos[2] + 95) continue; U ("uKind", 2); U ("uCount", jsRound (V.fire * 300)); U ("uWat", { ws.xc, ws.wl, ws.zc, ws.pond ? std::max (ws.rx, ws.rz) * 1.1 : 7 }); glDrawArrays (GL_POINTS, 0, 300); }
+    glDisable (GL_BLEND);
+    // steady the edges over time
+    Tex src = R.scene;
+    if (taa) { const int cur = histI, prev = 1 - histI; target (R.fHist[cur]); use (PR.taa); UT ("uCur", R.scene.id); UT ("uHist", R.hist[prev].id); U ("uPrevVP", hasPrev ? prevVP : VPu); U ("uBlend", hasPrev ? .9 : 0); G (w, h); fsq(); src = R.hist[cur]; histI = prev; }
+    prevVP = VPu; hasPrev = true;
+    // glow and focus
+    Tex s = src; for (int i = 0; i < 6; ++i) { target (R.fDown[i]); use (PR.down); UT ("uS", s.id); U ("uPx", { 1.0 / s.w, 1.0 / s.h }); U ("uFirst", i == 0 ? 1 : 0); fsq(); s = R.down[i]; }
+    Tex u = R.down[5]; for (int i = 4; i >= 0; --i) { target (R.fUp[i]); use (PR.up); UT ("uS", u.id); UT ("uB", R.down[i].id); U ("uPx", { 1.0 / R.up[i].w, 1.0 / R.up[i].h }); U ("uMixK", .62); fsq(); u = R.up[i]; }
+    target (R.fFinal); use (PR.post); UT ("uS", src.id); UT ("uB1", R.down[0].id); UT ("uB2", R.down[1].id); UT ("uBl", R.up[0].id); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); U ("uBloom", V.bloom * .9 * E.bloomK); U ("uDof", V.dof); U ("uFocus", 5.5); U ("uExp", E.exposure); U ("uVig", .5); U ("uGrain", .012); U ("uT", t); U ("uSharp", taa ? .2 : 0); fsq();
+    // leave the card as the rest of the app expects it
+    glDepthMask (GL_TRUE); glDisable (GL_PROGRAM_POINT_SIZE); glBindVertexArray (0); glUseProgram (0);
+    for (int i = 7; i >= 0; --i) { glActiveTexture ((GLenum) (GL_TEXTURE0 + i)); glBindTexture (GL_TEXTURE_2D, 0); glBindTexture (GL_TEXTURE_2D_ARRAY, 0); }
+}

@@ -1,0 +1,64 @@
+</style></head><body>
+<div id="top">
+  <span class="g logo">GlowTag</span>
+  <span class="g w">arrange</span><span class="g w off">mix</span><span class="g w off">edit</span>
+  <span style="flex:1"></span>
+  <span class="g w" style="font-size:26px">play</span><span class="g w off" style="font-size:26px">stop</span>
+  <span class="g w">124.0</span>
+  <span style="flex:1"></span>
+  <span id="dots"></span>
+  <span class="g w">visual</span><span class="g w off" id="rainbow" style="cursor:pointer" title="every control in its own colour">rainbow</span><span class="g w off">settings</span>
+</div>
+<div id="row2">
+  <div class="card" id="modes"><div class="cap">Mode</div>
+    <div class="ml"><span>ink</span><span>liquid</span><span>sand</span><span>bloom</span><span>kaleido</span><span>lotus</span><span>picture</span><span>tv</span><span>inkwell</span><span>fluids</span><span class="on">forest</span></div>
+    <div class="ch" style="margin-top:auto"><span class="on">controls</span><span>routing</span></div>
+  </div>
+  <div class="card" id="looks"><div class="cap">Look <span class="sub">a real 3D forest</span></div>
+    <div class="lk" id="lk"></div>
+    <div id="look-note"></div>
+  </div>
+  <div class="card" id="looks2" style="flex:1;display:flex;flex-direction:column"><div class="cap">The forest <span class="sub">what kind of place</span></div>
+    <div class="lk" id="fk"></div>
+    <div id="form-note" class="note"></div>
+  </div>
+  <div class="card" id="src"><div class="cap">Music</div>
+    <div class="ch" id="msrc"><span data-v="demo" class="on">demo beat</span><span data-v="file">your file</span><span data-v="quiet">quiet</span></div>
+    <div class="meters"><div class="meter"><div class="lamp" id="mL"></div>lows</div><div class="meter"><div class="lamp" id="mM"></div>mids</div><div class="meter"><div class="lamp" id="mH"></div>highs</div><div class="meter"><div class="lamp" id="mB"></div>hit</div></div>
+    <div class="ch" id="qual"><span class="lab">quality</span><span data-v="auto" class="on">auto</span><span data-v="low">low</span><span data-v="medium">medium</span><span data-v="high">high</span><span data-v="xhigh">extra high</span></div>
+    <div class="hint">F fills the window, space pauses, 1 to 5 change the look.</div>
+    <input type="file" id="file" accept="audio/*" style="display:none">
+  </div>
+</div>
+<div id="main">
+  <div id="left">
+    <div class="card"><div class="cap">How they glow <span class="sub">every cap is a real light</span></div><div class="fg" id="c-emit"></div></div>
+    <div class="card"><div class="cap">Pulse <span class="sub">each kind of light has its own</span></div><div id="pgrid"></div><div class="fg one" id="c-pulse"></div></div>
+    <div class="card"><div class="cap">Music in the glow <span class="sub">what drives each part</span></div><div id="mgrid"></div><div class="fg one" id="c-mglow"></div></div>
+    <div class="card"><div class="cap">Light and air <span class="sub">subtle and steady</span></div><div class="fg" id="c-light"></div></div>
+  </div>
+  <div id="screen"><canvas id="cv"></canvas><span class="g" id="fill">fill window</span><span id="fps"></span><span class="g" id="bench">speed test</span><pre id="benchout" hidden></pre><div id="err"></div></div>
+</div>
+<div id="bottom">
+  <div class="card"><div class="cap">What grows <span class="sub">mushrooms and trees</span></div>
+    <div class="pr"><span class="lab">caps</span><div class="pk" id="capk"></div></div>
+    <div class="pr"><span class="lab">trees</span><div class="pk" id="treek"></div></div>
+    <div class="fg" id="c-shape"></div></div>
+  <div class="card"><div class="cap">The floor <span class="sub">moss and undergrowth</span></div><div class="fg one" id="c-under"></div></div>
+  <div class="card" id="wcard"><div class="cap">Ponds and creeks <span class="sub">you pass one every so often</span></div>
+    <div class="pr"><span class="lab">ponds</span><div class="pk" id="pondk"></div></div>
+    <div class="pr"><span class="lab">creeks</span><div class="pk" id="creekk"></div></div>
+    <div class="ch"><span id="wany" class="on">as they come</span><span id="wnext">go to the next water ›</span></div>
+    <div class="fg" id="c-water"></div></div>
+  <div class="card"><div class="cap">Places <span class="sub">the forest changes as you walk</span></div><div class="ch" id="placek"></div><div class="ch"><span id="pnext">go to the next place ›</span><span id="lakego">go to a lake ›</span><span id="lnext" style="cursor:pointer">next landmark ›</span><span id="pnow" style="opacity:.6"></span></div><div class="fg one" id="c-place"></div></div>
+  <div class="card"><div class="cap">Glowing plants <span class="sub">small lights low and high</span></div><div class="fg one" id="c-gplant"></div></div>
+  <div class="card"><div class="cap">Creatures <span class="sub">in the air</span></div><div class="fg one" id="c-creat"></div></div>
+  <div class="card"><div class="cap">Camera and air <span class="sub">lens and spores</span></div><div class="fg one" id="c-spore"></div></div>
+  <div class="card"><div class="cap">The land and the walk <span class="sub">always forward</span></div><div class="fg one" id="c-motion"></div></div>
+  <div class="card"><div class="cap">Music <span class="sub">what the sound moves</span></div><div class="fg one" id="c-music"></div></div>
+  <div class="card"><div class="cap">Colour</div><div class="fg one" id="c-colour"></div></div>
+</div>
+<script>
+'use strict';
+/*JS*/
+</script></body></html>

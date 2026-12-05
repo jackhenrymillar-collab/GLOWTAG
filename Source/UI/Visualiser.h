@@ -30,7 +30,7 @@ namespace Vis
        #undef Y
         count }; };
 
-    enum Style { ink, liquid, sand, bloom, kaleido, lotus, pictureStyle, tvStyle, inkwell, numStyles };
+    enum Style { ink, liquid, sand, bloom, kaleido, lotus, pictureStyle, tvStyle, inkwell, forest, numStyles };
     enum Source { sKick, sSnare, sHat, sBig, sTrans, sLow, sMid, sHigh, sLevel, numSources };
     enum Dest { dPulse, dFlash, dSpin, dStir, dBurst, dHue, dLight, dM1, dM2, dM3, dM4, dM5, dM6, numDests };
     constexpr int numMacros = 6;
@@ -238,6 +238,7 @@ private:
     juce::uint32 lastPointerMove = 0;
     bool chromeShown = true;                    // the "show controls" word fades when the pointer rests
     int page = 0;                               // controls / routing
+    int forestPage = 0;                         // which half of the forest's faders the cards show
     bool draggingPicture = false;
     int seenGeneration = -1;
     struct Cell { float from = 1.0f, y = 0.0f; bool was = false, moved = false, started = false; } cell;   // a matrix socket being worked

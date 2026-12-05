@@ -50,11 +50,19 @@ lines = ['// Made by tools/visualiser/extract.py from the mockup. Do not edit by
          '// X (name, default, label, format): the faders.   Y (name, default): the word choices.',
          '#define VIS_FADERS(X) \\']
 lines += ['    X (%s, %sf, "%s", %s) \\' % (k, d if '.' in d else d + '.0', lab, fmt) for k, d, lab, fmt in params]
+# Forest's faders and choices come from its own mockup (tools/visualiser/forest, baked into ForestTables.inc). They go
+# at the end, in the forest's own order, each name with f_ in front (the forest has a "stars" and a "hue" too).
+forest = re.findall(r'^ X\((\w+), ([-.\d]+)f, "([^"]+)", "(\w+)", "(\w+)"\)', (out / 'Forest/ForestTables.inc').read_text(), re.M)
+assert forest, 'forest faders'
+lines += ['    X (f_%s, %sf, "%s", %s) \\' % (k, d, lab, 'hue' if k == 'hue' else 'pct') for k, d, lab, card, pic in forest]
+forestWords = [('flook', 0), ('fform', 0), ('fcap', 0), ('ftree', 0), ('fwater', 0), ('fplace', 0), ('fqual', 0), ('fshape', 0),
+               ('fpulse1', 0), ('fpulse2', 0), ('fpulse3', 0), ('fpulse4', 0), ('fpulse5', 0), ('fwith1', 0), ('fwith2', 3), ('fwith3', 0), ('fwith4', 4)]
 lines += ['', '#define VIS_CHOICES(Y) \\']
 lines += ['    Y (%s, %s) \\' % (k, d) for k, d in words]
+lines += ['    Y (%s, %d) \\' % (k, d) for k, d in forestWords]
 lines += ['']
 (out / 'VisualiserParams.inc').write_text('\n'.join(lines) + '\n')
-print(len(params), 'faders,', len(words), 'choices')
+print(len(params) + len(forest), 'faders,', len(words) + len(forestWords), 'choices')
 
 # The picture buttons (look and form of each mode): the mockup's line drawings, worked out by
 # running its own drawing code, so the app shows exactly the same pictures.
