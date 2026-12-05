@@ -8,7 +8,7 @@ struct Vals {
 int look = 0, form = 0, quality = 0, qAuto = 2, capKind = 0, treeKind = 0, wpick = 0, placeLock = 0;
 int PMV[5] = { 0, 0, 0, 0, 0 }, MG[4] = { 0, 3, 0, 4 };
 D scale = 1, t = 0, fpsA = 60, qT = 0;
-const Quality& QL() const { return QLV[quality == 0 ? qAuto : quality - 1]; }
+const Quality& QL() const { return QLV[quality == 0 ? qAuto : std::min (quality - 1, 3)]; }      // 5, native size, is drawn like extra
 
 struct Music { D swell = 0, eLo = 0, eHi = 0, lo = 0, mi = 0, hi = 0, loud = 0, hit = 0, lastHit = 0; } M;
 void music (D dt, D lo, D mi, D hi, D hit)
@@ -133,7 +133,7 @@ unsigned int step (const Params& p, D dt, int outW, int outH)
     std::memcpy (&V, p.v, sizeof (V));
     look = std::min (std::max (p.look, 0), numLooks - 1); form = std::min (std::max (p.form, 0), numForms - 1); capKind = std::min (std::max (p.cap, 0), 8); treeKind = std::min (std::max (p.tree, 0), 7);
     const int oldPick = wpick; wpick = std::min (std::max (p.water, 0), 16); placeLock = std::min (std::max (p.place, 0), NP);
-    if (std::min (std::max (p.quality, 0), 4) != quality) { quality = std::min (std::max (p.quality, 0), 4); scale = 1; qAuto = 2; qT = t + 3; }
+    if (std::min (std::max (p.quality, 0), 5) != quality) { quality = std::min (std::max (p.quality, 0), 5); scale = 1; qAuto = 2; qT = t + 3; }
     for (int i = 0; i < 5; ++i) PMV[i] = std::min (std::max (p.pulse[i], 0), 3); for (int i = 0; i < 4; ++i) MG[i] = std::min (std::max (p.glowWith[i], 0), 4);
     testCam = p.testCamera; for (int i = 0; i < 6; ++i) camT[i] = p.camera[i];
     const D aspect = (D) outW / std::max (1, outH); wideK = std::max (1.0, aspect / (16.0 / 9.0));
@@ -150,9 +150,13 @@ unsigned int step (const Params& p, D dt, int outW, int outH)
     // how fast it is going: on auto, step the quality down when it cannot keep up
     fpsA = fpsA * .95 + (1 / std::max (dt, .001)) * .05;
     if (quality == 0 && t - qT > 2.5) { qT = t; if (fpsA < 34 && qAuto > 0) --qAuto; else if (fpsA < 34 && scale > .5) scale *= .85; }
+    // The size it is worked out at: up to 1080 lines times the sharpness chosen, or (native) every pixel it is shown
+    // with. Then it is brought to the size it is shown at and sharpened.
+    const int ow = std::min (8192, std::max (64, outW)), oh = std::min (8192, std::max (64, outH));
     const D k = scale * QL().s, base = std::min (1080, std::max (540, outH));
-    const int h = std::max (64, (int) jsRound (base * k)), w = std::min (6000, std::max (64, (int) jsRound (h * aspect)));
+    int h = std::max (64, (int) jsRound (base * k)), w = std::min (8192, std::max (64, (int) jsRound (h * aspect)));
+    if (quality == 5 || (std::abs (h - oh) <= 2 && std::abs (w - ow) <= 2)) { w = ow; h = oh; }
     draw (w, h);
-    return RT.final.id;
+    return present (ow, oh);
 }
 int lastJumpPick = 0;

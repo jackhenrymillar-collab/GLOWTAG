@@ -7,7 +7,7 @@ using namespace juce::gl;
 
 namespace Vis
 {
-static_assert (F::f_mcol - F::f_gill + 1 == Forest::K::count, "the forest's faders sit together, in the forest's own order");
+static_assert (F::f_sharp - F::f_gill + 1 == Forest::K::count, "the forest's faders sit together, in the forest's own order");
 
 static const char* const forestOutShader = R"GLSL(#version 330 core
 in vec2 uv;out vec4 o;uniform sampler2D tex;uniform float gain;

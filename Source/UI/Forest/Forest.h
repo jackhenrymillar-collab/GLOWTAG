@@ -34,7 +34,7 @@ namespace Forest
         int cap = 0, tree = 0;                      // 0 mixed, else one kind only
         int water = 0;                              // 0 as it comes, 1-6 a pond, 7-12 a creek, 13 lake, 14 marsh, 15 river, 16 great lake
         int place = 0;                              // 0 as they come, else one place only
-        int quality = 0;                            // 0 auto, 1 low, 2 medium, 3 high, 4 extra high
+        int quality = 0;                            // 0 auto, 1 low, 2 medium, 3 high, 4 extra high, 5 native (every pixel of the screen)
         int pulse[5] = { 0, 0, 0, 0, 0 };           // mushrooms, small plants, ivy and roots, vines and lanterns, embers: steady, breathe, beat, shockwave
         int glowWith[4] = { 0, 3, 0, 4 };           // rim, spots, cap, gills: off, lows, mids, highs, loudness
         float lo = 0, mid = 0, hi = 0;              // the music right now, each 0 to 1

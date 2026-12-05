@@ -90,13 +90,13 @@ void Scene::destroy()
     if (impl == nullptr) return;
     Engine& e = impl->e;
     for (auto& kv : e.chunks) e.freeChunk (*kv.second);
-    e.releaseWaters(); e.freeTargets();
+    e.releaseWaters(); e.freeTargets(); e.freeOut();
     for (auto& s : e.MESH) e.freeMesh (s.gl);
     for (GLuint* t : { &e.texA, &e.texN, &e.texC, &e.wdTex, &e.shTex.id }) if (*t) glDeleteTextures (1, t);
     if (e.fSh.id) glDeleteFramebuffers (1, &e.fSh.id);
     for (GLuint* b : { &e.lightBuf, &e.terrainIB, &e.zeroInst }) if (*b) glDeleteBuffers (1, b);
     for (GLuint* v : { &e.lightVAO, &e.emptyVAO }) if (*v) glDeleteVertexArrays (1, v);
-    for (Engine::Prog* p : { &e.PR.obj, &e.PR.ter, &e.PR.sh, &e.PR.light, &e.PR.pl, &e.PR.water, &e.PR.atmo, &e.PR.part, &e.PR.taa, &e.PR.shaft, &e.PR.blur, &e.PR.down, &e.PR.up, &e.PR.post }) if (p->p) glDeleteProgram (p->p);
+    for (Engine::Prog* p : { &e.PR.obj, &e.PR.ter, &e.PR.sh, &e.PR.light, &e.PR.pl, &e.PR.water, &e.PR.atmo, &e.PR.part, &e.PR.taa, &e.PR.shaft, &e.PR.blur, &e.PR.down, &e.PR.up, &e.PR.post, &e.PR.ups, &e.PR.cas }) if (p->p) glDeleteProgram (p->p);
     impl.reset();
 }
 

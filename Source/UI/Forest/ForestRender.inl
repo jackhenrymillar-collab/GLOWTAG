@@ -2,7 +2,7 @@
 // the drawing half of 06_chunks.js and 08_render.js). Included inside the body of Forest::Engine.
 
 // ---- texture maps, painted once at start-up: colour + height, then bump + roughness + crevice shade
-static constexpr int TEXN = 1024, CUTN = 512, NMAT = 7, NCUT = 5;
+static constexpr int TEXN = 2048, CUTN = 1024, NMAT = 7, NCUT = 5;
 GLuint texA = 0, texN = 0, texC = 0;
 GLuint arrayTex (int n, int layers)
 {
@@ -10,7 +10,8 @@ GLuint arrayTex (int n, int layers)
     int lv = 0; for (int s = n; s >= 1; s >>= 1, ++lv) glTexImage3D (GL_TEXTURE_2D_ARRAY, lv, GL_RGBA8, s, s, layers, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     glTexParameteri (GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, lv - 1);
     glTexParameteri (GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri (GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    GLfloat most = 1; glGetFloatv (0x84FF, &most); if (glGetError() == GL_NO_ERROR && most > 1) glTexParameterf (GL_TEXTURE_2D_ARRAY, 0x84FE, std::min (8.0f, most));
+    GLfloat most = 1; glGetFloatv (0x84FF, &most); if (glGetError() == GL_NO_ERROR && most > 1) glTexParameterf (GL_TEXTURE_2D_ARRAY, 0x84FE, std::min (16.0f, most));      // stays crisp seen at a low angle
+    glTexParameterf (GL_TEXTURE_2D_ARRAY, GL_TEXTURE_LOD_BIAS, -0.4f);                                                                    // a little finer than the card would pick: the frame smoothing takes the shimmer out
     return t;
 }
 void paintLayers (Prog& pr, GLuint t, int n, int layers, GLuint uA)
@@ -137,9 +138,18 @@ void releaseWaters() { for (auto& kv : segCache) { auto& g = kv.second->gl; if (
 void clearChunks() { for (auto& kv : chunks) freeChunk (*kv.second); chunks.clear(); worldReset(); wdKey.clear(); }
 
 // ---- programs and targets
-struct { Prog obj, ter, sh, light, pl, water, atmo, part, taa, shaft, blur, down, up, post; } PR;
+struct { Prog obj, ter, sh, light, pl, water, atmo, part, taa, shaft, blur, down, up, post, ups, cas; } PR;
 Tex shTex; Fbo fSh; M4 shM = m4::ortho (-1, 1, -1, 1, 0, 1), prevVP; bool hasPrev = false; int frameN = 0, histI = 0, shFrame = 0;
-static constexpr int SHN = 2048;
+int SHN = 0;
+// the moon's shadow map: twice as fine on high and above
+void ensureShadow (int n)
+{
+    if (n == SHN) return;
+    if (shTex.id) glDeleteTextures (1, &shTex.id); if (fSh.id) glDeleteFramebuffers (1, &fSh.id);
+    SHN = n; shTex = tex2d (SHN, SHN, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, GL_LINEAR);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE); glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+    fSh = fbo ({}, &shTex); hasPrev = false;
+}
 bool makePrograms()
 {
     namespace S = ForestShaders; const std::initializer_list<const char*> ATTR { "aP", "aN", "aUV", "aE", "iA", "iB", "iC" };
@@ -157,10 +167,49 @@ bool makePrograms()
     ok = makeProg (PR.down, S::FSV, S::DOWN_FS, {}, "glow down") && ok;
     ok = makeProg (PR.up, S::FSV, S::UP_FS, {}, "glow up") && ok;
     ok = makeProg (PR.post, S::FSV, S::POST_FS, {}, "finish") && ok;
-    shTex = tex2d (SHN, SHN, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, GL_LINEAR);
-    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE); glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-    fSh = fbo ({}, &shTex);
+    ok = makeProg (PR.ups, S::FSV, UPS_FS, {}, "upscale") && ok;
+    ok = makeProg (PR.cas, S::FSV, CAS_FS, {}, "sharpen") && ok;
+    ensureShadow (2048);
     return ok;
+}
+// ---- the picture at the screen's own size. The forest is worked out at its own size (see step), then brought to
+// the size it is shown at with a filter that keeps edges (Catmull-Rom, held between the nearest texels so it
+// cannot ring), and sharpened by how much its surroundings can take (contrast adaptive), by the Sharpness fader.
+static constexpr const char* UPS_FS = R"GLSL(#version 330 core
+uniform sampler2D uS;uniform vec2 uSrc,uDst;uniform float uPlain;out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy/uDst;if(uPlain>.5){o=vec4(texture(uS,uv).rgb,1.);return;}
+ vec2 sp=uv*uSrc,tc=floor(sp-.5)+.5,f=sp-tc;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f);vec2 w12=w1+w2,t0=(tc-1.)/uSrc,t3=(tc+2.)/uSrc,t12=(tc+w2/w12)/uSrc;
+ vec3 r=texture(uS,vec2(t0.x,t0.y)).rgb*w0.x*w0.y+texture(uS,vec2(t12.x,t0.y)).rgb*w12.x*w0.y+texture(uS,vec2(t3.x,t0.y)).rgb*w3.x*w0.y
+ +texture(uS,vec2(t0.x,t12.y)).rgb*w0.x*w12.y+texture(uS,vec2(t12.x,t12.y)).rgb*w12.x*w12.y+texture(uS,vec2(t3.x,t12.y)).rgb*w3.x*w12.y
+ +texture(uS,vec2(t0.x,t3.y)).rgb*w0.x*w3.y+texture(uS,vec2(t12.x,t3.y)).rgb*w12.x*w3.y+texture(uS,vec2(t3.x,t3.y)).rgb*w3.x*w3.y;
+ vec3 a=texture(uS,tc/uSrc).rgb,b=texture(uS,(tc+vec2(1.,0.))/uSrc).rgb,c=texture(uS,(tc+vec2(0.,1.))/uSrc).rgb,d=texture(uS,(tc+1.)/uSrc).rgb;
+ o=vec4(clamp(r,min(min(a,b),min(c,d)),max(max(a,b),max(c,d))),1.);}
+)GLSL";
+static constexpr const char* CAS_FS = R"GLSL(#version 330 core
+uniform sampler2D uS;uniform vec2 uPx;uniform float uK,uStep;out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy*uPx,q=uPx*uStep;vec3 e=texture(uS,uv).rgb,a=texture(uS,uv-vec2(0.,q.y)).rgb,b=texture(uS,uv-vec2(q.x,0.)).rgb,c=texture(uS,uv+vec2(q.x,0.)).rgb,d=texture(uS,uv+vec2(0.,q.y)).rgb;
+ vec3 mn=min(e,min(min(a,b),min(c,d))),mx=max(e,max(max(a,b),max(c,d)));
+ vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));vec3 w=amp*(-1./mix(12.,3.6,uK));
+ o=vec4(clamp((e+(a+b+c+d)*w)/(1.+4.*w),0.,1.),1.);}
+)GLSL";
+struct { int w = 0, h = 0; Tex a, b; Fbo fa, fb; } OUT;
+void freeOut() { for (GLuint* t : { &OUT.a.id, &OUT.b.id }) if (*t) glDeleteTextures (1, t); for (GLuint* f : { &OUT.fa.id, &OUT.fb.id }) if (*f) glDeleteFramebuffers (1, f); OUT = {}; }
+// From the finished frame to the texture that is shown, ow x oh
+GLuint present (int ow, int oh)
+{
+    const D k = V.sharp * (QL().taa ? 1 : .5); const bool same = ow == RT.w && oh == RT.h;      // gentler on low, which has no frame smoothing to hide the grain
+    if (same && k < .01) return RT.final.id;
+    if (OUT.w != ow || OUT.h != oh)
+    {
+        freeOut(); OUT.w = ow; OUT.h = oh;
+        OUT.a = tex2d (ow, oh, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, GL_LINEAR); OUT.fa = fbo ({ OUT.a }); OUT.b = tex2d (ow, oh, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, GL_LINEAR); OUT.fb = fbo ({ OUT.b });
+    }
+    glDisable (GL_DEPTH_TEST); glDisable (GL_BLEND); glDisable (GL_CULL_FACE);
+    GLuint from = RT.final.id;
+    if (! same) { target (k < .01 ? OUT.fb : OUT.fa); use (PR.ups); UT ("uS", from); U ("uSrc", { (D) RT.w, (D) RT.h }); U ("uDst", { (D) ow, (D) oh }); U ("uPlain", oh <= RT.h ? 1 : 0); fsq(); from = OUT.a.id; }
+    if (k >= .01) { target (OUT.fb); use (PR.cas); UT ("uS", from); U ("uPx", { 1.0 / ow, 1.0 / oh }); U ("uK", k); U ("uStep", std::min (2.0, std::max (1.0, (D) oh / RT.h))); fsq(); }
+    glBindVertexArray (0); glUseProgram (0); glActiveTexture (GL_TEXTURE0); glBindTexture (GL_TEXTURE_2D, 0);
+    return OUT.b.id;
 }
 struct Targets
 {
@@ -202,6 +251,7 @@ GLuint wdTex = 0; std::string wdKey;
 void draw (int w, int h)
 {
     if (RT.w != w || RT.h != h) makeTargets (w, h);
+    ensureShadow ((quality == 0 ? qAuto : std::min (quality - 1, 3)) >= 2 ? 4096 : 2048);
     Targets& R = RT; const Quality& Q = QL(); const Env E = ENV(); ++frameN;
     const bool taa = Q.taa; const D jx = taa ? (halton (frameN % 16 + 1, 2) - .5) * 2 / w : 0, jy = taa ? (halton (frameN % 16 + 1, 3) - .5) * 2 / h : 0;
     const D fov = .95; const M4 proj = m4::persp (fov, (D) w / h, .08, 260, jx, jy), projU = m4::persp (fov, (D) w / h, .08, 260), view = m4::look (CAM.pos, CAM.tgt, CAM.up),

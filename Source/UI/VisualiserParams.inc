@@ -433,6 +433,7 @@
     X (f_sat, 0.85f, "Saturation", pct) \
     X (f_hdrift, 0.0f, "Hue drift", pct) \
     X (f_mcol, 0.3f, "Colour on hits", pct) \
+    X (f_sharp, 0.5f, "Sharpness", pct) \
 
 #define VIS_CHOICES(Y) \
     Y (surface, 0) \

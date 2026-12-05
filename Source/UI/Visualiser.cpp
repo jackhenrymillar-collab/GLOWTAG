@@ -1154,7 +1154,7 @@ struct Visualiser::Draw
             {
                 this_->settings.w[(size_t) key] = i;
                 // a forest look is a whole setting of its faders (as in its mockup)
-                if (style == forest && row == 0) for (int k = 0; k < Forest::K::count; ++k) this_->settings.v[(size_t) (F::f_gill + k)] = Forest::lookValue (i, k);
+                if (style == forest && row == 0) for (int k = 0; k < Forest::K::count; ++k) if (F::f_gill + k != F::f_sharp) this_->settings.v[(size_t) (F::f_gill + k)] = Forest::lookValue (i, k);
                 this_->edited = true; this_->changed();
             });
         }
@@ -3493,7 +3493,7 @@ struct Visualiser::Draw
         y = fWords ("creeks", C::fwater, { "crossing", "back", "left", "right", "braided", "widening" }, x, y, w, nc(), { 7, 8, 9, 10, 11, 12 });
         y = fWords ("caps", C::fcap, { "mixed", "domes", "flats", "cones", "parasols", "funnels", "bells", "puffballs", "morels" }, x, y, w, nc());
         y = fWords ("trees", C::ftree, { "mixed", "old trunks", "tree ferns", "pines", "broadleaf", "birches", "dead snags", "gnarled" }, x, y, w, nc());
-        y = fWords ("sharpness", C::fqual, { "auto", "low", "medium", "high", "extra" }, x, y, w, nc());
+        y = fWords ("sharpness", C::fqual, { "auto", "low", "medium", "high", "extra", "native" }, x, y, w, nc());
         y = fWords ("picture", C::fshape, { "fills the window", "16:9", "21:9", "32:9" }, x, y, w, nc());
         cap (S().w[C::fshape] == 0 ? "as wide as the window is, on any screen" : "kept to that shape, with black round it", x, y - 4.0f);
     }
@@ -4061,9 +4061,9 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     for (int k : { F::bplfo, F::bprate, F::bpsway, F::bwash, F::bhitk, F::bage, F::bwither, F::blean, F::bsap }) fader ("bloom", k);
     choice ("bloom", "colours", C::bcolour, 4); choice ("bloom", "sway with", C::bpsyon, 4); choice ("bloom", "hit", C::bhit, 3); choice ("bloom", "grows from", C::broot, 4);
     for (int k = F::whue; k <= F::wtshift; ++k) fader ("inkwell", k);
-    for (int k = F::f_gill; k <= F::f_mcol; ++k) fader ("forest", k);
+    for (int k = F::f_gill; k <= F::f_sharp; ++k) fader ("forest", k);
     choice ("forest", "look", C::flook, 5); choice ("forest", "form", C::fform, 5); choice ("forest", "caps", C::fcap, 9); choice ("forest", "trees", C::ftree, 8);
-    choice ("forest", "water", C::fwater, 17); choice ("forest", "place", C::fplace, 11); choice ("forest", "sharpness", C::fqual, 5); choice ("forest", "picture shape", C::fshape, 4);
+    choice ("forest", "water", C::fwater, 17); choice ("forest", "place", C::fplace, 11); choice ("forest", "sharpness", C::fqual, 6); choice ("forest", "picture shape", C::fshape, 4);
     choice ("forest", "mushrooms pulse", C::fpulse1, 4); choice ("forest", "small plants pulse", C::fpulse2, 4); choice ("forest", "ivy and roots pulse", C::fpulse3, 4);
     choice ("forest", "vines and lanterns pulse", C::fpulse4, 4); choice ("forest", "embers pulse", C::fpulse5, 4);
     choice ("forest", "rim with", C::fwith1, 5); choice ("forest", "spots with", C::fwith2, 5); choice ("forest", "cap with", C::fwith3, 5); choice ("forest", "gills with", C::fwith4, 5);

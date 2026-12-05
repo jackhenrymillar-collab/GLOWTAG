@@ -246,9 +246,14 @@ const PART_FS=COMMON+`in vec4 vC;in float vS;uniform sampler2D gD;uniform vec2 u
 void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;float sd=lin(texture(gD,gl_FragCoord.xy/uRes).r);float soft=smoothstep(0.,.3,sd-vC.w);
  if(r>1.)discard;float a=exp(-r*r*9.)*(1.-r)+.04*(1.-r)*(1.-r);o=vec4(vC.rgb*a*soft*min(1.,vS*.6),1.);}`;
 const TAA_FS=COMMON+POS+`uniform sampler2D uCur,uHist;uniform mat4 uPrevVP;uniform float uBlend;out vec4 o;
+// the last frame, read with a sharper (Catmull-Rom) filter, so fine detail is not smeared a little more every frame
+vec3 hcr(vec2 uv){vec2 sp=uv*uRes,tc=floor(sp-.5)+.5,f=sp-tc;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f);vec2 w12=w1+w2,t0=(tc-1.)/uRes,t3=(tc+2.)/uRes,t12=(tc+w2/w12)/uRes;
+ vec3 r=texture(uHist,vec2(t0.x,t0.y)).rgb*w0.x*w0.y+texture(uHist,vec2(t12.x,t0.y)).rgb*w12.x*w0.y+texture(uHist,vec2(t3.x,t0.y)).rgb*w3.x*w0.y
+ +texture(uHist,vec2(t0.x,t12.y)).rgb*w0.x*w12.y+texture(uHist,vec2(t12.x,t12.y)).rgb*w12.x*w12.y+texture(uHist,vec2(t3.x,t12.y)).rgb*w3.x*w12.y
+ +texture(uHist,vec2(t0.x,t3.y)).rgb*w0.x*w3.y+texture(uHist,vec2(t12.x,t3.y)).rgb*w12.x*w3.y+texture(uHist,vec2(t3.x,t3.y)).rgb*w3.x*w3.y;return max(r,vec3(0.));}
 void main(){vec2 uv=gl_FragCoord.xy/uRes;float d=texture(gD,uv).r;vec3 P=wpos(uv,d);vec4 q=uPrevVP*vec4(P,1.);vec2 pu=q.xy/q.w*.5+.5;
  vec3 c=texture(uCur,uv).rgb;vec3 mn=c,mx=c;vec2 px=1./uRes;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec3 s=texture(uCur,uv+vec2(x,y)*px).rgb;mn=min(mn,s);mx=max(mx,s);}
- float k=uBlend;if(pu.x<0.||pu.x>1.||pu.y<0.||pu.y>1.||q.w<=0.)k=0.;vec3 h=clamp(texture(uHist,pu).rgb,mn,mx);o=vec4(mix(c,h,k),1.);}`;
+ float k=uBlend;if(pu.x<0.||pu.x>1.||pu.y<0.||pu.y>1.||q.w<=0.)k=0.;vec3 h=clamp(hcr(pu),mn,mx);o=vec4(mix(c,h,k),1.);}`;
 const DOWN_FS=`uniform sampler2D uS;uniform vec2 uPx;uniform float uFirst;out vec4 o;void main(){vec2 uv=gl_FragCoord.xy*uPx*2.;vec3 c=texture(uS,uv+uPx*vec2(-1,-1)).rgb+texture(uS,uv+uPx*vec2(1,-1)).rgb+texture(uS,uv+uPx*vec2(-1,1)).rgb+texture(uS,uv+uPx*vec2(1,1)).rgb;c*=.25;
  if(uFirst>.5){c=min(c,vec3(40.));float l=dot(c,vec3(.3,.5,.2));c*=1./(1.+l*.05);}o=vec4(c,1.);}`;
 const UP_FS=`uniform sampler2D uS,uB;uniform vec2 uPx;uniform float uMixK;out vec4 o;void main(){vec2 uv=gl_FragCoord.xy*uPx;vec2 p=uPx*.75;

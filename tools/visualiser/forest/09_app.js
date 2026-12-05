@@ -11,7 +11,8 @@ const P={
  bloom:[.35,'Haze glow','c-spore','rings'],dof:[.3,'Soft focus','c-spore','dotsz'],spores:[.5,'Spores','c-spore','dots'],sporesz:[.4,'Spore size','c-spore','dotsz'],sporedrift:[.35,'Drift','c-spore','drift'],
  hills:[.45,'Hills','c-motion','hill'],mounds:[.6,'Mounds and hollows','c-motion','moss'],wind:[.5,'Winding path','c-motion','bend'],speed:[.3,'Speed','c-motion','speed'],eye:[.45,'Eye height','c-motion','eye'],tilt:[.5,'Look up','c-motion','tilt'],sway:[.4,'Sway','c-motion','sway'],bob:[.25,'Footsteps','c-motion','bob'],
  music:[.6,'With music','c-music','bars'],mhit:[.4,'Hits send a wave','c-music','rings'],mlunge:[.35,'Hits push forward','c-music','speed'],mhigh:[.5,'Highs sparkle','c-music','glit'],mmid:[.5,'Mids sway','c-music','sway'],mloud:[.4,'Loudness walks faster','c-music','speed'],
- hue:[.5,'Hue','c-colour','hue'],spread:[.6,'Colour range','c-colour','spread'],sat:[.85,'Saturation','c-colour','sat'],hdrift:[0,'Hue drift','c-colour','drift'],mcol:[.3,'Colour on hits','c-colour','rings']};
+ hue:[.5,'Hue','c-colour','hue'],spread:[.6,'Colour range','c-colour','spread'],sat:[.85,'Saturation','c-colour','sat'],hdrift:[0,'Hue drift','c-colour','drift'],mcol:[.3,'Colour on hits','c-colour','rings'],
+ sharp:[.5,'Sharpness','c-spore','size']};
 const V={};for(const k in P)V[k]=P[k][0];
 const REGEN={ptheme:1,wbig:1,lm:1,plen:1,trees:1,logs:1,hills:1,mounds:1,wind:1,wfreq:1,wmix:1,size:1,sizevar:1,tmush:1,clog:1};
 /*OLD_DRAW*/
