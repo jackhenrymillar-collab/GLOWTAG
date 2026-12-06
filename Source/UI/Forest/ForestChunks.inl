@@ -344,10 +344,10 @@ ChunkP buildChunk (int cx, int cz)
         H *= MH;
         const D y = hAt (x, z), wsc = rr (.78, 1.25) / MH, glow = rr (.55, 1);
         const D sd = put (TI.m[kind], { x, y, z, H, lyaw, wsc, hue, glow, lean, rank, rr (0, 1) }); const D er = LR;
-        if (std::fmod (sd * 7.31, 1.0) < .4 && H > .3) LT ({ x, y + .1 * H, z, .9 + H * .9, 2, .5, er, .05 });
+        if (std::fmod (sd * 7.31, 1.0) < .4 && H > .3) LT ({ x, y + .1 * H, z, .5 + H * 1.2, 2, .5, er, .05 });
         if (R() < .3) put (TI.moth, { x, y + H * rr (.5, 1.1), z, rr (.03, .05), 0, 1, hue, 1, rr (.4, 1.1) * std::min (2.0, .6 + H), R(), 0 });
         const Shape& m = MESH[(size_t) TI.m[kind]]; const D ly = m.ys * H, lx = lean * m.ys * m.ys * H;
-        LT ({ x + std::cos (lyaw) * lx, y + ly * .9, z - std::sin (lyaw) * lx, 1.3 + H * 2.8, hue, glow * std::min (1.6, .25 + H * .8), er, H * m.R * wsc });
+        LT ({ x + std::cos (lyaw) * lx, y + ly * .9, z - std::sin (lyaw) * lx, .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), er, H * m.R * wsc });
         return true;
     };
     for (int k = 0; k < 40; ++k)
@@ -395,7 +395,7 @@ ChunkP buildChunk (int cx, int cz)
                 if (! ok || W[w2 + 2] < .12 || std::abs (px - path (pz)) < .45 + H0 * .3 || nearTree (px, pz) < .15 || vilD (px, pz) < .3) continue;
                 const D H = H0 * MH, y = hAt (px, pz); const Shape& m = MESH[(size_t) TI.m[kind]]; const D ly = m.ys * H, lx = lean * m.ys * m.ys * H;
                 PUSH (TI.m[kind], { px, y, pz, H, lyaw, wsc, hu, glow, lean, sd, rank0, tint });
-                if (H > .3 || sd < .35) LT ({ px + std::cos (lyaw) * lx, y + ly * .9, pz - std::sin (lyaw) * lx, 1.3 + H * 2.8, hu, glow * std::min (1.6, .25 + H * .8), rank0, H * m.R * wsc });
+                if (H > .3 || sd < .35) LT ({ px + std::cos (lyaw) * lx, y + ly * .9, pz - std::sin (lyaw) * lx, .55 + H * 3.5, hu, glow * std::min (1.6, .25 + H * .8), rank0, H * m.R * wsc });
             }
         }
     }
@@ -684,7 +684,7 @@ ChunkP buildChunk (int cx, int cz)
                 const int kind = capK (ih (zi, q, 986));
                 const D hue = std::fmod (ih (std::floor (zi / 6.0), sd + 2, 987) + ih (zi, q, 988) * .08, 1.0), y = height (px, pz), wsc = (.8 + ih (zi, q, 989) * .5) / MH, glow = .6 + ih (zi, q, 990) * .4, rank = hq * .9;
                 PUSH (TI.m[kind], { px, y, pz, H, ih (zi, q, 979) * 6.28, wsc, hue, glow, ih (zi, q, 978) * .4, ih (zi, q, 977), rank, ih (zi, q, 976) });
-                if (hq < .3) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + m.ys * H * .9, pz, 1.3 + H * 2.8, hue, glow * std::min (1.6, .25 + H * .8), rank, H * m.R * wsc }); }
+                if (hq < .3) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + m.ys * H * .9, pz, .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), rank, H * m.R * wsc }); }
             }
             if (zi % 3 == 0) PUSH (TI.tvault[h1 < .5 ? 0 : 1], { x, g, z, .95 + h2 * .15, yw + (h1 - .5) * .2, 1, 0, 0, 0, h1, 0, .6 + h2 * .5 });
             if (zi % 9 == 0) { const D lx = x + (h1 < .5 ? -1 : 1) * (1.1 + h2 * .5), ly = g + 3.4 + h2 * .5; PUSH (TI.hlamp, { lx, ly, z, 1.5, h1 * 6.28, 1, 0, 1, 0, h1, 0, 1 }); LT ({ lx, ly + .3, z, 7.5, 3, .8, 0, .2 }); }
@@ -700,7 +700,7 @@ ChunkP buildChunk (int cx, int cz)
                 const D H = (tall ? .7 + ih (zi, q, 1004) * 1.1 : .1 + ih (zi, q, 1004) * ih (zi, q, 1005) * .7) * MH; const int kind = capK (ih (zi, q, 1006));
                 const D hue = std::fmod (ih (std::floor (zi / 5.0), sd + 2, 1007) + ih (zi, q, 1008) * .12, 1.0), wsc = (.8 + ih (zi, q, 1009) * .5) / MH, glow = .6 + ih (zi, q, 1010) * .4, rank = hq * .9;
                 PUSH (TI.m[kind], { px, y, pz, H, ih (zi, q, 1011) * 6.28, wsc, hue, glow, ih (zi, q, 1012) * .4, ih (zi, q, 1013), rank, ih (zi, q, 1014) });
-                if (tall || hq < .25) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + m.ys * H * .9, pz, 1.3 + H * 2.8, hue, glow * std::min (1.6, .25 + H * .8), rank, H * m.R * wsc }); }
+                if (tall || hq < .25) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + m.ys * H * .9, pz, .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), rank, H * m.R * wsc }); }
             }
         }
         if (isP (z, 10) && dn > .6)   // ruins: worn flagstones, now and then a gate arch, a pair of columns or a piece of wall, and fallen stones in the woods
@@ -870,7 +870,7 @@ ChunkP buildChunk (int cx, int cz)
             for (int k = 0; k < n; ++k)
             {
                 const D a = (D) k / n * 6.283 + q (-.1, .1), x = lm.x + std::cos (a) * rad, z = lm.z + std::sin (a) * rad, H = q (.5, .95); if (std::abs (x - path (z)) < .75) continue;
-                const D y = height (x, z); pin (TI.m[kind], { x, y, z, H, a, q (.9, 1.2), hue, q (.8, 1), q (0, .2), 0, Q() }); lt (x, y + H * m.ys * .9, z, 1.3 + H * 2.8, hue, .7, H * m.R);
+                const D y = height (x, z); pin (TI.m[kind], { x, y, z, H, a, q (.9, 1.2), hue, q (.8, 1), q (0, .2), 0, Q() }); lt (x, y + H * m.ys * .9, z, .55 + H * 3.5, hue, .7, H * m.R);
             }
             lt (lm.x, height (lm.x, lm.z) + .4, lm.z, 4.5, hue, .3, .5);
         }
@@ -946,8 +946,8 @@ ChunkP buildChunk (int cx, int cz)
     }
     for (int j = 0; j < 4; ++j) for (int i = 0; i < 4; ++i)
     {
-        const D n = gcell[j * 4 + i]; if (n < 25) continue; const D x = x0 + i * 4 + 2, z = z0 + j * 4 + 2;
-        LT ({ x, hAt (x, z) + .35, z, 3.2, 6, std::min (1.0, n / 160) * .5, 0, .6 });
+        const D n = gcell[j * 4 + i]; if (n < 8) continue; const D x = x0 + i * 4 + .6 + ih (cx * 4 + i, cz * 4 + j, 1401) * 2.8, z = z0 + j * 4 + .6 + ih (cx * 4 + i, cz * 4 + j, 1402) * 2.8;
+        LT ({ x, hAt (x, z) + .5, z, 6.2, 6, std::min (1.0, n / 160) * .34, 0, 1.1 });
     }
     // lily pads and lilies
     const int s0 = (int) std::floor (z0 / SEG);

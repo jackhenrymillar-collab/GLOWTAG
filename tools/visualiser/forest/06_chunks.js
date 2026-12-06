@@ -62,7 +62,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
  for(let k=0;k<22;k++){const x=x0+rr(0,CS),z=z0+rr(0,CS),w=wAt(x,z),a=R(),b=R(),e=R();if(W[w+2]<.15||Math.abs(x-path(z))<.5||gard(x,z))continue;c.inst.leafpile.push(x,hAt(x,z),z,.8+a*1.2,b*6.28,1,0,0,0,e,R(),1)}
  // big mushrooms in families of one colour
  const mush=(x,z,H,kind,hue,rank,lean,lyaw)=>{const w=wAt(x,z);if(W[w+2]<.12||Math.abs(x-path(z))<.45+H*.3||nearTree(x,z)<.15||vilD(x,z)<.3)return false;H*=MH;const y=hAt(x,z);const wsc=rr(.78,1.25)/MH,glow=rr(.55,1);
-  const sd=put('m'+kind,x,y,z,H,lyaw,wsc,hue,glow,lean,rank,rr(0,1));const er=LR;if((sd*7.31)%1<.4&&H>.3)c.lights.push(x,y+.1*H,z,.9+H*.9,2,.5,er,.05);if(R()<.3)put('moth',x,y+H*rr(.5,1.1),z,rr(.03,.05),0,1,hue,1,rr(.4,1.1)*Math.min(2,.6+H),R(),0);const m=MESH['m'+kind],ly=m.ys*H,lx=lean*m.ys*m.ys*H;c.lights.push(x+Math.cos(lyaw)*lx,y+ly*.9,z-Math.sin(lyaw)*lx,1.3+H*2.8,hue,glow*Math.min(1.6,.25+H*.8),er,H*m.R*wsc);return true};
+  const sd=put('m'+kind,x,y,z,H,lyaw,wsc,hue,glow,lean,rank,rr(0,1));const er=LR;if((sd*7.31)%1<.4&&H>.3)c.lights.push(x,y+.1*H,z,.5+H*1.2,2,.5,er,.05);if(R()<.3)put('moth',x,y+H*rr(.5,1.1),z,rr(.03,.05),0,1,hue,1,rr(.4,1.1)*Math.min(2,.6+H),R(),0);const m=MESH['m'+kind],ly=m.ys*H,lx=lean*m.ys*m.ys*H;c.lights.push(x+Math.cos(lyaw)*lx,y+ly*.9,z-Math.sin(lyaw)*lx,.55+H*3.5,hue,glow*Math.min(1.6,.25+H*.8),er,H*m.R*wsc);return true};
  for(let k=0;k<40;k++){let x=x0+rr(0,CS),z=z0+rr(0,CS);const w=wAt(x,z);const pms=placeAt(x,z,.5).ms;const like=.3+W[w]*.4+W[w+1]*.9;const hue=R(),kr=R(),kind=capK(kr),big=Math.pow(R(),2.2),n=1+Math.floor(R()*R()*6),rank0=R()*.75;if(R()>like){for(let q=0;q<n*7;q++)R();continue}
   for(let q=0;q<n;q++){const a=rr(0,6.28),d=q?rr(.25,1.1)*(1+big):0;const sv=WP.sizevar===undefined?.5:WP.sizevar;const H=(q?rr(mix(.6,.2,sv),mix(.9,.8,sv)):1)*(mix(.9,.15,sv)+big*mix(.5,4.6,sv))*(kind===2?.8:1)*(WP.size||1)*pms;mush(x+Math.cos(a)*d,z+Math.sin(a)*d,H,(R()<.8||WP.cap)?(R(),kind):capK(R()),hue+rr(-.04,.04),q?Math.min(1,rank0+R()*.4):rank0,rr(0,.35),a+rr(-.5,.5))}}
  // carpets of little ones
@@ -76,7 +76,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
    for(let q=0;q<n;q++){const a=r3(0,6.28),d=q?r3(.25,1.1)*(1+big):0,H0=(q?r3(.3,.8):1)*(.16+big*2.4)*(WP.size||1)*pms,wsc=r3(.78,1.25)/MH,glow=r3(.55,1),lean=r3(0,.35),lyaw=a+r3(-.5,.5),sd=R3(),tint=R3(),hu=hue+r3(-.04,.04);
     const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d,w2=wAt(px,pz);if(!ok||W[w2+2]<.12||Math.abs(px-path(pz))<.45+H0*.3||nearTree(px,pz)<.15||vilD(px,pz)<.3)continue;
     const H=H0*MH,y=hAt(px,pz),m=MESH['m'+kind],ly=m.ys*H,lx=lean*m.ys*m.ys*H;c.inst['m'+kind].push(px,y,pz,H,lyaw,wsc,hu,glow,lean,sd,rank0,tint);
-    if(H>.3||sd<.35)c.lights.push(px+Math.cos(lyaw)*lx,y+ly*.9,pz-Math.sin(lyaw)*lx,1.3+H*2.8,hu,glow*Math.min(1.6,.25+H*.8),rank0,H*m.R*wsc)}}}
+    if(H>.3||sd<.35)c.lights.push(px+Math.cos(lyaw)*lx,y+ly*.9,pz-Math.sin(lyaw)*lx,.55+H*3.5,hu,glow*Math.min(1.6,.25+H*.8),rank0,H*m.R*wsc)}}}
  // undergrowth
  for(let k=0;k<160;k++){const x=x0+rr(0,CS),z=z0+rr(0,CS),w=wAt(x,z);if(W[w+2]<.1||Math.abs(x-path(z))<1.25||R()>.2+W[w]*.6+W[w+1]*.9||vilD(x,z)<.2)continue;put('fern',x,hAt(x,z),z,rr(.7,1.5)*(1+W[w+1]*.5),rr(0,6.28),1,0,0,0,R(),rr(.7,1.15))}
  for(let k=0;k<26;k++){const x=x0+rr(0,CS),z=z0+rr(0,CS),w=wAt(x,z);if(W[w+2]<.2||Math.abs(x-path(z))<1.5||R()>.35+W[w+1]||vilD(x,z)<.4)continue;put('shrub',x,hAt(x,z),z,rr(.8,1.7),rr(0,6.28),1,0,0,0,R(),rr(.7,1.1))}
@@ -149,7 +149,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
    for(let q=0;q<4;q++){const sd=q%2?1:-1,hq=ih(zi,q,981);if(hq>.75)continue;   // small mushrooms along both sides of the lane, in runs of one colour
     const px=x+sd*(.75+ih(zi,q,982)*1.5),pz=z+ih(zi,q,983)-.5,H=(.08+ih(zi,q,984)*ih(zi,q,985)*.5)*MH,kind=capK(ih(zi,q,986)),hue=(ih(Math.floor(zi/6),sd+2,987)+ih(zi,q,988)*.08)%1,y=height(px,pz),wsc=(.8+ih(zi,q,989)*.5)/MH,glow=.6+ih(zi,q,990)*.4,rank=hq*.9;
     c.inst['m'+kind].push(px,y,pz,H,ih(zi,q,979)*6.28,wsc,hue,glow,ih(zi,q,978)*.4,ih(zi,q,977),rank,ih(zi,q,976));
-    if(hq<.3){const m=MESH['m'+kind];c.lights.push(px,y+m.ys*H*.9,pz,1.3+H*2.8,hue,glow*Math.min(1.6,.25+H*.8),rank,H*m.R*wsc)}}
+    if(hq<.3){const m=MESH['m'+kind];c.lights.push(px,y+m.ys*H*.9,pz,.55+H*3.5,hue,glow*Math.min(1.6,.25+H*.8),rank,H*m.R*wsc)}}
    if(zi%3===0)c.inst[h1<.5?'tvault':'tvault2'].push(x,g,z,.95+h2*.15,yw+(h1-.5)*.2,1,0,0,0,h1,0,.6+h2*.5);
    if(zi%9===0){const lx=x+(h1<.5?-1:1)*(1.1+h2*.5),ly=g+3.4+h2*.5;c.inst.hlamp.push(lx,ly,z,1.5,h1*6.28,1,0,1,0,h1,0,1);c.lights.push(lx,ly+.3,z,7.5,3,.8,0,.2)}}
   if(WP.ench&&dn>1&&placeW(z,9)<=.5){ // enchanted: mushrooms keep to both sides of the path, small ones at its edge and taller ones behind them
@@ -158,7 +158,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
     const px=x+sd*(tall?2.1+far*1.6:.8+far*far*1.7),pz=z+ih(zi,q,1003)-.5,y=height(px,pz);if(H_wd<(isP(z,12)?3.2:.3))continue;
     const H=(tall?.7+ih(zi,q,1004)*1.1:.1+ih(zi,q,1004)*ih(zi,q,1005)*.7)*MH,kind=capK(ih(zi,q,1006)),hue=(ih(Math.floor(zi/5),sd+2,1007)+ih(zi,q,1008)*.12)%1,wsc=(.8+ih(zi,q,1009)*.5)/MH,glow=.6+ih(zi,q,1010)*.4,rank=hq*.9;
     c.inst['m'+kind].push(px,y,pz,H,ih(zi,q,1011)*6.28,wsc,hue,glow,ih(zi,q,1012)*.4,ih(zi,q,1013),rank,ih(zi,q,1014));
-    if(tall||hq<.25){const m=MESH['m'+kind];c.lights.push(px,y+m.ys*H*.9,pz,1.3+H*2.8,hue,glow*Math.min(1.6,.25+H*.8),rank,H*m.R*wsc)}}}
+    if(tall||hq<.25){const m=MESH['m'+kind];c.lights.push(px,y+m.ys*H*.9,pz,.55+H*3.5,hue,glow*Math.min(1.6,.25+H*.8),rank,H*m.R*wsc)}}}
   if(isP(z,10)&&dn>.6){ // ruins: worn flagstones, now and then a gate arch, a pair of columns or a piece of wall, and fallen stones in the woods
    for(let q=0;q<5;q++){if(ih(zi,q,1021)>.72)continue;const px=x+(ih(zi,q,1022)-.5)*2.6,pz=z+(ih(zi,q,1023)-.5)*1.1;c.inst[q%2?'paver':'paver2'].push(px,height(px,pz)+.025,pz,.3+ih(zi,q,1024)*.25,ih(zi,q,1025)*6.28,1,0,0,0,ih(zi,q,1026),0,.6+ih(zi,q,1027)*.35)}
    const m14=((zi%14)+14)%14,f=ih(Math.floor(zi/14),1,1031),tint=.7+h2*.3,cy=Math.cos(yw),sy=Math.sin(yw);
@@ -204,7 +204,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
  for(const lm of LMS){const Q=rng(lm.seed),q=(a,b)=>a+(b-a)*Q(),inC=(x,z)=>x>=x0&&x<x0+CS&&z>=z0&&z<z0+CS;
   const pin=(t,x,y,z,sc,yaw,wsc,hue,glow,lean,rank,tint)=>{const sd=Q();if(inC(x,z))c.inst[t].push(x,y,z,sc,yaw,wsc,hue,glow,lean,sd,rank,tint)},lt=(x,y,z,r,hue,g,cr)=>{if(inC(x,z))c.lights.push(x,y,z,r,hue,g,0,cr)},hG=(x,z)=>height(x,z);
   if(lm.type===0){const n=13+Math.floor(Q()*6),rad=q(2.8,3.6),kind=Math.floor(Q()*8),hue=Q(),m=MESH['m'+kind];
-   for(let k=0;k<n;k++){const a=k/n*6.283+q(-.1,.1),x=lm.x+Math.cos(a)*rad,z=lm.z+Math.sin(a)*rad,H=q(.5,.95);if(Math.abs(x-path(z))<.75)continue;const y=hG(x,z);pin('m'+kind,x,y,z,H,a,q(.9,1.2),hue,q(.8,1),q(0,.2),0,Q());lt(x,y+H*m.ys*.9,z,1.3+H*2.8,hue,.7,H*m.R)}
+   for(let k=0;k<n;k++){const a=k/n*6.283+q(-.1,.1),x=lm.x+Math.cos(a)*rad,z=lm.z+Math.sin(a)*rad,H=q(.5,.95);if(Math.abs(x-path(z))<.75)continue;const y=hG(x,z);pin('m'+kind,x,y,z,H,a,q(.9,1.2),hue,q(.8,1),q(0,.2),0,Q());lt(x,y+H*m.ys*.9,z,.55+H*3.5,hue,.7,H*m.R)}
    lt(lm.x,hG(lm.x,lm.z)+.4,lm.z,4.5,hue,.3,.5)}
   else if(lm.type===1){const n=7+Math.floor(Q()*3),rad=q(4,5);for(let k=0;k<n;k++){const a=k/n*6.283+q(-.12,.12),x=lm.x+Math.cos(a)*rad,z=lm.z+Math.sin(a)*rad,sc=q(2.2,3.3);if(Math.abs(x-path(z))<1.4)continue;pin(Q()<.5?'rock':'rock2',x,hG(x,z)+sc*.1,z,sc,q(0,6.28),q(.3,.42),0,0,0,0,q(.8,1.1))}
    lt(lm.x,hG(lm.x,lm.z)+.5,lm.z,5,2,.7,.3)}
@@ -226,7 +226,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
  for(let k=0;k<9200;k++){const x=x0+R()*CS,z=z0+R()*CS,w=wAt(x,z),d=W[w+2],r1=R(),r2=R(),r3=R(),r4=R();
   if(d<-.3||(CB.length&&vilD(x,z)<-.15))continue;const dens=d<.35?.95:.3+W[w]*.7+W[w+1]*.8-W[w+3]*1.1;if(r1>dens)continue;const reed=d<.3&&r2<.3&&Math.abs(x-path(z))>1.6;if(d<.3&&!reed&&Math.abs(x-path(z))<1.2&&r3>.3)continue;
   const sc=reed?.7+r3*.9:(.16+r3*.22)*(1+W[w+1]*.6+W[w]*.25);const rk=R(),vr=(r3*7.13+r4*3.7)%1,gt=reed||rk<.3||vr<.45?(r4<.5?'grass':'grass2'):vr<.6?'grass3':vr<.78?'grass4':vr<.9?'grass5':'grass6';put(gt,x,hAt(x,z),z,sc,r2*6.28,reed?.9:1+r4,0,0,0,rk,reed?-.3-r4*.3:r4);if(LR<.6)gcell[Math.min(3,Math.floor((z-z0)/4))*4+Math.min(3,Math.floor((x-x0)/4))]++}
- for(let j=0;j<4;j++)for(let i=0;i<4;i++){const n=gcell[j*4+i];if(n<25)continue;const x=x0+i*4+2,z=z0+j*4+2;c.lights.push(x,hAt(x,z)+.35,z,3.2,6,Math.min(1,n/160)*.5,0,.6)}
+ for(let j=0;j<4;j++)for(let i=0;i<4;i++){const n=gcell[j*4+i];if(n<8)continue;const x=x0+i*4+.6+ih(cx*4+i,cz*4+j,1401)*2.8,z=z0+j*4+.6+ih(cx*4+i,cz*4+j,1402)*2.8;c.lights.push(x,hAt(x,z)+.5,z,6.2,6,Math.min(1,n/160)*.34,0,1.1)}
  // lily pads and lilies
  const s0=Math.floor(z0/SEG);for(let s=s0-2;s<=s0+2;s++){const w=waterSeg(s);const am=w.on?Math.round(Math.min(5,Math.max(1,(w.box[2]-w.box[0])*(w.box[3]-w.box[1])/260))*(w.murk?1.7:1)):1;if(w.on)for(let k=0;k<36*Math.min(2,am);k++){const x=mix(w.box[0],w.box[2],ih(s,k,401)),z=mix(w.box[1],w.box[3],ih(s,k,402));if(x<x0||x>=x0+CS||z<z0||z>=z0+CS||w.dist(x,z)>1.2||(w.big===4&&w.dist(x,z)<-2.5))continue;vine(x,z,w.wl+6+ih(s,k,403)*3.5,w.wl+.9+ih(s,k,404)*2.6,ih(s,k,405)*.9)}
   if(w.on&&w.spring)for(let k=0;k<340;k++){const x=mix(w.box[0],w.box[2],ih(s,k,1071)),z=mix(w.box[1],w.box[3],ih(s,k,1072));if(x<x0||x>=x0+CS||z<z0||z>=z0+CS)continue;const d=w.dist(x,z); // springs: water weed on the bottom, boulders round the rim
