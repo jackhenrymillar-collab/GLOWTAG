@@ -330,3 +330,41 @@ function hollowMesh(){const mb=new MB(),S=16,NR=9,H=3.2,tops=[];for(const inner 
 
 function tvaultMesh(seed){const R=rng(seed*419+3),rr=(a,b)=>a+(b-a)*R(),mb=new MB();for(let k=0;k<72;k++){const a=rr(.25,2.89),z=rr(-2.2,2.2),rx=rr(3.7,4.5),ry=rr(4.3,5),ca=Math.cos(a),sa=Math.sin(a),sz=rr(1.5,2.5),p=[ca*rx,sa*ry-.3,z];
   const ay=v3.norm([-sa+rr(-.3,.3),ca+rr(-.3,.3),rr(-.5,.5)]),ax=v3.norm([rr(-.3,.3)*ca,rr(-.3,.3),1]);card(mb,v3.sub(p,v3.mul(ay,sz*.5)),v3.mul(ax,sz*.85),v3.mul(ay,sz),R()<.6?0:3,v3.norm([-ca,-sa*.6+.2,0]),.5,rr(.45,.85))}return mb.build()}
+
+// ---------------------------------------------------------------- enchanted places: ruins of old stone, arches of living root
+// a box with any three half-axes (ax x ay must point along az)
+function oboxM(mb,c,ax,ay,az,part,e1){const F=[[ax,ay,az],[v3.mul(ax,-1),az,ay],[ay,az,ax],[v3.mul(ay,-1),ax,az],[az,ax,ay],[v3.mul(az,-1),ay,ax]];
+ for(const [n,u,v] of F){const P=(a,b)=>[c[0]+n[0]+u[0]*a+v[0]*b,c[1]+n[1]+u[1]*a+v[1]*b,c[2]+n[2]+u[2]*a+v[2]*b],nn=v3.norm(n),su=v3.len(u)*1.2,sv=v3.len(v)*1.2;
+  const a=mb.vert(P(-1,-1),nn,0,0,part,e1,0,1),b=mb.vert(P(1,-1),nn,su,0,part,e1,0,1),d=mb.vert(P(1,1),nn,su,sv,part,e1,0,1),e=mb.vert(P(-1,1),nn,0,sv,part,e1,0,1);mb.quad(a,b,d,e)}}
+// a stone drum: eight sides, slightly out of true
+function drumM(mb,c,r,h,rot,tilt){const S=8,base=mb.v.length/12,ty=tilt||0;for(const top of[0,1])for(let j=0;j<=S;j++){const a=j/S*6.28318+rot,x=Math.cos(a)*r,z=Math.sin(a)*r;mb.vert([c[0]+x,c[1]+(top?h:0)+(top?x*ty:0),c[2]+z],[Math.cos(a),0,Math.sin(a)],j/S*3,top?h*1.2:0,23,1,0,top?1:.7)}
+ for(let j=0;j<S;j++){const a=base+j;mb.quad(a,a+S+1,a+S+2,a+1)}const cc=mb.vert([c[0],c[1]+h,c[2]],[0,1,0],.5,.5,23,1,0,1),rb=mb.v.length/12;for(let j=0;j<=S;j++){const a=j/S*6.28318+rot,x=Math.cos(a)*r,z=Math.sin(a)*r;mb.vert([c[0]+x,c[1]+h+x*ty,c[2]+z],[0,1,0],.5+x,.5+z,23,1,0,1)}for(let j=0;j<S;j++)mb.i.push(cc,rb+j+1,rb+j)}
+function ruinArchMesh(){const R=rng(9113),rr=(a,b)=>a+(b-a)*R(),mb=new MB();
+ for(const s of[-1,1]){let y=-.5;for(let k=0;k<5;k++){const h=rr(.24,.31);boxM(mb,[s*(1.98+rr(-.04,.04)),y+h,rr(-.03,.03)],[.4+rr(-.03,.03),h,.52+rr(-.03,.03)],23,1);y+=h*2}
+  boxM(mb,[s*2.9,-.1,rr(-.1,.1)],[.5,.42,.46],23,1);if(s<0)boxM(mb,[s*2.85,.62,.05],[.36,.3,.4],23,1)}
+ const n=9;for(let k=0;k<n;k++){const a=(k+.5)/n*3.14159,ca=Math.cos(a),sa=Math.sin(a),rad=1.93+rr(-.03,.03),c=[ca*rad,2.25+sa*rad,rr(-.03,.03)],t=3.14159*1.93/n*.5+.02;
+  oboxM(mb,c,[ca*.3,sa*.3,0],[-sa*t,ca*t,0],[0,0,.5+(k===4?.06:0)],23,1)}
+ // what is left of the wall above the arch, higher on one side
+ boxM(mb,[1.75,3.62,0],[.62,.32,.44],23,1);boxM(mb,[2.05,4.2,.02],[.34,.26,.42],23,1);boxM(mb,[-1.95,3.5,0],[.42,.26,.44],23,1);boxM(mb,[.55,4.62,0],[.5,.2,.44],23,1);
+ return mb.build()}
+function ruinColMesh(broken){const R=rng(9127+broken*31),rr=(a,b)=>a+(b-a)*R(),mb=new MB();boxM(mb,[0,-.2,0],[.46,.32,.46],23,1);let y=.12;const nd=broken?2+broken%2:6;
+ for(let k=0;k<nd;k++){const h=rr(.46,.58),last=k===nd-1;drumM(mb,[rr(-.025,.025),y,rr(-.025,.025)],.29-k*.008,h,rr(0,6),broken&&last?rr(.25,.5):0);y+=h}
+ if(!broken){boxM(mb,[0,y+.07,0],[.36,.07,.36],23,1);boxM(mb,[0,y+.24,0],[.44,.1,.44],23,1)}else{drumM(mb,[.75,-.22,.3],.28,.5,1,.1);oboxM(mb,[-.6,-.05,.55],[.3,.05,.1],[-.03,.2,0],[-.08,0,.26],23,1)}
+ return mb.build()}
+function ruinBlockMesh(){const R=rng(9151),rr=(a,b)=>a+(b-a)*R(),mb=new MB();oboxM(mb,[0,.1,0],[.5,.08,.1],[-.05,.3,0],[-.1,0,.42],23,1);oboxM(mb,[.9,0,.5],[.3,.1,.2],[-.08,.24,0],[-.16,0,.24],23,1);
+ // a fallen drum lying on its side
+ {const S=8,base=mb.v.length/12,c=[-.85,.16,-.45];for(const e of[0,1])for(let j=0;j<=S;j++){const a=j/S*6.28318;mb.vert([c[0]+(e?.55:0),c[1]+Math.cos(a)*.3,c[2]+Math.sin(a)*.3+(e?.2:0)],[0,Math.cos(a),Math.sin(a)],j/S*3,e*.7,23,1,0,.85)}for(let j=0;j<S;j++){const a=base+j;mb.quad(a,a+1,a+S+2,a+S+1)}}
+ return mb.build()}
+function ruinWallMesh(){const R=rng(9173),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),top=x=>2.9-Math.abs(x+.6)*.75+.5*Math.sin(x*2.1);
+ for(let row=0;row<8;row++){const y=-.45+row*.42,off=row%2?.42:0;for(let k=-3;k<=3;k++){const x=k*.84+off;if(y+.2>top(x))continue;if(row>=2&&row<=4&&Math.abs(x-.5)<.5)continue;boxM(mb,[x+rr(-.02,.02),y+.21,rr(-.03,.03)],[.41,.2,.3+rr(-.02,.03)],23,1)}}
+ // the lintel over the window and a few stones that fell out
+ boxM(mb,[.5,2.08,0],[.72,.14,.33],23,1);oboxM(mb,[1.4,-.2,.9],[.4,.06,.08],[-.04,.2,0],[-.06,0,.3],23,1);oboxM(mb,[-1.9,-.22,.8],[.3,.1,-.2],[-.05,.2,0],[.2,0,.3],23,1);return mb.build()}
+// roots that rise on one side of the path, go over it and come down on the other
+function rootArchMesh(seed){const R=rng(seed*733+11),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),n=16;
+ for(let q=0;q<6;q++){const rx=rr(2.05,2.6),ry=rr(2.5,3.05),z0=rr(-.5,.5),zs=q<4?rr(-.2,.2):(q===4?.55:-.55),p1=rr(0,6),p2=rr(0,6),rad=q<2?rr(.17,.24):rr(.07,.14),pts=[];
+  for(let k=0;k<=n;k++){const t=k/n,a=-.22+t*(3.14159+.44),ca=Math.cos(a),sa=Math.sin(a),fl=Math.pow(Math.abs(ca),6)*.9;
+   pts.push({p:[-ca*rx*(1+.07*Math.sin(a*3+p1))-Math.sign(ca)*fl,sa*ry*(1+.06*Math.sin(a*2+p2))-.25,z0+zs*(t*2-1)+.16*Math.sin(a*2.5+p1)],r:rad*(1+.9*Math.pow(Math.abs(ca),3))})}
+  tube(mb,pts,q<2?7:5,0,.5,{ao:(t,p)=>.55+.45*sat(p[1]/2.4)});
+  // thin rootlets that hang from the roof
+  if(q<4)for(let h=0;h<3;h++){const o=pts[5+Math.floor(R()*7)].p,L=rr(.3,.95),dx=rr(-.12,.12),dz=rr(-.12,.12);tube(mb,[{p:[o[0],o[1],o[2]],r:.022},{p:[o[0]+dx*.5,o[1]-L*.5,o[2]+dz*.5],r:.015},{p:[o[0]+dx,o[1]-L,o[2]+dz],r:.006}],3,0,1)}}
+ return mb.build()}

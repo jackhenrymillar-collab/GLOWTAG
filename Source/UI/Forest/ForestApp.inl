@@ -41,7 +41,7 @@ void applyWorld()
 {
     const float* F = FORMS[form].f;
     WP.hills = V.hills * F[5]; WP.mounds = V.mounds; WP.wind = V.wind; WP.wfreq = std::min (1.0, V.wfreq + std::max (0.0, (D) F[4])); WP.wmix = V.wmix; WP.wbig = V.wbig; WP.theme = V.ptheme;
-    WQ.mh = V.mheight < .5 ? .5 + V.mheight : 1 + (V.mheight - .5) * 2.4; WQ.th = V.theight < .5 ? .6 + V.theight * .8 : 1 + (V.theight - .5) * 1.6; WQ.size = (.45 + V.size * 1.1) * F[2]; WQ.sizevar = V.sizevar; WP.plen = V.plen; WP.lm = V.lm; WP.place = placeLock; WP.tmush = V.tmush; WP.clog = V.logs > 0 ? V.clog : 0;
+    WQ.mh = V.mheight < .5 ? .5 + V.mheight : 1 + (V.mheight - .5) * 2.4; WQ.th = V.theight < .5 ? .6 + V.theight * .8 : 1 + (V.theight - .5) * 1.6; WQ.size = (.45 + V.size * 1.1) * F[2]; WQ.sizevar = V.sizevar; WP.plen = V.plen; WP.lm = V.lm; WP.place = placeLock; WP.ench = form == 5 ? 1 : 0; { const float cw[8] = { V.capw0, V.capw1, V.capw2, V.capw3, V.capw4, V.capw5, V.capw6, V.capw7 }; for (int k = 0; k < 8; ++k) WQ.capw[k] = cw[k]; } WP.tmush = V.tmush; WP.clog = V.logs > 0 ? V.clog : 0;
     WP.treeD = std::min (1.0, V.trees * 1.25 * F[1]); WP.wpick = wpick; WQ.cap = capKind; WQ.tree = treeKind;
     clearChunks(); W.hasGy = false;
 }
@@ -132,7 +132,7 @@ Env ENV()
 std::vector<float> worldKey, appliedKey; D regenAt = -1; bool started = false;
 std::vector<float> keyNow() const
 {
-    return { V.ptheme, V.wbig, V.lm, V.plen, V.trees, V.logs, V.hills, V.mounds, V.wind, V.wfreq, V.wmix, V.size, V.sizevar, V.tmush, V.clog, V.mheight, V.theight, (float) form, (float) capKind, (float) treeKind, (float) wpick, (float) placeLock };
+    return { V.ptheme, V.wbig, V.lm, V.plen, V.trees, V.logs, V.hills, V.mounds, V.wind, V.wfreq, V.wmix, V.size, V.sizevar, V.tmush, V.clog, V.mheight, V.theight, V.capw0, V.capw1, V.capw2, V.capw3, V.capw4, V.capw5, V.capw6, V.capw7, (float) form, (float) capKind, (float) treeKind, (float) wpick, (float) placeLock };
 }
 unsigned int step (const Params& p, D dt, int outW, int outH)
 {

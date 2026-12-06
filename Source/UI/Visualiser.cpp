@@ -245,6 +245,7 @@ void Visualiser::setup (const juce::String& words)
             else if (key == "form") settings.w[(size_t) settings.formKey()] = text.getIntValue();
             else if (key == "mirror") settings.w[(size_t) settings.mirrorKey()] = juce::jlimit (0, 4, text.getIntValue());
             else if (key == "fpage") forestPage = juce::jlimit (0, 1, text.getIntValue());           // which half of the forest's faders
+            else if (key == "fstart" && renderer != nullptr) renderer->forestStart = text.getFloatValue();   // fstart=z, where on the path the forest walk begins
             else if (key == "fcam" && renderer != nullptr)                                           // fcam=x:eye:z:tx:dy:tz, a forest camera off the path
             {
                 const auto parts = juce::StringArray::fromTokens (text, ":", {});
@@ -1124,7 +1125,7 @@ struct Visualiser::Draw
     // Picture buttons: the look (row 0) and the form (row 1) of the mode
     static int iconCount (int style, int row)
     {
-        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 7 }, { 6, 5 }, { 5, 5 } };
+        static const int counts[numStyles][2] = { { 3, 4 }, { 3, 4 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 3 }, { 3, 4 }, { 3, 7 }, { 6, 5 }, { 5, 6 } };
         return counts[style][row];
     }
     void iconRow (int row, float x, float y, float bw, juce::Colour c)
@@ -1138,7 +1139,7 @@ struct Visualiser::Draw
                                                             { { "smoke", "oil", "neon" }, { "pours", "beats", "parts", "melts" } },
                                                             { { "tube", "grille", "mono" }, { "scope", "glitch", "synth", "feedback", "scan", "vhs", "video" } },
                                                             { { "velvet", "tank", "noir", "silk", "ember", "picture" }, { "drops", "plumes", "veils", "rings", "tendrils" } },
-                                                            { { "night", "fairy", "dusk", "blacklight", "neon" }, { "grove", "woods", "meadow", "giants", "marsh" } } };
+                                                            { { "night", "fairy", "dusk", "blacklight", "neon" }, { "grove", "woods", "meadow", "giants", "marsh", "enchanted" } } };
         const int style = S().style, key = row == 0 ? S().surfaceKey() : S().formKey();
         const float wordSize = style == inkwell || style == forest ? juce::jlimit (11.0f, 14.0f, bw * 0.22f) : style == tvStyle && row == 1 ? 14.0f : 16.0f;       // six channels (or five of each): their names are set a little smaller
         for (int i = 0; i < iconCount (style, row); ++i)
@@ -1160,7 +1161,7 @@ struct Visualiser::Draw
             {
                 this_->settings.w[(size_t) key] = i;
                 // a forest look is a whole setting of its faders (as in its mockup)
-                if (style == forest && row == 0) for (int k = 0; k < Forest::K::count; ++k) if (F::f_gill + k != F::f_sharp) this_->settings.v[(size_t) (F::f_gill + k)] = Forest::lookValue (i, k);
+                if (style == forest && row == 0) for (int k = 0; k < Forest::K::count; ++k) if (F::f_gill + k < F::f_capw0) this_->settings.v[(size_t) (F::f_gill + k)] = Forest::lookValue (i, k);
                 this_->edited = true; this_->changed();
             });
         }
@@ -3427,8 +3428,10 @@ struct Visualiser::Draw
             case 1: for (int k = -1; k <= 1; ++k) { out.push_back ({ P ((float) k * 10.0f - 2.0f, 14.0f), P ((float) k * 10.0f - 1.0f, -14.0f) }); out.push_back ({ P ((float) k * 10.0f + 2.0f, 14.0f), P ((float) k * 10.0f + 1.0f, -14.0f) }); } break;   // woods: trunks
             case 2: for (int k = -2; k <= 2; ++k) out.push_back ({ P ((float) k * 6.0f, 13.0f), P ((float) k * 7.0f + 2.0f, 13.0f - (k % 2 == 0 ? 12.0f : 8.0f)) }); out.push_back (arc (2, -9, 4, 4, 0.0f, 6.2832f, 10)); break;   // meadow: grass and a flower
             case 3: add (out, cap (0, -2, 16, 16)); add (out, cap (-11, 9, 4, 5)); break;                                                                                        // giants: one huge cap
-            default: for (int k = 0; k < 2; ++k) { Line w; for (int j = 0; j <= 16; ++j) w.push_back ({ -15.0f + (float) j * 1.9f, 6.0f + (float) k * 7.0f + std::sin ((float) j * 0.8f) * 1.8f }); out.push_back (w); }   // marsh: water and reeds
+            case 4: for (int k = 0; k < 2; ++k) { Line w; for (int j = 0; j <= 16; ++j) w.push_back ({ -15.0f + (float) j * 1.9f, 6.0f + (float) k * 7.0f + std::sin ((float) j * 0.8f) * 1.8f }); out.push_back (w); }   // marsh: water and reeds
                      out.push_back ({ P (-4, 4), P (-5, -12) }); out.push_back ({ P (5, 4), P (7, -8) }); break;
+            default: { Line a = arc (0, 14, 13, 24, 3.1416f, 6.2832f, 16); out.push_back (a); out.push_back (arc (0, 14, 8, 17, 3.1416f, 6.2832f, 14)); add (out, cap (0, 9, 4.5f, 5));      // enchanted: a gate arch, a little cap in it and a sparkle above
+                       const float sx = 11.0f, sy2 = -12.0f, r = 4.0f; out.push_back ({ P (sx, sy2 - r), P (sx + r * 0.22f, sy2 - r * 0.22f), P (sx + r, sy2), P (sx + r * 0.22f, sy2 + r * 0.22f), P (sx, sy2 + r), P (sx - r * 0.22f, sy2 + r * 0.22f), P (sx - r, sy2), P (sx - r * 0.22f, sy2 - r * 0.22f), P (sx, sy2 - r) }); break; }
         }
         return out;
     }
@@ -3538,7 +3541,10 @@ struct Visualiser::Draw
             case 7: for (float d : { 3.0f, 8.0f }) { Line l; for (int j = 0; j <= 14; ++j) l.push_back ({ x - 12.0f + (float) j * 1.7f, y + d + std::sin ((float) j * 0.9f) * 1.4f }); out.push_back (std::move (l)); } for (float d : { -5.0f, 2.0f, 7.0f }) { L ({ { d, 2.0f }, { d + 0.6f, -9.0f } }); arc (d + 0.6f, -7.0f, 0.9f, 2.4f, 0.0f, 6.2832f, 8); } break;
             case 8: L ({ { -8.0f, 9.0f }, { -8.0f, -1.0f }, { 0.0f, -9.0f }, { 8.0f, -1.0f }, { 8.0f, 9.0f }, { -8.0f, 9.0f } }); L ({ { -10.5f, 1.2f }, { 0.0f, -9.0f }, { 10.5f, 1.2f } }); L ({ { -2.0f, 9.0f }, { -2.0f, 3.0f }, { 2.0f, 3.0f }, { 2.0f, 9.0f } }); break;
             case 9: arc (-3.0f, 6.0f, 8.5f, 2.6f, 0.0f, 6.2832f, 16); arc (5.0f, -1.0f, 6.0f, 2.0f, 0.0f, 6.2832f, 14); arc (-4.0f, -3.0f, 6.0f, 5.0f, 3.1416f, 6.2832f); break;
-            default: arc (0.0f, 10.0f, 11.0f, 19.0f, 3.1416f, 6.2832f, 16); arc (0.0f, 10.0f, 7.0f, 13.0f, 3.1416f, 6.2832f, 14); L ({ { -3.0f, 10.0f }, { 0.0f, 2.0f }, { 3.0f, 10.0f } }); break;
+            case 10: arc (0.0f, 10.0f, 11.0f, 19.0f, 3.1416f, 6.2832f, 16); arc (0.0f, 10.0f, 7.0f, 13.0f, 3.1416f, 6.2832f, 14); L ({ { -3.0f, 10.0f }, { 0.0f, 2.0f }, { 3.0f, 10.0f } }); break;
+            case 11: L ({ { -9.0f, 9.0f }, { -9.0f, -1.0f } }); L ({ { -4.0f, 9.0f }, { -4.0f, -1.0f } }); arc (0.5f, -1.0f, 4.5f, 7.0f, 3.1416f, 6.2832f, 10); arc (0.5f, -1.0f, 9.5f, 10.0f, 3.1416f, 5.3f, 10); L ({ { 5.0f, 9.0f }, { 5.0f, -1.0f } }); L ({ { 10.0f, 9.0f }, { 10.0f, 3.0f }, { 8.0f, 1.0f } }); break;      // ruins: a gate arch with one side fallen
+            case 12: arc (0.0f, 9.0f, 11.0f, 17.0f, 3.1416f, 6.2832f, 16); arc (1.0f, 9.0f, 7.5f, 12.0f, 3.3f, 6.2832f, 12); arc (-1.5f, 9.0f, 9.0f, 14.5f, 3.1416f, 6.0f, 12); dome (0.0f, 6.0f, 3.5f, 3.0f); stem (0.0f, 6.0f, 0.7f); break;      // root tunnels: roots over the path, a little cap inside
+            default: arc (0.0f, 5.0f, 12.0f, 4.5f, 0.0f, 6.2832f, 18); arc (0.0f, 5.5f, 6.0f, 2.0f, 0.0f, 6.2832f, 12); for (float d : { -5.0f, 0.5f, 6.0f }) { Line l; for (int j = 0; j <= 8; ++j) { const float t = (float) j / 8.0f; l.push_back ({ x + d + std::sin (t * 6.0f + d) * 1.6f, y - 1.0f - 10.0f * t }); } out.push_back (std::move (l)); } break;      // springs: a clear pool with steam rising
         }
         else if (key == C::fshape)
         {
@@ -3583,7 +3589,7 @@ struct Visualiser::Draw
             y = fPics ("trees", C::ftree, { "mixed", "old trunks", "tree ferns", "pines", "broadleaf", "birches", "dead snags", "gnarled" }, x, y, w, 4);
             return;
         }
-        y = fPics ("place", C::fplace, { "as they come", "grove", "pine hollow", "clearing", "fern gully", "giant grove", "boulders", "swamp", "village", "pools", "tree tunnel" }, x, y, w, 6);
+        y = fPics ("place", C::fplace, { "as they come", "grove", "pine hollow", "clearing", "fern gully", "giant grove", "boulders", "swamp", "village", "pools", "tree tunnel", "ruins", "root tunnels", "springs" }, x, y, w, 7);
         stage ("water", x, y); y += 22.0f;
         y = fWords ({}, C::fwater, { "as it comes", "lake", "marsh", "river", "great lake" }, x, y, w, nc(), { 0, 13, 14, 15, 16 }) - 5.0f;
         y = fWords ("ponds", C::fwater, { "round", "long", "island", "twin", "mere", "spring" }, x, y, w, nc(), { 1, 2, 3, 4, 5, 6 }) - 5.0f;
@@ -4156,8 +4162,8 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     choice ("bloom", "colours", C::bcolour, 4); choice ("bloom", "sway with", C::bpsyon, 4); choice ("bloom", "hit", C::bhit, 3); choice ("bloom", "grows from", C::broot, 4);
     for (int k = F::whue; k <= F::wtshift; ++k) fader ("inkwell", k);
     for (int k = F::f_gill; k <= F::f_sharp; ++k) fader ("forest", k);
-    choice ("forest", "look", C::flook, 5); choice ("forest", "form", C::fform, 5); choice ("forest", "caps", C::fcap, 9); choice ("forest", "trees", C::ftree, 8);
-    choice ("forest", "water", C::fwater, 17); choice ("forest", "place", C::fplace, 11); choice ("forest", "sharpness", C::fqual, 6); choice ("forest", "picture shape", C::fshape, 4);
+    choice ("forest", "look", C::flook, 5); choice ("forest", "form", C::fform, 6); choice ("forest", "caps", C::fcap, 9); choice ("forest", "trees", C::ftree, 8);
+    choice ("forest", "water", C::fwater, 17); choice ("forest", "place", C::fplace, 14); choice ("forest", "sharpness", C::fqual, 6); choice ("forest", "picture shape", C::fshape, 4);
     choice ("forest", "mushrooms pulse", C::fpulse1, 4); choice ("forest", "small plants pulse", C::fpulse2, 4); choice ("forest", "ivy and roots pulse", C::fpulse3, 4);
     choice ("forest", "vines and lanterns pulse", C::fpulse4, 4); choice ("forest", "embers pulse", C::fpulse5, 4);
     choice ("forest", "rim with", C::fwith1, 5); choice ("forest", "spots with", C::fwith2, 5); choice ("forest", "cap with", C::fwith3, 5); choice ("forest", "gills with", C::fwith4, 5);

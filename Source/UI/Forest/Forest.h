@@ -23,7 +23,7 @@ namespace Forest
     float lookValue (int look, int fader);         // where a look puts each fader
     const char* lookNote (int look);
     const char* formNote (int form);
-    constexpr int numLooks = 5, numForms = 5, numPlaces = 10;
+    constexpr int numLooks = 5, numForms = 6, numPlaces = 13;
     const char* placeName (int place);
 
     // Everything the scene is told each frame

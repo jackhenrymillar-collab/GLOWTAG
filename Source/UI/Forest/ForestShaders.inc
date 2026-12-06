@@ -591,12 +591,12 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float sd=texture(gD,uv).r;if(gl_FragCoo
    float dd=lin(texture(gD,c.xy).r),zd=lin(c.z);if(zd>dd+.02){if(zd<dd+1.6+t*.4){float lo=ps,hi=t;vec2 hu=c.xy;for(int k=0;k<7;k++){float m=(lo+hi)*.5;vec4 q2=uVPj*vec4(P+R*m,1.);vec3 c2=q2.xyz/q2.w*.5+.5;if(lin(c2.z)>lin(texture(gD,c2.xy).r)+.02){hi=m;hu=c2.xy;}else lo=m;}
      vec2 ed=smoothstep(vec2(0.),vec2(.08),hu)*smoothstep(vec2(1.),vec2(.92),hu);float sy=(.012+.03*uRip)*clamp(hi*.2,.1,1.)*clamp(7./sl,.12,1.),sx=sy*.22;vec3 rc=vec3(0.);float rw=0.;for(int k=-4;k<=4;k++){float fk=float(k)/4.,g1=exp(-fk*fk*2.2);for(int m=-1;m<=1;m++){vec3 sc=texture(uLit,hu+vec2(float(m)*sx,fk*sy*2.3)).rgb;float wk=g1*(m==0?1.:.5)/(1.+dot(sc,vec3(.3,.5,.2))*1.5);rc+=sc*wk;rw+=wk;}}rc/=rw;float fd=smoothstep(dd+1.6+t*.4,dd+.9+t*.3,zd);refl=mix(refl,rc*1.35,ed.x*ed.y*fd);hit=1.;}break;}ps=t;s*=1.28;}}
  vec2 uvr=uv+N.xz*.035*clamp(thick,0.,1.);if(texture(gD,uvr).r<gl_FragCoord.z)uvr=uv;float th2=lin(texture(gD,uvr).r)-sl;vec3 under=texture(uLit,uvr).rgb;
- under*=exp(-max(th2,0.)*vec3(2.6,1.5,1.3));under=mix(under,under*vec3(.4,.58,.2)+vec3(.002,.007,.002)*(1.-exp(-max(th2,0.)*3.)),uMurk);under+=uSkyB*.15*(1.-exp(-max(th2,0.)*.8));
+ float cl=max(-uMurk,0.),mk=max(uMurk,0.);under*=exp(-max(th2,0.)*mix(vec3(2.6,1.5,1.3),vec3(1.1,.22,.2),cl));under=mix(under,under*vec3(.4,.58,.2)+vec3(.002,.007,.002)*(1.-exp(-max(th2,0.)*3.)),mk);if(cl>0.){float dp=1.-exp(-max(th2,0.)*1.1);vec2 bp=P.xz+N.xz*.3;float sand=smoothstep(.55,.8,n2(bp*.9+vec2(uT*.05,0.)))*(.6+.4*sin(uT*1.7+n2(bp*3.)*9.));under+=cl*(vec3(.012,.2,.21)*dp+vec3(.05,.3,.27)*sand*dp*.5)*(.35+uWGlow*.9+uSkyB.g*4.);}under+=uSkyB*.15*(1.-exp(-max(th2,0.)*.8));
  if(uFish>0.){vec2 fp=P.xz+N.xz*.25;float dm=smoothstep(.25,.7,th2);for(int i=0;i<2;i++){vec2 g2=fp/5.5+float(i)*.5,c=floor(g2);float hs=h21(c+float(i)*13.);if(hs<.35)continue;vec2 cc=(c+.5-float(i)*.5)*5.5;float rad=1.+1.1*h21(c+3.),spd=(.25+.3*h21(c+5.))*(hs>.67?1.:-1.),sz=.7+.8*h21(c+9.);
    for(int j=0;j<3;j++){float a=uT*spd+hs*40.-float(j)*.42*sign(spd)*sz/rad,rr=rad+float(j)*.22*(float(j)-1.5);vec2 ctr=cc+vec2(cos(a),sin(a))*rr,tg=vec2(-sin(a),cos(a))*sign(spd),d=fp-ctr;float al=dot(d,tg)/sz,ac=dot(d,vec2(tg.y,-tg.x))/sz+sin(al*7.-uT*6.+float(j))*.035*(1.-al*2.);
     float body=exp(-(al*al/.05+ac*ac/.0035)),tail=exp(-((al+.3)*(al+.3)/.008+ac*ac/.012))*.6;under+=hsv(uHue+(h21(c+7.)-.5)*uSpread,uSat*.85,1.)*(body+tail+exp(-dot(d,d)/(sz*sz)*3.)*.05)*uFish*dm*.9;}}}
- float fr=.025+.975*pow(1.-max(dot(N,V),0.),5.);float kr=clamp(max(fr,.3+.35*uRefl)*(.45+uRefl*.9),0.,1.);kr*=smoothstep(0.,.12,thick);vec3 col=mix(under,refl,kr);
- col+=pal(.5)*uWGlow*uGlowK*(.03+.22*(1.-exp(-max(th2,0.)*2.5)))*(.8+.2*h0);float glint=pow(max(dot(reflect(-V,N),uMoonD),0.),350.);col+=uMoonC*glint*6.;
+ float fr=.025+.975*pow(1.-max(dot(N,V),0.),5.);float kr=clamp(max(fr,.3+.35*uRefl)*(.45+uRefl*.9),0.,1.);kr*=smoothstep(0.,.12,thick)*(1.-.45*max(-uMurk,0.));vec3 col=mix(under,refl,kr);
+ col+=pal(.5)*(1.-.8*max(-uMurk,0.))*uWGlow*uGlowK*(.03+.22*(1.-exp(-max(th2,0.)*2.5)))*(.8+.2*h0);float glint=pow(max(dot(reflect(-V,N),uMoonD),0.),350.);col+=uMoonC*glint*6.;
  o=vec4(col,clamp(thick*14.,0.,1.)*(1.-smoothstep(90.,106.,vW.z-uCamZ)));}
 )GLSL";
 
@@ -780,14 +780,14 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float d=texture(gD,uv).r;vec3 P=wpos(uv
   acc+=s*exp(-(uFogD*t))*(1.+2.*exp(-k*max(p.y-uMistY,0.))*uMistD*8.);}
  // mist that lies on the water: each water has a low drifting bank, lit by the moon where the trees let it through
  float mg=0.,mb=0.;
- if(uWMist>0.)for(int b=0;b<8;b++){vec4 B=uWB[b];vec2 L=uWL[b].xy;if(L.y<=0.)continue;float H=.95,t0=0.,t1=min(T,120.);
+ if(uWMist>0.)for(int b=0;b<8;b++){vec4 B=uWB[b];vec2 L=uWL[b].xy;float st=uWL[b].z;if(L.y<=0.)continue;float H=.95+2.6*st,t0=0.,t1=min(T,120.);
   if(abs(rd.y)>1e-4){float a=(L.x-uCam.y)/rd.y,c=(L.x+H-uCam.y)/rd.y;t0=max(t0,min(a,c));t1=min(t1,max(a,c));}else if(uCam.y<L.x||uCam.y>L.x+H)continue;
   if(abs(rd.x)>1e-4){float a=(B.x-uCam.x)/rd.x,c=(B.z-uCam.x)/rd.x;t0=max(t0,min(a,c));t1=min(t1,max(a,c));}else if(uCam.x<B.x||uCam.x>B.z)continue;
   if(abs(rd.z)>1e-4){float a=(B.y-uCam.z)/rd.z,c=(B.w-uCam.z)/rd.z;t0=max(t0,min(a,c));t1=min(t1,max(a,c));}else if(uCam.z<B.y||uCam.z>B.w)continue;
   if(t1<=t0)continue;float dt=(t1-t0)/6.;
   for(int i=0;i<6;i++){float t=t0+dt*(float(i)+j);vec3 p=uCam+rd*t;float wd=(texture(uWD,vec3((p.xz-B.xy)/(B.zw-B.xy),float(b))).r*255.-128.)/16.,mk=smoothstep(.2,-1.1,wd);if(mk<=0.)continue;
-   float nz=n2(p.xz*.15+vec2(uT*.035,uT*.02))*.65+n2(p.xz*.43-vec2(uT*.05,-uT*.03))*.35,top=.1+.5*nz*nz,hh=p.y-L.x;
-   float dn=mk*L.y*smoothstep(.3,.8,nz+.15)*exp(-max(hh,0.)/top*2.)*smoothstep(1.,9.,t);float w=dn*dt*exp(-uFogD*t);mb+=w;mg+=w*vis1(p);}}
+   float nz=n2(p.xz*.15+vec2(uT*.035,uT*.02))*.65+n2(p.xz*.43-vec2(uT*.05,-uT*.03))*.35,top=(.1+.5*nz*nz)*(1.+st*(2.5+3.*n2(p.xz*.6+vec2(0.,-uT*.25)+p.y*.9))),hh=p.y-L.x;
+   float dn=mk*L.y*smoothstep(.3-.25*st,.8,nz+.15)*exp(-max(hh,0.)/top*2.)*smoothstep(1.,9.,t);float w=dn*dt*exp(-uFogD*t);mb+=w;mg+=w*vis1(p);}}
  o=vec4(acc*Tm/float(max(n,1)),mg,mb,1.);}
 )GLSL";
 

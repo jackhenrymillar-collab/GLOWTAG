@@ -435,6 +435,14 @@
     X (f_sat, 0.85f, "Saturation", pct) \
     X (f_hdrift, 0.0f, "Hue drift", pct) \
     X (f_mcol, 0.3f, "Colour on hits", pct) \
+    X (f_capw0, 0.5f, "Domes", pct) \
+    X (f_capw1, 0.5f, "Flats", pct) \
+    X (f_capw2, 0.5f, "Cones", pct) \
+    X (f_capw3, 0.5f, "Parasols", pct) \
+    X (f_capw4, 0.5f, "Funnels", pct) \
+    X (f_capw5, 0.5f, "Bells", pct) \
+    X (f_capw6, 0.5f, "Puffballs", pct) \
+    X (f_capw7, 0.5f, "Morels", pct) \
     X (f_sharp, 0.5f, "Sharpness", pct) \
 
 #define VIS_CHOICES(Y) \

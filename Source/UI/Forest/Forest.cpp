@@ -58,7 +58,7 @@ const char* lookNote (int look)  { return look >= 0 && look < numLooks ? LOOKS[l
 const char* formNote (int form)  { return form >= 0 && form < numForms ? FORMS[form].note : ""; }
 const char* placeName (int place)
 {
-    static const char* const names[numPlaces] = { "grove", "pine hollow", "clearing", "fern gully", "giant grove", "boulder field", "swamp", "village", "pools", "tree tunnel" };
+    static const char* const names[numPlaces] = { "grove", "pine hollow", "clearing", "fern gully", "giant grove", "boulder field", "swamp", "village", "pools", "tree tunnel", "ruins", "root tunnels", "springs" };
     return place >= 0 && place < numPlaces ? names[place] : "";
 }
 
