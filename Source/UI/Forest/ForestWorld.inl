@@ -217,17 +217,17 @@ WaterP waterSeg (int s)
         else if (w.spring)
         {
             w.pond = true; w.kind = 0; w.depth = 1.5; w.clear = true; w.glow = 1; const D zc = w.zc, zm = std::min (zc - s * SEG, (s + 1) * SEG - zc) - 1;      // zm: room to the ends of this stretch, so two springs never share ground
-            // every pool is set out from the path's own line, so the path never runs into one
+            // every pool is set out from the path's own line; in most springs one or two pools lie across the path, which crosses them on a boardwalk
             std::vector<std::array<D, 4>> P; D rx = 12, rz = 16, off = 0; w.shade = r (15);
             if (r (11) < .38)   // a cluster of many small springs on both sides of the path
             {
-                for (int k = 0; k < 12; ++k) { const D sd = k % 2 ? 1 : -1, rr = 1.3 + ih (s, k, 623) * 1.5; P.push_back ({ sd * (rr * 1.27 + 1.2 + ih (s, k, 621) * 8), zc + (ih (s, k, 622) - .5) * std::min (34.0, 2 * (zm - 4.5)), rr, rr * (.85 + ih (s, k, 624) * .4) }); }
+                for (int k = 0; k < 12; ++k) { const bool cr = r (16) < .85 && (k == 0 || k == 7); const D sd = k % 2 ? 1 : -1, rr = (1.3 + ih (s, k, 623) * 1.5) * (cr ? 1.3 : 1); P.push_back ({ cr ? sd * rr * .3 : sd * (rr * 1.27 + 1.2 + ih (s, k, 621) * 8), zc + (ih (s, k, 622) - .5) * std::min (34.0, 2 * (zm - 4.5)), rr, rr * (.85 + ih (s, k, 624) * .4) }); }
                 w.depth = 1.1;
             }
             else            // one large spring, a smaller one across the path and a few little ones along the stretch
             {
                 rx = 8 + r (5) * 4; rz = std::min (11 + r (6) * 6, zm / 1.3); off = side * (rx * 1.27 + 1.2); P.push_back ({ off, zc, rx, rz });
-                const D r2 = 2.4 + r (10) * 1.6; P.push_back ({ -side * (r2 * 1.27 + 1.3 + r (7) * 1.4), zc + std::min (rz * .7, zm - r2 * 1.6), r2, r2 * 1.2 });
+                const D r2 = 2.4 + r (10) * 1.6; const bool cr = r (16) < .85; P.push_back ({ cr ? -side * r2 * .3 : -side * (r2 * 1.27 + 1.3 + r (7) * 1.4), zc + std::min (rz * .7, zm - r2 * 1.6), r2, r2 * 1.2 });
                 for (int k = 0; k < 5; ++k)
                 {
                     const D rr = 1.2 + ih (s, k, 633) * 1.4, Z = zc + (ih (s, k, 632) - .5) * 2 * (zm - 4.5); D sd = k % 2 ? 1 : -1; if (sd == side && std::abs (Z - zc) < rz * 1.3 + rr + 1) sd = -side;
