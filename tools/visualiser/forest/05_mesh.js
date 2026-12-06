@@ -397,3 +397,5 @@ function rhodMesh(seed){const R=rng(seed*733+3),rr=(a,b)=>a+(b-a)*R(),mb=new MB(
 function gstepMesh(){const mb=new MB();boxM(mb,[0,-.09,.32],[1.56,.09,.055],23,0);for(const sx of[-1.52,1.52])boxM(mb,[sx,-.1,0],[.05,.12,.4],23,0);boxM(mb,[0,-.13,-.03],[1.47,.12,.33],23,5);return mb.build()}
 function gwallMesh(){const mb=new MB();for(let j=0;j<3;j++)boxM(mb,[0,-.115-.235*j,(j%2)*.012],[.515,.11,.06],23,0);boxM(mb,[.44,-.3,.085],[.05,.42,.035],23,0);return mb.build()}
 function kerbMesh(){const mb=new MB();boxM(mb,[0,.02,0],[.54,.06,.055],23,1);return mb.build()}
+function gclumpMesh(seed){const R=rng(seed*521+9),rr=(a,b)=>a+(b-a)*R(),mb=new MB();for(let k=0;k<18;k++){const a=R()*6.283,r=rr(.03,.24),d=[Math.cos(a),.5,Math.sin(a)];gleaf(mb,R,[d[0]*r,rr(.03,.2),d[2]*r],d,rr(.1,.17),seed%2)}
+ for(let k=0;k<20;k++){const a=R()*6.283,r=Math.sqrt(R())*.27,d=[Math.cos(a)*r*2,1,Math.sin(a)*r*2];gbloom(mb,R,[Math.cos(a)*r,.13+.24*(1-r*r*13)+rr(-.03,.05),Math.sin(a)*r],d,rr(.08,.13))}return mb.build()}

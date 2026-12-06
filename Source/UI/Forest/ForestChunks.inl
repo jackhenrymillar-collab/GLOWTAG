@@ -36,7 +36,7 @@ int ty (const std::string& n) const { auto f = typeIx.find (n); return f == type
 
 struct TypeIx
 {
-    int m[8], mL[8], b[4], t[7][4], iv[7][4][2], grass[6], rock[4], plants[9], canopy[2], bough[2], cabin[3], paver[2], string[2], tarch[2], tvault[2], rarch, rcol[2], rblock, rwall, lbox, garch, bench, gvine[2], gvspan[2], topi[3], hedge, rhod[2], gstep, gwall, kerb, rootarch[2], bpost, strs[2], lantern2, grassW[2], rockR[2];
+    int m[8], mL[8], b[4], t[7][4], iv[7][4][2], grass[6], rock[4], plants[9], canopy[2], bough[2], cabin[3], paver[2], string[2], tarch[2], tvault[2], rarch, rcol[2], rblock, rwall, lbox, garch, bench, gvine[2], gvspan[2], topi[3], hedge, rhod[2], gstep, gwall, kerb, gclump[2], rootarch[2], bpost, strs[2], lantern2, grassW[2], rockR[2];
     int fern, shrub, log, stump, pad, lily, flower, lantern, bfly, moth, vine, arch, twig, cone, leafpile, proot, boat, plank, stone, frog, dfly, bat, lamppost, hlamp, tubel, bridge, bridgeA, pier, hollow;
 } TI;
 std::vector<int> catField; std::vector<D> catK;      // which of a place's amounts thins this kind, and by how much
@@ -94,7 +94,7 @@ bool loadShapes (std::vector<uint8_t>&& bytes)
     TI.paver[0] = T ("paver"); TI.paver[1] = T ("paver2"); TI.string[0] = T ("string"); TI.string[1] = T ("string2");
     TI.tarch[0] = T ("tarch"); TI.tarch[1] = T ("tarch2"); TI.tvault[0] = T ("tvault"); TI.tvault[1] = T ("tvault2");
     TI.rarch = T ("rarch"); TI.rcol[0] = T ("rcol"); TI.rcol[1] = T ("rcol2"); TI.rblock = T ("rblock"); TI.rwall = T ("rwall"); TI.rootarch[0] = T ("rootarch"); TI.rootarch[1] = T ("rootarch2");
-    TI.bpost = T ("bpost"); TI.lbox = T ("lbox"); TI.garch = T ("garch"); TI.bench = T ("bench"); TI.gvine[0] = T ("gvine"); TI.gvine[1] = T ("gvine2"); TI.gvspan[0] = T ("gvspan"); TI.gvspan[1] = T ("gvspan2"); TI.topi[0] = T ("topi0"); TI.topi[1] = T ("topi1"); TI.topi[2] = T ("topi2"); TI.hedge = T ("hedge"); TI.rhod[0] = T ("rhod"); TI.rhod[1] = T ("rhod2"); TI.gstep = T ("gstep"); TI.gwall = T ("gwall"); TI.kerb = T ("kerb"); TI.strs[0] = T ("strs"); TI.strs[1] = T ("strs2"); TI.lantern2 = T ("lantern"); TI.grassW[0] = T ("grass3"); TI.grassW[1] = T ("grass6"); TI.rockR[0] = T ("rock4"); TI.rockR[1] = T ("rock3");
+    TI.bpost = T ("bpost"); TI.lbox = T ("lbox"); TI.garch = T ("garch"); TI.bench = T ("bench"); TI.gvine[0] = T ("gvine"); TI.gvine[1] = T ("gvine2"); TI.gvspan[0] = T ("gvspan"); TI.gvspan[1] = T ("gvspan2"); TI.topi[0] = T ("topi0"); TI.topi[1] = T ("topi1"); TI.topi[2] = T ("topi2"); TI.hedge = T ("hedge"); TI.rhod[0] = T ("rhod"); TI.rhod[1] = T ("rhod2"); TI.gstep = T ("gstep"); TI.gwall = T ("gwall"); TI.kerb = T ("kerb"); TI.gclump[0] = T ("gclump"); TI.gclump[1] = T ("gclump2"); TI.strs[0] = T ("strs"); TI.strs[1] = T ("strs2"); TI.lantern2 = T ("lantern"); TI.grassW[0] = T ("grass3"); TI.grassW[1] = T ("grass6"); TI.rockR[0] = T ("rock4"); TI.rockR[1] = T ("rock3");
     TI.fern = T ("fern"); TI.shrub = T ("shrub"); TI.log = T ("log"); TI.stump = T ("stump"); TI.pad = T ("pad"); TI.lily = T ("lily"); TI.flower = T ("flower"); TI.lantern = T ("lantern");
     TI.bfly = T ("bfly"); TI.moth = T ("moth"); TI.vine = T ("vine"); TI.arch = T ("arch"); TI.twig = T ("twig"); TI.cone = T ("cone"); TI.leafpile = T ("leafpile"); TI.proot = T ("proot");
     TI.boat = T ("boat"); TI.plank = T ("plank"); TI.stone = T ("stone"); TI.frog = T ("frog"); TI.dfly = T ("dfly"); TI.bat = T ("bat"); TI.lamppost = T ("lamppost"); TI.hlamp = T ("hlamp");
@@ -394,7 +394,7 @@ ChunkP buildChunk (int cx, int cz)
                 const D a = r3 (0, 6.28); const D d = q ? r3 (.25, 1.1) * (1 + big) : 0; const D H0 = (q ? r3 (.3, .8) : 1) * (.16 + big * 2.4) * WQ.size * pms;
                 const D wsc = r3 (.78, 1.25) / MH; const D glow = r3 (.55, 1); const D lean = r3 (0, .35); const D lyaw = a + r3 (-.5, .5); const D sd = R3(); const D tint = R3(); const D hu = hue + r3 (-.04, .04);
                 const D px = x + std::cos (a) * d, pz = z + std::sin (a) * d; const size_t w2 = wAt (px, pz);
-                if (! ok || W[w2 + 2] < .12 || std::abs (px - path (pz)) < .45 + H0 * .3 || nearTree (px, pz) < .15 || vilD (px, pz) < .3) continue;
+                if (! ok || W[w2 + 2] < .12 || std::abs (px - path (pz)) < .45 + H0 * .3 || nearTree (px, pz) < .15 || vilD (px, pz) < .3 || gard (px, pz)) continue;
                 const D H = H0 * MH, y = hAt (px, pz); const Shape& m = MESH[(size_t) TI.m[kind]]; const D ly = m.ys * H, lx = lean * m.ys * m.ys * H;
                 PUSH (TI.m[kind], { px, y, pz, H, lyaw, wsc, hu, glow, lean, sd, rank0, tint });
                 if (H > .3 || sd < .35) LT ({ px + std::cos (lyaw) * lx, y + ly * .9, pz - std::sin (lyaw) * lx, .55 + H * 3.5, hu, glow * std::min (1.6, .25 + H * .8), rank0, H * m.R * wsc });
@@ -425,7 +425,7 @@ ChunkP buildChunk (int cx, int cz)
     {
         const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z);
         if (W[w + 2] < 1 || std::abs (x - path (z)) < 2.8 || nearTree (x, z) < 1.2 || vilD (x, z) < 1.5) continue;
-        const bool st2 = R() < .4; const bool cov = ! st2 && R2() < WP.clog * .5; const D lby = hAt (x, z) - .03, lsc = cov ? rr (1.35, 1.8) : rr (.8, 1.25), lyaw = rr (0, 6.28);
+        const bool st2 = R() < .4; const bool cov = ! st2 && R2() < WP.clog * .5 && ! gard (x, z); const D lby = hAt (x, z) - .03, lsc = cov ? rr (1.35, 1.8) : rr (.8, 1.25), lyaw = rr (0, 6.28);
         put (st2 ? TI.stump : TI.log, { x, lby, z, lsc, lyaw, 1, 0, 0, 0, R(), rr (.8, 1.1) });
         if (cov)
         {
@@ -598,7 +598,7 @@ ChunkP buildChunk (int cx, int cz)
         {
             const int ui = (int) std::floor (gt.u), gk = gkind (gt), key = gt.key; const bool fl = gt.k < gt.kmax;
             const int tCush = TI.plants[4], tHosta = TI.plants[0], tFox = TI.plants[1], tFid = TI.plants[7], tBig = TI.plants[8], tSap = TI.plants[6];
-            auto F = [&] (int ty, D px, D pz, D sc, D hue, D gl, D sdh, D tint) { const D hh = height (px, pz); if (H_wd < .5 || std::abs (px - path (pz)) < 1.75) return; PUSH (ty, { px, hh - (ty == tCush ? .03 : 0), pz, sc, sdh * 6.28, 1, hue, gl, 0, sdh, 0, tint }); };
+            auto F = [&] (int ty, D px, D pz, D sc, D hue, D gl, D sdh, D tint) { const D hh = height (px, pz); if (H_wd < .5 || std::abs (px - path (pz)) < 1.75) return; if (ty == TI.flower) { ty = TI.gclump[sdh < .5 ? 0 : 1]; sc *= 1.7; } PUSH (ty, { px, hh - (ty == tCush ? .03 : 0), pz, sc, sdh * 6.28, 1, hue, gl, 0, sdh, 0, tint }); };
             // the edge of the gravel: brick, a low box hedge, or clipped cushions
             if (! (fl && ui >= 7))
             {
@@ -1028,6 +1028,15 @@ ChunkP buildChunk (int cx, int cz)
         }
         if (! w.on || ! w.pond || w.spring) continue;
         const bool LK = w.big == 4, GP = w.garden;
+        if (GP) for (int k = 0; k < 90; ++k)      // a garden pond: boulders at the rim, flowering shrubs and big leaves standing round it
+        {
+            const D x = mix (w.box[0] - 3, w.box[2] + 3, ih (s, k, 1411)), z = mix (w.box[1] - 3, w.box[3] + 3, ih (s, k, 1412)); if (out (x, z)) continue;
+            const D d = w.dist (x, z), pk = ih (s, k, 1413), a = ih (s, k, 1414); if (d < .3 || d > 2.8 || std::abs (x - path (z)) < 2.3) continue; const D y = height (x, z);
+            if (pk < .3) { if (d > 1.3) PUSH (TI.rhod[k % 2], { x, y - .03, z, .7 + a * .6, a * 6.28, 1, ih (s, 7, 1415) + (ih (s, k, 1416) < .3 ? .45 : 0), .25, 0, a, 0, .8 + a * .3 }); }
+            else if (pk < .55) { if (d < 1.1) PUSH (TI.rockR[k % 2], { x, y - .08, z, .22 + a * .3, a * 6.28, .8 + a * .4, 0, 0, 0, a, 0, .8 + a * .3 }); }
+            else if (pk < .8) PUSH (TI.plants[pk < .68 ? 0 : 8], { x, y, z, .6 + a * .4, a * 6.28, 1, 0, 0, 0, a, 0, .75 + a * .4 });
+            else PUSH (TI.grass[3], { x, y, z, .8 + a * .4, a * 6.28, 1, 0, 0, 0, a, 0, .75 + a * .4 });
+        }
         for (int k = 0; k < 9 * am; ++k)
         {
             const D x = mix (w.box[0], w.box[2], ih (s, k, 301)), z = mix (w.box[1], w.box[3], ih (s, k, 302)); if (out (x, z) || w.dist (x, z) > -.7) continue;
