@@ -377,3 +377,23 @@ function rootArchMesh(seed){const R=rng(seed*733+11),rr=(a,b)=>a+(b-a)*R(),mb=ne
   // thin rootlets that hang from the roof
   if(q<4)for(let h=0;h<3;h++){const o=pts[5+Math.floor(R()*7)].p,L=rr(.3,.95),dx=rr(-.12,.12),dz=rr(-.12,.12);tube(mb,[{p:[o[0],o[1],o[2]],r:.022},{p:[o[0]+dx*.5,o[1]-L*.5,o[2]+dz*.5],r:.015},{p:[o[0]+dx,o[1]-L,o[2]+dz],r:.006}],3,0,1)}}
  return mb.build()}
+// ---- the gardens: clipped shapes, a leafy cover for the arches, flowering shrubs, timber steps and walls, edging
+function gquad(mb,c,ax,ay,n,part,e1){const P=(sx,sy)=>[c[0]+ax[0]*sx+ay[0]*sy,c[1]+ax[1]*sx+ay[1]*sy,c[2]+ax[2]*sx+ay[2]*sy];const a=mb.vert(P(-.5,-.5),n,0,0,part,e1,.4,1),b=mb.vert(P(.5,-.5),n,1,0,part,e1,.4,1),d=mb.vert(P(.5,.5),n,1,1,part,e1,.4,1),e=mb.vert(P(-.5,.5),n,0,1,part,e1,.4,1);mb.quad(a,b,d,e)}
+function gleaf(mb,R,p,out,size,shape){const rr=(a,b)=>a+(b-a)*R(),ay=v3.norm([out[0]*.5+rr(-1,1),out[1]*.5+rr(-1.1,.5),out[2]*.5+rr(-1,1)]),ax=v3.norm(v3.cross(ay,[rr(-.4,.4)+out[0],out[1]+.3,rr(-.4,.4)+out[2]]));card(mb,[p[0]-ay[0]*size*.25,p[1]-ay[1]*size*.25,p[2]-ay[2]*size*.25],v3.mul(ax,size*.95),v3.mul(ay,size),4+shape,v3.norm([out[0],out[1]+.45,out[2]]),rr(.3,.8),rr(.55,1),17)}
+function gbloom(mb,R,p,out,size){const rr=(a,b)=>a+(b-a)*R(),n=v3.norm([out[0],out[1]+.6,out[2]]),ax=v3.norm(v3.cross(n,[rr(-1,1),rr(-.2,.2),rr(-1,1)])),ay=v3.cross(n,ax);gquad(mb,p,v3.mul(ax,size),v3.mul(ay,size),[0,1,0],9,4)}
+const GAW=1.75,GAH=2.9,garchPt=s=>{const leg=1.25,arc=4.9,T=leg*2+arc,d=s*T;if(d<leg)return[[-GAW,d,0],[-1,0,0]];if(d>T-leg)return[[GAW,T-d,0],[1,0,0]];const a=3.14159*(1-(d-leg)/arc);return[[Math.cos(a)*GAW,leg+Math.sin(a)*(GAH-leg),0],v3.norm([Math.cos(a)*(GAH-leg),Math.sin(a)*GAW,0])]};
+function gvineMesh(seed){const R=rng(seed*311+17),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),thin=rr(.25,.6),shape=seed%2;
+ for(let k=0;k<330;k++){const s=R(),q=garchPt(s),h=q[0][1];if(Math.abs(s-thin)<.05&&R()<.6)continue;const o=rr(-.04,.2),z=rr(-.3,.3);gleaf(mb,R,[q[0][0]+q[1][0]*o,h+q[1][1]*o,z],q[1],rr(.13,.25),R()<.8?shape:1-shape)}
+ for(let t=0;t<12;t++){const s=rr(.2,.8),q=garchPt(s),z=rr(-.26,.26),len=rr(.25,.75);for(let k=0;k<len/.09;k++)gleaf(mb,R,[q[0][0]-q[1][0]*.05+rr(-.03,.03),q[0][1]-.05-k*.09,z+rr(-.03,.03)],[0,-.3,z>0?1:-1],rr(.1,.17),shape)}
+ for(let k=0;k<34;k++){const s=rr(.06,.94),q=garchPt(s),o=rr(.12,.24);gbloom(mb,R,[q[0][0]+q[1][0]*o,q[0][1]+q[1][1]*o,rr(-.32,.32)],q[1],rr(.1,.17))}return mb.build()}
+function gvspanMesh(seed){const R=rng(seed*419+5),rr=(a,b)=>a+(b-a)*R(),mb=new MB();for(const s of[.17,.3,.41,.5,.59,.7,.83]){if(R()<.18)continue;const q=garchPt(s+rr(-.02,.02)),sag=rr(.06,.22);for(let k=0;k<26;k++){const z=.25+k/26*1.5+rr(-.04,.04),dy=-sag*Math.sin((z-.25)/1.5*3.14159);
+   gleaf(mb,R,[q[0][0]+rr(-.07,.07),q[0][1]+dy+rr(-.05,.05),z],q[1],rr(.12,.22),seed%2);if(R()<.07)gbloom(mb,R,[q[0][0]+q[1][0]*.1,q[0][1]+dy+q[1][1]*.1,z],q[1],rr(.09,.15));if(R()<.1)for(let d=1;d<4;d++)gleaf(mb,R,[q[0][0],q[0][1]+dy-d*.09,z],[0,-.3,0],.12,seed%2)}}return mb.build()}
+function topiMesh(kind){const mb=new MB();if(kind===0)blobM(mb,[0,.4,0],[.44,.42,.44],22,3,12);else if(kind===1){blobM(mb,[0,.5,0],[.36,.56,.36],22,3,12);blobM(mb,[0,1,0],[.2,.42,.2],22,3,10)}
+ else{tube(mb,[{p:[0,0,0],r:.035},{p:[0,1.2,0],r:.025}],5,0,1);blobM(mb,[0,.36,0],[.36,.3,.36],22,3,12);blobM(mb,[0,.86,0],[.27,.22,.27],22,3,10);blobM(mb,[0,1.25,0],[.18,.16,.18],22,3,10)}return mb.build()}
+function hedgeMesh(){const mb=new MB();boxM(mb,[0,.2,0],[.52,.21,.17],22,4);return mb.build()}
+function rhodMesh(seed){const R=rng(seed*733+3),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),B=[[0,.75,0,.75]];for(let k=0;k<4;k++){const a=k*1.57+rr(0,.8);B.push([Math.cos(a)*rr(.4,.65),rr(.45,.8),Math.sin(a)*rr(.4,.65),rr(.42,.6)])}
+ for(const b of B){tube(mb,[{p:[0,0,0],r:.03},{p:[b[0]*.5,b[1]*.6,b[2]*.5],r:.02},{p:[b[0],b[1],b[2]],r:.01}],4,0,1);const n=Math.floor(b[3]*b[3]*150);for(let k=0;k<n;k++){const d=v3.norm([rr(-1,1),rr(-.5,1),rr(-1,1)]),r=b[3]*rr(.7,1),p=[b[0]+d[0]*r,Math.max(.08,b[1]+d[1]*r*.8),b[2]+d[2]*r];
+   if(R()<.16)gbloom(mb,R,[p[0]+d[0]*.05,p[1]+d[1]*.05,p[2]+d[2]*.05],d,rr(.14,.24));else gleaf(mb,R,p,d,rr(.17,.3),0)}}return mb.build()}
+function gstepMesh(){const mb=new MB();boxM(mb,[0,-.09,.32],[1.56,.09,.055],23,0);for(const sx of[-1.52,1.52])boxM(mb,[sx,-.1,0],[.05,.12,.4],23,0);boxM(mb,[0,-.13,-.03],[1.47,.12,.33],23,5);return mb.build()}
+function gwallMesh(){const mb=new MB();for(let j=0;j<3;j++)boxM(mb,[0,-.115-.235*j,(j%2)*.012],[.515,.11,.06],23,0);boxM(mb,[.44,-.3,.085],[.05,.42,.035],23,0);return mb.build()}
+function kerbMesh(){const mb=new MB();boxM(mb,[0,.02,0],[.54,.06,.055],23,1);return mb.build()}

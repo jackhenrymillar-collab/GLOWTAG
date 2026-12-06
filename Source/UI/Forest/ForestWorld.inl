@@ -7,13 +7,59 @@ int SEG = 56;
 D path (D z) const   { return (std::sin (z * .045) * 3.2 + std::sin (z * .019 + 1.3) * 5.5 + std::sin (z * .083 + 2.1) * 1.5) * WP.wind * 1.4; }
 D baseH (D x, D z)
 {
-    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * WP.hills * 1.6 - gdip (z);
+    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * WP.hills * 1.6 - gdip (x, z);
 }
-// the gardens lie on a slow slope down to a lower flat, and the land rises again as they end
-D gdip (D z)
+// the gardens step down in terraces of 10 m: a flat, then a flight of four steps on the path and a timber wall beside it; the land rises again as they end
+struct GardT { bool ok = false; int i = 0, k = 0, key = 0, kmax = 0; D u = 0, z0 = 0, e = 0; };
+GardT gardT (D z)
 {
-    const D L = placeLen(), f = z / L, i = std::floor (f); if (i < 1 || placeId (i) != 13) return 0;
-    const D u = f - i; return L * .04 * (sstep (0, .55, u) - sstep (.8, 1, u));
+    GardT t; const D L = placeLen(), i = std::floor (z / L); if (i < 1 || placeId (i) != 13) return t;
+    const D zl = z - i * L, k = std::floor (zl / 10.0);
+    t.ok = true; t.i = (int) i; t.k = (int) k; t.u = zl - k * 10.0; t.z0 = i * L + k * 10.0; t.key = t.i * 64 + t.k; t.kmax = (int) std::floor (.8 * L / 10.0); t.e = zl / L; return t;
+}
+std::vector<D> gcum { 0.0 };
+D gdrop (int i)      // the ground stays at the level each garden left it: the drops of all the gardens before this place
+{
+    const D L = placeLen(), dd = .64 * std::floor (.8 * L / 10.0);
+    while ((int) gcum.size() <= i) { const int n = (int) gcum.size(); gcum.push_back (gcum[(size_t) n - 1] + (n - 1 >= 1 && placeId (n - 1) == 13 ? dd : 0)); }
+    return gcum[(size_t) std::max (0, i)];
+}
+D gdip (D x, D z)
+{
+    const D base = gdrop ((int) std::floor (z / placeLen())); const GardT t = gardT (z); if (! t.ok) return base;
+    const D onp = 1 - sstep (1.5, 2.1, std::abs (x - path (z))), f = t.k >= t.kmax ? 0 : mix (sstep (8.3, 8.6, t.u), sat ((t.u - 7) / 3), onp);
+    return base + .64 * (std::min (t.k, t.kmax) + f);
+}
+// each terrace is one kind of garden, never the same twice running, with its own beds
+struct GBed { D off, z, rx, rz; int st, ed, sq, id; D hue; };
+int gkind (const GardT& t) { return ((int) std::floor (ih (t.i, 7, 1301) * 8) + t.k * 3 + (ih (t.key, 1, 1301) < .3 ? 1 : 0)) % 8; }
+std::unordered_map<int, std::vector<GBed>> gbCache;
+const std::vector<GBed>& gbeds (const GardT& t)
+{
+    auto it = gbCache.find (t.key); if (it != gbCache.end()) return it->second;
+    std::vector<GBed> b; auto r = [&] (int n) { return ih (t.key, n, 1310); }; const int gk = gkind (t);
+    auto add = [&] (D off, D u, D rx, D rz, int st, int ed, int sq) { const int id = (int) b.size(); b.push_back ({ off, t.z0 + u, rx, rz, st, ed, sq, id, r (40 + id) }); };
+    if (gk == 0) { for (int sd : { -1, 1 }) { const D rx = 1 + r (sd + 2) * .7; add (sd * (1.95 + rx), 3.5, rx, 3.1, 0, r (sd + 5) < .5 ? 0 : 1, 1); add (sd * (7 + r (sd + 8) * 2.5), 2 + r (sd + 11) * 3, 1.3 + r (sd + 14) * .7, 1.3 + r (sd + 17) * .6, r (sd + 20) < .5 ? 3 : 2, 0, 0); } }
+    else if (gk == 1) { const D sd = r (1) < .5 ? -1 : 1; add (sd * (8.5 + r (2) * 2), 3.5, 1.8, 1.6, 1, 1, 0); }
+    else if (gk == 2) { for (int sd : { -1, 1 }) add (sd * 5.4, 3.5, 1.6, 1.6, 1, 1, 0); }
+    else if (gk == 3) { for (int sd : { -1, 1 }) add (sd * 2.95, 3.5, .75, 3.2, 1, 0, 1); }
+    else if (gk == 4) { const D sd = r (1) < .5 ? -1 : 1; add (sd * (7 + r (2) * 2), 3.5, 1.9, 1.9, 2, 0, 0); add (-sd * (5 + r (3) * 2), 2 + r (4) * 3, 1.6, 1.3, 0, 1, 0); }
+    else if (gk == 5) { for (int q = 0; q < 6; ++q) { const D sd = q % 2 ? 1 : -1; add (sd * (3.7 + ((q * 5 + (int) std::floor (r (6) * 3)) % 3) * 2.7 + r (q + 7) * .5), 1.5 + (q >> 1) * 2.1 + r (q + 13) * .5, 1 + r (q + 19) * .8, .9 + r (q + 25) * .6, (int) std::floor (r (q + 31) * 4), (int) std::floor (r (q + 37) * 3), 0); } }
+    else if (gk == 6) { const D sd = r (1) < .5 ? -1 : 1; add (sd * 6.2, 3.5, 3.6, 3, 9, 0, 0); add (-sd * (4.6 + r (2)), 3.5, 1.9, 2.6, 3, 0, 0); }
+    else { for (int sd : { -1, 1 }) add (sd * (6.3 + r (sd + 2)), 3.5, 3.6, 3.2, 4, 2, 1); }
+    return gbCache.emplace (t.key, std::move (b)).first->second;
+}
+// how much of a bed lies under a spot: mulch and gravel
+D GB_m = 0, GB_g = 0;
+void gbedAt (D x, D z)
+{
+    GB_m = 0; GB_g = 0; const GardT t = gardT (z); if (! t.ok) return;
+    const D dp = std::abs (x - path (z)); if (t.k < t.kmax && dp > 2.1 && dp < 13) GB_m = sstep (7.2, 7.4, t.u) * (1 - sstep (8.2, 8.4, t.u));
+    for (const GBed& b : gbeds (t))
+    {
+        const D dx = (x - path (b.z) - b.off) / b.rx, dz = (z - b.z) / b.rz, e = b.sq ? std::sqrt (std::sqrt (dx * dx * dx * dx + dz * dz * dz * dz)) : std::hypot (dx, dz), v = 1 - sstep (.92, 1.06, e);
+        if (b.st == 9) GB_g = std::max (GB_g, v); else GB_m = std::max (GB_m, v);
+    }
 }
 
 // places: stretches of the walk that each have their own trees, floor, growth and air
@@ -397,6 +443,6 @@ Cabin cabin (int j)
 }
 void worldReset()
 {
-    cabCache.clear(); SEG = (int) jsRound (56 - 14 * std::min (1.0, std::max (0.0, (WP.wfreq - .6) / .4)));
+    cabCache.clear(); gbCache.clear(); gcum.assign (1, 0.0); SEG = (int) jsRound (56 - 14 * std::min (1.0, std::max (0.0, (WP.wfreq - .6) / .4)));
     releaseWaters(); segCache.clear(); placeCache.clear(); lmCache.clear();
 }
