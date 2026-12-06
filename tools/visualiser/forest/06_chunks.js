@@ -32,8 +32,8 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
  // mushrooms that grow out of the bark, in clusters that climb the trunk
  const R2=rng(Math.floor(ih(cx,cz,777)*4e9)+3),r2=(a,b)=>a+(b-a)*R2();
  const put2=(t,x,y,z,sc,yaw,hue,glow)=>c.inst[t].push(x,y,z,sc,yaw,1,hue,glow,0,R2(),0,R2());
- for(const t of trees){if(t[8]>WP.treeD||R2()>.8)continue;const ih2=R2(),ir=R2(),ia=R2()*6.28,rd=t[2]*.55+.5;c.inst['i'+t[3].slice(1)+(R2()<.5?0:1)].push(t[0],t[6],t[1],t[4],t[5],1,ih2,1,0,R2(),ir,R2());c.lights.push(t[0]+Math.cos(ia)*rd,t[6]+1.3,t[1]+Math.sin(ia)*rd,3.4,7+ih2*.999,.38,ir,.5);c.lights.push(t[0]-Math.cos(ia)*rd,t[6]+3.8,t[1]-Math.sin(ia)*rd,3.6,7+ih2*.999,.3,ir,.5)}
- if(WP.tmush>0)for(const t of trees){if(t[8]>WP.treeD)continue;const m=MESH[t[3]],sc=t[4],cy=Math.cos(t[5]),sy=Math.sin(t[5]);const nc=R2()<WP.tmush*.8?1+Math.floor(R2()*(.6+WP.tmush*2.6)):0,hmax=Math.min(5.5,m.H*sc*.55);
+ for(const t of trees){if(t[8]>WP.treeD||R2()>.8)continue;const ih2=R2(),ir=R2(),ia=R2()*6.28,rd=t[2]*.55+.5;c.inst['i'+t[3].slice(1)+(R2()<.5?0:1)].push(t[0],t[6],t[1],t[4],t[5],1,ih2,1,0,R2(),ir,R2());c.lights.push(t[0]+Math.cos(ia)*rd,t[6]+1.3*(WP.th||1),t[1]+Math.sin(ia)*rd,3.4,7+ih2*.999,.38,ir,.5);c.lights.push(t[0]-Math.cos(ia)*rd,t[6]+3.8*(WP.th||1),t[1]-Math.sin(ia)*rd,3.6,7+ih2*.999,.3,ir,.5)}
+ if(WP.tmush>0)for(const t of trees){if(t[8]>WP.treeD)continue;const m=MESH[t[3]],sc=t[4],cy=Math.cos(t[5]),sy=Math.sin(t[5]);const nc=R2()<WP.tmush*.8?1+Math.floor(R2()*(.6+WP.tmush*2.6)):0,hmax=Math.min(5.5*(WP.th||1),m.H*sc*.55);
   for(let q=0;q<nc;q++){const kind=Math.floor(R2()*4),hue=R2(),big=t[7]===0?1.5:1;let wa=r2(0,6.28),h=r2(.45,hmax*.75);
    const cnt=[5+R2()*10,2+R2()*3,4+R2()*9,6+R2()*10][kind]|0,jit=[.28,.8,.4,.6][kind];let lx=0,ly=0,lz=0,ln=0;
    for(let k=0;k<cnt&&h<hmax;k++){const a=wa+r2(-jit,jit),wx=Math.cos(a),wz=Math.sin(a),px=cy*wx-sy*wz,pz=sy*wx+cy*wz,tr=m.trunk(h/sc,Math.atan2(pz,-px));
@@ -46,7 +46,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
    const b0=mb.v.length;tube(mb,pts,5,13,.6,{uRep:1});for(let k=b0;k<mb.v.length;k+=12)mb.v[k+9]=q+t[0]}}
   if(mb.i.length){c.roots=mb.build();setInst(c.roots,new Float32Array([0,0,0,1,0,1,R(),1,0,R(),0,1]),1)}}
  const vine=(x,z,top,low,rank)=>{const L=Math.max(1.2,top-low);const sd=put('vine',x,top,z,L,rr(0,6.28),1/L,R(),rr(.6,1),0,rank,0);const I=c.inst.vine,o=I.length-12;c.lights.push(x,top-L-.05,z,2.2,4+I[o+6]*.999,.42,rank,.06)};
- for(const t of trees){if(R()<.04+.6*W[wAt(t[0],t[1])+1]&&t[8]<=WP.treeD){const a=rr(0,6.28),d=rr(1.2,3),x=t[0]+Math.cos(a)*d,z=t[1]+Math.sin(a)*d;if(Math.abs(x-path(z))>.8)vine(x,z,hAt(x,z)+rr(6,9),hAt(x,z)+rr(1.6,3.2),.35+R()*.65);else{R();R();R()}}}
+ for(const t of trees){if(R()<.04+.6*W[wAt(t[0],t[1])+1]&&t[8]<=WP.treeD){const a=rr(0,6.28),d=rr(1.2,3),x=t[0]+Math.cos(a)*d,z=t[1]+Math.sin(a)*d;if(Math.abs(x-path(z))>.8)vine(x,z,hAt(x,z)+rr(6,9)*(WP.th||1),hAt(x,z)+rr(1.6,3.2),.35+R()*.65);else{R();R();R()}}}
  const nearTree=(x,z)=>{let m=99;for(const t of trees)m=Math.min(m,Math.hypot(t[0]-x,t[1]-z)-t[2]*.6);return m};
  // the other plants grow in patches, each place favouring its own kinds; then the litter
  for(let k=0;k<260;k++){const x=x0+rr(0,CS),z=z0+rr(0,CS),w=wAt(x,z),r1=R(),r2=R(),r3=R(),r4=R(),r5=R(),r6=R();if(W[w+2]<.1||Math.abs(x-path(z))<1.1||vilD(x,z)<.2)continue;const pk=PLANTK[placeAt(x,z,r4).n],wet=W[w+2]<2.4;let tot=0;const wt=pk.map((v,i)=>i===2?(wet?v+3:0):i===3&&wet?v+1:v);for(const v of wt)tot+=v;let q=r1*tot,ty=0;for(let i=0;i<9;i++){q-=wt[i];if(q<=0){ty=i;break}}

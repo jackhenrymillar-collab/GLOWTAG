@@ -218,15 +218,15 @@ ChunkP buildChunk (int cx, int cz)
         if (t.trk > WP.treeD || R2() > .8) continue;
         const D ih2 = R2(), ir = R2(), ia = R2() * 6.28, rd = t.rad * .55 + .5; const int q = R2() < .5 ? 0 : 1; const D s1 = R2(), s2 = R2();
         PUSH (TI.iv[t.kind][t.var][q], { t.x, t.by, t.z, t.sc, t.yaw, 1, ih2, 1, 0, s1, ir, s2 });
-        LT ({ t.x + std::cos (ia) * rd, t.by + 1.3, t.z + std::sin (ia) * rd, 3.4, 7 + ih2 * .999, .38, ir, .5 });
-        LT ({ t.x - std::cos (ia) * rd, t.by + 3.8, t.z - std::sin (ia) * rd, 3.6, 7 + ih2 * .999, .3, ir, .5 });
+        LT ({ t.x + std::cos (ia) * rd, t.by + 1.3 * WQ.th, t.z + std::sin (ia) * rd, 3.4, 7 + ih2 * .999, .38, ir, .5 });
+        LT ({ t.x - std::cos (ia) * rd, t.by + 3.8 * WQ.th, t.z - std::sin (ia) * rd, 3.6, 7 + ih2 * .999, .3, ir, .5 });
     }
     if (WP.tmush > 0) for (auto& t : trees)
     {
         if (t.trk > WP.treeD) continue;
         const Shape& m = MESH[(size_t) t.ty]; const D sc = t.sc, cy = std::cos (t.yaw), sy = std::sin (t.yaw);
         int nc = 0; if (R2() < WP.tmush * .8) nc = 1 + (int) std::floor (R2() * (.6 + WP.tmush * 2.6));
-        const D hmax = std::min (5.5, m.H * sc * .55);
+        const D hmax = std::min (5.5 * WQ.th, m.H * sc * .55);
         for (int q = 0; q < nc; ++q)
         {
             const int kind = (int) std::floor (R2() * 4); const D hue = R2(), big = t.kind == 0 ? 1.5 : 1; D wa = r2 (0, 6.28); D h = r2 (.45, hmax * .75);
@@ -276,7 +276,7 @@ ChunkP buildChunk (int cx, int cz)
         if (R() < .04 + .6 * W[wAt (t.x, t.z) + 1] && t.trk <= WP.treeD)
         {
             const D a = rr (0, 6.28), d = rr (1.2, 3), x = t.x + std::cos (a) * d, z = t.z + std::sin (a) * d;
-            if (std::abs (x - path (z)) > .8) { const D top = hAt (x, z) + rr (6, 9), low = hAt (x, z) + rr (1.6, 3.2), rk = .35 + R() * .65; vine (x, z, top, low, rk); }
+            if (std::abs (x - path (z)) > .8) { const D top = hAt (x, z) + rr (6, 9) * WQ.th, low = hAt (x, z) + rr (1.6, 3.2), rk = .35 + R() * .65; vine (x, z, top, low, rk); }
             else { R(); R(); R(); }
         }
     }
