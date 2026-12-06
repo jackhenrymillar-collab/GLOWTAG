@@ -35,7 +35,7 @@ bool testCam = false; D camT[6] = {};
 D groundAt (D z)
 {
     const D x = path (z), h = height (x, z);
-    return std::max ({ h, H_wl > -90 && H_wd < 0 ? H_wl + (V.walk > .02 ? .3 : 0) : -99, deckY (z) + .04 });
+    return std::max ({ h, H_wl > -90 && H_wd < 0 ? H_wl + (V.walk > .02 ? .14 : 0) : -99, deckY (z) + .04 });
 }
 void applyWorld()
 {
@@ -101,7 +101,7 @@ Env ENV()
 {
     const LookDef& L = LOOKS[look]; const float* F = FORMS[form].f; const D mu = V.music; const auto& pe = W.pe; const D amb = 1 - V.dark * .9, mk = L.mk * V.moon * 2 * pe.moon;
     auto sc = [] (const float* c, D k) { return V3 { c[0] * k, c[1] * k, c[2] * k }; };
-    const D yaw = std::atan2 (CAM.fwd[0], CAM.fwd[2]), el = L.low ? .28 : .62, az = yaw + .5;
+    const D yaw = std::atan2 (CAM.fwd[0], CAM.fwd[2]), el = L.low ? .24 : .42, az = yaw + (look % 2 ? -.62 : .62);      // the moon stands off to one side and fairly low, so its light rakes across the trunks
     Env E; E.moonD = v3::norm ({ std::sin (az) * std::cos (el), std::sin (el), std::cos (az) * std::cos (el) });
     const D dm0 = V.mush * 1.3 * F[0], dm = dm0 < 1 ? dm0 : 1 + (dm0 - 1) * 4.2, dt = std::min (1.0, V.trees * 1.25 * F[1]), pl = std::min (1.0, (D) F[3]);
     E.dens.assign ((size_t) NT, 1.0f); auto set = [&] (int ty, D v) { E.dens[(size_t) ty] = (float) v; };
@@ -112,7 +112,7 @@ Env ENV()
     for (int k = 0; k < 8; ++k) set (TI.m[k], dm);
     set (TI.canopy[0], V.canopy * 1.3); set (TI.canopy[1], V.canopy * 1.3);
     for (int k : { 0, 8, 7, 3, 2, 4 }) set (TI.plants[k], fern); set (TI.plants[5], shrub); set (TI.plants[6], shrub); set (TI.plants[1], flower); set (TI.hollow, V.logs * 1.5);
-    for (int ty : { TI.lamppost, TI.string[0], TI.string[1], TI.hlamp, TI.tubel }) set (ty, V.lantern * 3);
+    for (int ty : { TI.bpost, TI.strs[0], TI.strs[1], TI.lamppost, TI.string[0], TI.string[1], TI.hlamp, TI.tubel }) set (ty, V.lantern * 3);
     for (int ty : { TI.tarch[0], TI.tarch[1], TI.tvault[0], TI.tvault[1] }) set (ty, V.boughs * 2.5);
     for (int ty : { TI.twig, TI.cone, TI.leafpile, TI.proot }) set (ty, V.litter * 1.5);
     for (int k = 0; k < 6; ++k) set (TI.grass[k], V.grass * V.grass * pl); GDENS = V.grass * V.grass * pl;

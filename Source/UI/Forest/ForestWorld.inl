@@ -26,7 +26,7 @@ const Place PLACES[NP] = {
     { "tree tunnel",   { .2, .25 },  { 1.05, 1.15, .7 }, .3,  .8,  1.5, .5,  1.6, 1,   .9,  .4,  .3,  .5,  .6,   .8,  { .05, 0, 0, .65, .3, 0, 0 },         1.1, .9,  .5,   .9 },
     { "ruins",         { .55, .4 },  { 1, 1.05, 1.1 },   .5,  .7,  .7,  1.1, 1.2, .8,  1.2, 1.4, 1.6, .4,  .9,   1,   { .2, .05, .1, .45, .1, 0, .1 },      .8,  .9,  1.1,  .9 },
     { "root tunnels",  { .78, .35 }, { 1.05, .9, 1.2 },  .6,  .8,  1.3, 1.3, 1.4, .6,  .8,  .8,  .4,  .8,  .8,   .8,  { .45, .05, 0, .2, 0, 0, .3 },        1,   1,   .6,   .8 },
-    { "springs",       { .48, .3 },  { .8, 1.15, 1.15 }, .4,  .7,  .7,  .9,  1.6, .8,  1.5, 1.6, 1.2, .4,  .8,   1,   { .1, .3, .05, .4, .15, 0, 0 },       .7,  1.3, 1.1,  .8 } };
+    { "springs",       { .48, .3 },  { .8, 1.15, 1.15 }, .4,  .7,  .5,  .5,  1.6, .8,  1.5, 1.6, 1.2, .4,  .8,   1,   { .1, .3, .05, .4, .15, 0, 0 },       .7,  1.3, 1.1,  .8 } };
 
 std::unordered_map<int, int> placeCache;
 D placeLen() const { return 70 + WP.plen * 130; }
@@ -85,7 +85,7 @@ D deckY (D z)
         if (std::abs (t) >= 1) continue;
         if (! w.hasG) { w.hasG = true; w.g0 = 0; w.g1 = 0; const D a = height (path (w.zc - 7), w.zc - 7), b = height (path (w.zc + 7), w.zc + 7); w.g0 = a; w.g1 = b; }
         const D q = 1 - t * t;
-        return mix (w.g0, w.g1, (t + 1) / 2) + .8 * q * q;
+        return mix (w.g0, w.g1, (t + 1) / 2) + .5 * q * q;
     }
     return -1e9;
 }
@@ -156,15 +156,26 @@ WaterP waterSeg (int s)
                 for (auto& q : P) d = std::min (d, ell (x, z, xm + q[0], zc (xm + q[0]) + q[1], q[2], q[3]));
                 const D e = std::abs (X) - 17; return d + (e > 0 ? e * .6 : 0);
             };
-            w.box[0] = xm - 24; w.box[1] = zc0 - 14; w.box[2] = xm + 24; w.box[3] = zc0 + 14; w.wlFix = baseH (xm, zc0) - 1.5;
+            w.box[0] = xm - 24; w.box[1] = zc0 - 14; w.box[2] = xm + 24; w.box[3] = zc0 + 14; w.wlFix = baseH (xm, zc0) - 1;
         }
         else if (w.spring)
         {
-            w.pond = true; w.kind = 0; w.depth = 1.5; w.clear = true; w.glow = 1;
-            const D rx = 5.5 + r (5) * 2.5, rz = 7 + r (6) * 4, zc = w.zc, xc = path (zc) + side * (rx + 1.2), x2 = path (zc + rz * .7) - side * (3.4 + r (7) * 1.2), z2 = zc + rz * .7, r2 = 2.2 + r (10) * 1.2;
-            w.rx = rx; w.rz = rz; w.xc = xc;
-            w.dist = [=] (D x, D z) { return std::min (ell (x, z, xc, zc, rx, rz), ell (x, z, x2, z2, r2, r2 * 1.2)); };
-            w.box[0] = std::min (xc - rx * 1.35, x2 - r2 * 1.5) - 1.5; w.box[1] = zc - rz * 1.35; w.box[2] = std::max (xc + rx * 1.35, x2 + r2 * 1.5) + 1.5; w.box[3] = std::max (zc + rz * 1.35, z2 + r2 * 1.7);
+            w.pond = true; w.kind = 0; w.depth = 1.5; w.clear = true; w.glow = 1; const D zc = w.zc;
+            if (r (11) < .38)   // a cluster of many small springs on both sides of the path
+            {
+                std::vector<std::array<D, 4>> P;
+                for (int k = 0; k < 9; ++k) { const D sd = k % 2 ? 1 : -1, rr = 1.3 + ih (s, k, 623) * 1.5; P.push_back ({ sd * (rr + 1.4 + ih (s, k, 621) * 8), zc + (ih (s, k, 622) - .5) * 30, rr, rr * (.85 + ih (s, k, 624) * .4) }); }
+                w.depth = 1.1; w.rx = 12; w.rz = 16; w.xc = path (zc);
+                w.dist = [=] (D x, D z) { const D X = x - E->path (z); D d = 99; for (auto& q : P) { const D e = ell (X, z, q[0], q[1], q[2], q[3]); if (e < d) d = e; } return d; };
+                w.box[0] = w.xc - 22; w.box[1] = zc - 21; w.box[2] = w.xc + 22; w.box[3] = zc + 21;
+            }
+            else
+            {
+                const D rx = 8 + r (5) * 4, rz = 11 + r (6) * 6, xc = path (zc) + side * (rx + 1.1), x2 = path (zc + rz * .7) - side * (3.6 + r (7) * 1.4), z2 = zc + rz * .7, r2 = 2.4 + r (10) * 1.6;
+                w.rx = rx; w.rz = rz; w.xc = xc;
+                w.dist = [=] (D x, D z) { return std::min (ell (x, z, xc, zc, rx, rz), ell (x, z, x2, z2, r2, r2 * 1.2)); };
+                w.box[0] = std::min (xc - rx * 1.35, x2 - r2 * 1.5) - 1.5; w.box[1] = zc - rz * 1.35; w.box[2] = std::max (xc + rx * 1.35, x2 + r2 * 1.5) + 1.5; w.box[3] = std::max (zc + rz * 1.35, z2 + r2 * 1.7);
+            }
         }
         else if (big == 4)
         {

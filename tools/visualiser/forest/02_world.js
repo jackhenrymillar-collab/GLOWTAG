@@ -19,7 +19,7 @@ const PLACES=[
  // the enchanted places: only met in the enchanted form (or when picked by name)
  {n:'ruins',th:[.55,.4],ft:[1,1.05,1.1],bk:.5,haze:.7,tree:.7,mush:1.1,fern:1.2,shrub:.8,grass:1.2,flower:1.4,rock:1.6,log:.4,ms:.9,rs:1,tk:[.2,.05,.1,.45,.1,0,.1],fog:.8,mist:.9,moon:1.1,moss:.9},
  {n:'root tunnels',th:[.78,.35],ft:[1.05,.9,1.2],bk:.6,haze:.8,tree:1.3,mush:1.3,fern:1.4,shrub:.6,grass:.8,flower:.8,rock:.4,log:.8,ms:.8,rs:.8,tk:[.45,.05,0,.2,0,0,.3],fog:1,mist:1,moon:.6,moss:.8},
- {n:'springs',th:[.48,.3],ft:[.8,1.15,1.15],bk:.4,haze:.7,tree:.7,mush:.9,fern:1.6,shrub:.8,grass:1.5,flower:1.6,rock:1.2,log:.4,ms:.8,rs:1,tk:[.1,.3,.05,.4,.15,0,0],fog:.7,mist:1.3,moon:1.1,moss:.8}];const NP=10,NPA=PLACES.length;
+ {n:'springs',th:[.48,.3],ft:[.8,1.15,1.15],bk:.4,haze:.7,tree:.5,mush:.5,fern:1.6,shrub:.8,grass:1.5,flower:1.6,rock:1.2,log:.4,ms:.8,rs:1,tk:[.1,.3,.05,.4,.15,0,0],fog:.7,mist:1.3,moon:1.1,moss:.8}];const NP=10,NPA=PLACES.length;
 // which cap kind a random number picks, by the amounts set for each kind (all zero = all alike)
 function capK(u){if(WP.cap)return WP.cap-1;const w=WP.capw;let t=0;if(w)for(let k=0;k<8;k++)t+=w[k];if(!(t>0))return Math.min(7,Math.floor(u*8));let a=u*t;for(let k=0;k<8;k++){a-=w[k];if(a<0)return k}return 7}
 let placeCache=new Map();const placeLen=()=>70+WP.plen*130;
@@ -31,7 +31,7 @@ function placeW(z,id){const L=placeLen(),f=z/L,i=Math.floor(f),u=(f-i)*L,B=11,c=
 // the pools place: still pools set lower than the trail, each crossed by a small arched stone bridge
 const poolSeg=s=>s>=1&&placeId(Math.floor((s+.5)*SEG/placeLen()))===8;
 const poolNear=s=>{for(let q=s-2;q<=s+2;q++)if(poolSeg(q))return true;return false};
-function deckY(z){const s0=Math.floor(z/SEG);for(let s=s0-1;s<=s0+1;s++){if(!poolSeg(s))continue;const w=waterSeg(s),t=(z-w.zc)/7;if(Math.abs(t)>=1)continue;if(w.g0===undefined){w.g0=0;w.g1=0;const a=height(path(w.zc-7),w.zc-7),b=height(path(w.zc+7),w.zc+7);w.g0=a;w.g1=b}const q=1-t*t;return mix(w.g0,w.g1,(t+1)/2)+.8*q*q}return -1e9}
+function deckY(z){const s0=Math.floor(z/SEG);for(let s=s0-1;s<=s0+1;s++){if(!poolSeg(s))continue;const w=waterSeg(s),t=(z-w.zc)/7;if(Math.abs(t)>=1)continue;if(w.g0===undefined){w.g0=0;w.g1=0;const a=height(path(w.zc-7),w.zc-7),b=height(path(w.zc+7),w.zc+7);w.g0=a;w.g1=b}const q=1-t*t;return mix(w.g0,w.g1,(t+1)/2)+.5*q*q}return -1e9}
 const segTun=s=>{const p=placeId(Math.floor((s*SEG+SEG/2)/placeLen()));return p===9||p===11};
 // the springs place: every stretch has a clear, deep, steaming spring beside the path
 const springSeg=s=>s>=1&&placeId(Math.floor((s+.5)*SEG/placeLen()))===12;
@@ -48,9 +48,13 @@ function waterSeg(s){let w=segCache.get(s);if(w)return w;
   const side=r(3)<.5?-1:1;w.zc=s*SEG+(s===0?30:16+r(4)*(SEG-32));w.pond=pond;w.kind=kind;w.glow=.25;w.cur=0;w.p1=r(8)*6.28;w.p2=r(9)*6.28;
   const ell=(x,z,cx,cz,rx,rz)=>{const dx=(x-cx)/rx,dz=(z-cz)/rz,a=Math.atan2(dz,dx),l=Math.hypot(dx,dz);const k=1+.17*Math.sin(3*a+w.p1)+.09*Math.sin(5*a+w.p2);return l>k?(1-k/l)*Math.hypot(x-cx,z-cz):(l/k-1)*Math.min(rx,rz)};
   if(w.pool){w.pond=true;w.kind=0;w.depth=.7;w.bk0=.6;w.bk1=5.5;const zc0=w.zc;w.xc=path(zc0);w.rx=9;w.rz=6;const xm=w.xc,sl=(r(9)-.5)*.5,zc=x=>zc0+sl*(x-xm)+1.3*Math.sin((x-xm)*.21+w.p1)*sat(Math.abs(x-xm)/4),P=[[side*(6+r(5)*3),r(6)*2-1,3.6+r(7)*1.8,3+r(8)*1.5],[-side*(7+r(10)*4),r(11)*2-1,3+r(13)*2,2.6+r(14)*1.6]];
-    w.dist=(x,z)=>{const X=x-xm;let d=Math.abs(z-zc(x))*.9-(2+.5*Math.sin(X*.3+w.p2)*sat(Math.abs(X)/3));for(const q of P)d=Math.min(d,ell(x,z,xm+q[0],zc(xm+q[0])+q[1],q[2],q[3]));const e=Math.abs(X)-17;return d+(e>0?e*.6:0)};w.box=[xm-24,zc0-14,xm+24,zc0+14];w.wlFix=baseH(xm,zc0)-1.5}
-  else if(w.spring){w.pond=true;w.kind=0;w.depth=1.5;w.clear=1;w.glow=1;const rx=5.5+r(5)*2.5,rz=7+r(6)*4,zc=w.zc,xc=path(zc)+side*(rx+1.2),x2=path(zc+rz*.7)-side*(3.4+r(7)*1.2),z2=zc+rz*.7,r2=2.2+r(10)*1.2;w.rx=rx;w.rz=rz;w.xc=xc;
-    w.dist=(x,z)=>Math.min(ell(x,z,xc,zc,rx,rz),ell(x,z,x2,z2,r2,r2*1.2));w.box=[Math.min(xc-rx*1.35,x2-r2*1.5)-1.5,zc-rz*1.35,Math.max(xc+rx*1.35,x2+r2*1.5)+1.5,Math.max(zc+rz*1.35,z2+r2*1.7)]}
+    w.dist=(x,z)=>{const X=x-xm;let d=Math.abs(z-zc(x))*.9-(2+.5*Math.sin(X*.3+w.p2)*sat(Math.abs(X)/3));for(const q of P)d=Math.min(d,ell(x,z,xm+q[0],zc(xm+q[0])+q[1],q[2],q[3]));const e=Math.abs(X)-17;return d+(e>0?e*.6:0)};w.box=[xm-24,zc0-14,xm+24,zc0+14];w.wlFix=baseH(xm,zc0)-1}
+  else if(w.spring){w.pond=true;w.kind=0;w.depth=1.5;w.clear=1;w.glow=1;const zc=w.zc;
+    if(r(11)<.38){ // a cluster of many small springs on both sides of the path
+     const P=[];for(let k=0;k<9;k++){const sd=k%2?1:-1,rr=1.3+ih(s,k,623)*1.5;P.push([sd*(rr+1.4+ih(s,k,621)*8),zc+(ih(s,k,622)-.5)*30,rr,rr*(.85+ih(s,k,624)*.4)])}w.depth=1.1;w.rx=12;w.rz=16;w.xc=path(zc);
+     w.dist=(x,z)=>{const X=x-path(z);let d=99;for(const q of P){const e=ell(X,z,q[0],q[1],q[2],q[3]);if(e<d)d=e}return d};w.box=[w.xc-22,zc-21,w.xc+22,zc+21]}
+    else{const rx=8+r(5)*4,rz=11+r(6)*6,xc=path(zc)+side*(rx+1.1),x2=path(zc+rz*.7)-side*(3.6+r(7)*1.4),z2=zc+rz*.7,r2=2.4+r(10)*1.6;w.rx=rx;w.rz=rz;w.xc=xc;
+     w.dist=(x,z)=>Math.min(ell(x,z,xc,zc,rx,rz),ell(x,z,x2,z2,r2,r2*1.2));w.box=[Math.min(xc-rx*1.35,x2-r2*1.5)-1.5,zc-rz*1.35,Math.max(xc+rx*1.35,x2+r2*1.5)+1.5,Math.max(zc+rz*1.35,z2+r2*1.7)]}}
   else if(big===4){const br=false,PLn=placeLen();if(br){w.bridge=true;w.zc=(Math.floor((s+.5)*SEG/PLn)+.5)*PLn}const rz=br?Math.min(46,PLn*.36):52+r(5)*10,rx=br?19+r(6)*4:15.5+r(6)*3.5,zc=w.zc;w.depth=1.3;w.rx=rx;w.rz=rz;w.xc=path(zc);const isl=[];for(let k=0;k<5;k++)isl.push([(k%2?1:-1)*((br?9:6.5)+ih(s,k,811)*6),zc+(ih(s,k,812)-.5)*rz*1.5,2.2+ih(s,k,813)*2.4]);w.isl=isl;
     w.dist=(x,z)=>{const X=x-path(z);let d=ell(X,z,0,zc,rx,rz);for(const q of isl)d=Math.max(d,q[2]-Math.hypot(X-q[0],z-q[1])*(1+.15*Math.sin(Math.atan2(z-q[1],X-q[0])*3+w.p2)));return d};
     let a=1e9,b=-1e9;for(let z=zc-rz*1.3;z<=zc+rz*1.3;z+=4){const p=path(z);a=Math.min(a,p);b=Math.max(b,p)}w.box=[a-rx*1.3-3,zc-rz*1.3,b+rx*1.3+3,zc+rz*1.3]}

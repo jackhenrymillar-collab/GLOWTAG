@@ -294,7 +294,7 @@ void draw (int w, int h)
     float WBu[32] = {}, WLu[32] = {}; std::vector<WaterP> near8 = segs;
     std::stable_sort (near8.begin(), near8.end(), [&] (const WaterP& p, const WaterP& q) { return std::abs (p->zc - CAM.pos[2] - 20) < std::abs (q->zc - CAM.pos[2] - 20); });
     if (near8.size() > 8) near8.resize (8);
-    for (size_t i = 0; i < near8.size(); ++i) { const Water& ws = *near8[i]; for (size_t q = 0; q < 4; ++q) WBu[i * 4 + q] = (float) ws.box[q]; WLu[i * 4] = (float) ws.wl; WLu[i * 4 + 2] = ws.clear ? 1.0f : 0.0f; WLu[i * 4 + 1] = ws.clear ? 1.5f : ws.murk != 0 ? 1.4f : ws.big == 4 ? 1.2f : ws.pond || ws.big ? 1.0f : .7f; }
+    for (size_t i = 0; i < near8.size(); ++i) { const Water& ws = *near8[i]; for (size_t q = 0; q < 4; ++q) WBu[i * 4 + q] = (float) ws.box[q]; WLu[i * 4] = (float) ws.wl; WLu[i * 4 + 2] = ws.clear ? 1.0f : 0.0f; WLu[i * 4 + 1] = ws.clear ? 1.2f : ws.murk != 0 ? 1.4f : ws.big == 4 ? 1.2f : ws.pond || ws.big ? 1.0f : .7f; }
     {
         std::string key = wdKey; if (V.wmist > 0) { key.clear(); for (auto& ws : near8) key += std::to_string ((long) jsRound (ws->zc * 10)) + ","; }
         if (! wdTex)

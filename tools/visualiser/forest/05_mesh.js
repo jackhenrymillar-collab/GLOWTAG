@@ -233,7 +233,9 @@ function boxM(mb,c,h,part,e1){const F=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,0,
   const a=mb.vert(P(-1,-1),n,0,0,part,e1||0,0,1),b=mb.vert(P(1,-1),n,su,0,part,e1||0,0,1),d=mb.vert(P(1,1),n,su,sv,part,e1||0,0,1),e=mb.vert(P(-1,1),n,0,sv,part,e1||0,0,1);mb.quad(a,b,d,e)}}
 function blobM(mb,c,r,part,e1,S){S=S||8;const T=6,base=mb.v.length/12;for(let j=0;j<=T;j++){const ph=j/T*3.14159;for(let i=0;i<=S;i++){const a=i/S*6.28318,n=[Math.cos(a)*Math.sin(ph),Math.cos(ph),Math.sin(a)*Math.sin(ph)];mb.vert([c[0]+n[0]*r[0],c[1]+n[1]*r[1],c[2]+n[2]*r[2]],v3.norm([n[0]/r[0],n[1]/r[1],n[2]/r[2]]),i/S,j/T,part,e1,0,1)}}
  for(let j=0;j<T;j++)for(let i=0;i<S;i++){const a=base+j*(S+1)+i;mb.quad(a,a+S+1,a+S+2,a+1)}}
-function plankMesh(){const mb=new MB();for(let k=0;k<4;k++)boxM(mb,[(k%2?.03:-.02),0,-.375+k*.25],[.78-(k%3)*.03,.025,.105],0);for(const sx of[-.55,.55])boxM(mb,[sx,-.07,0],[.05,.045,.5],0);for(const sx of[-.72,.72])boxM(mb,[sx,-.65,.3],[.055,.75,.055],0);return mb.build()}
+function plankMesh(){const mb=new MB();for(let k=0;k<4;k++)boxM(mb,[(k%2?.02:-.015),0,-.375+k*.25],[.55-(k%3)*.025,.022,.105],0);for(const sx of[-.38,.38])boxM(mb,[sx,-.06,0],[.045,.04,.5],0);for(const sx of[-.5,.5])boxM(mb,[sx,-.6,.3],[.045,.7,.045],0);return mb.build()}
+// a slim post beside a boardwalk or bridge, for strings of bulbs
+function bpostMesh(){const mb=new MB();boxM(mb,[0,.75,0],[.04,1.75,.04],23,4);boxM(mb,[0,2.42,0],[.06,.03,.06],23,4);return mb.build()}
 function stoneMesh(){const mb=new MB();lathe(mb,[[0,-1.5,0],[.8,-1.5,.1],[.98,-.5,.4],[1,-.12,.7],[.9,-.02,.85],[.5,0,.95],[0,.01,1]],9,5,2,()=>1);return mb.build()}
 function frogMesh(){const mb=new MB();blobM(mb,[0,.17,0],[.3,.17,.24],19,0);blobM(mb,[.24,.21,0],[.17,.12,.18],19,0);for(const s of[-1,1]){blobM(mb,[.3,.32,s*.1],[.06,.06,.06],19,1,6);blobM(mb,[-.14,.08,s*.23],[.18,.08,.1],19,0,6);blobM(mb,[.2,.05,s*.2],[.1,.05,.06],19,0,6)}return mb.build()}
 function boughMesh(seed){const R=rng(seed*211+17),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),n=10,len=rr(6.5,8.5);const pts=arch([0,0,0],[1,0,rr(-.15,.15)],len,rr(.3,.45),rr(.38,.5),n);
@@ -289,8 +291,8 @@ function ringP(mb,prof,S,part,kind,uRep,cx,cz){cx=cx||0;cz=cz||0;const base=mb.v
  for(let k=0;k<n-1;k++)for(let j=0;j<S;j++){const a=base+k*(S+1)+j;mb.quad(a,a+S+1,a+S+2,a+1)}}
 function bulbM(mb,c,r,part,e1,sw){const S=6,T=4,base=mb.v.length/12;for(let j=0;j<=T;j++){const ph=j/T*3.14159;for(let i=0;i<=S;i++){const a=i/S*6.28318,n=[Math.cos(a)*Math.sin(ph),Math.cos(ph),Math.sin(a)*Math.sin(ph)];mb.vert([c[0]+n[0]*r,c[1]+n[1]*r*1.35,c[2]+n[2]*r],n,i/S,j/T,part,e1,sw||0,1)}}
  for(let j=0;j<T;j++)for(let i=0;i<S;i++){const a=base+j*(S+1)+i;mb.quad(a,a+S+1,a+S+2,a+1)}}
-function stringMesh(seed){const mb=new MB(),L=12,n=22,pts=[],sag=t=>-3.4*t*(1-t),sw=t=>Math.sin(t*3.14159)*.5;for(let k=0;k<=n;k++){const t=k/n;pts.push({p:[t*L,sag(t),0],r:.012})}
- const b0=mb.v.length;tube(mb,pts,3,25,1,{sway:sw});const cols=[0,.09,.33,.6,.85];for(let k=0;k<40;k++){const t=(k+.5)/40;bulbM(mb,[t*L,sag(t)-.06,0],.036,24,cols[(k*(seed+1)+seed)%5],sw(t))}return mb.build()}
+function stringMesh(seed,Ls){const mb=new MB(),L=Ls||12,n=22,pts=[],sag=t=>-(Ls?1.5:3.4)*t*(1-t),sw=t=>Math.sin(t*3.14159)*.5;for(let k=0;k<=n;k++){const t=k/n;pts.push({p:[t*L,sag(t),0],r:.012})}
+ const b0=mb.v.length;tube(mb,pts,3,25,1,{sway:sw});const cols=[0,.09,.33,.6,.85],nb=Ls?16:40;for(let k=0;k<nb;k++){const t=(k+.5)/nb;bulbM(mb,[t*L,sag(t)-.06,0],Ls?.045:.036,24,cols[(k*(seed+1)+seed)%5],sw(t))}return mb.build()}
 function lamppostMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);B([0,1.45,0],[.07,1.65,.07],4);B([.34,2.95,0],[.4,.04,.04],4);B([.2,2.72,0],[.03,.2,.03],4);B([.65,2.86,0],[.012,.06,.012],4);B([.65,2.8,0],[.13,.02,.13],4);
  ringP(mb,[[.02,2.36,.5],[.1,2.38,.5],[.13,2.55,.5],[.12,2.76,.5],[.03,2.79,.5]],8,11,.5,1,.65,0);B([0,-.1,0],[.13,.14,.13],1);return mb.build()}
 function hlampMesh(){const mb=new MB();tube(mb,[{p:[0,2.6,0],r:.005},{p:[0,1.5,0],r:.005},{p:[0,.45,0],r:.005}],3,25,1);ringP(mb,[[0,0,0],[.12,.02,.05],[.2,.14,.3],[.21,.26,.6],[.14,.4,.9],[.03,.45,1]],10,25,1,1);boxM(mb,[0,.46,0],[.06,.02,.06],23,4);return mb.build()}
@@ -312,10 +314,10 @@ function cabinMesh(type){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);
   ringP(mb,[[1.35,-.9,-1],[1.35,5,6]],14,23,1,8,2.3,2.4);ringP(mb,[[1.8,4.75,0],[.95,6.6,2],[0,8.5,4.2]],14,23,2,9,2.3,2.4);win(3.63,1.9,2.4,.26,.42,0);win(3.63,3.9,2.4,.26,.42,0);win(2.3,3.2,3.73,.26,.42,2);
   B([2.55,1.3,-.6],[.05,1,.5],4);lamp(2.7,2.1,-1.35);win(2.5,1.7,-1.95,.42,.5,0);win(-.5,1.7,-2.8,.55,.5,3);win(0,3.9,-2.8,.4,.4,3);win(-2.5,1.7,.5,.5,.5,1);win(-.6,1.7,2.8,.5,.5,2);B([-1.5,4.9,1.2],[.35,1.8,.35],1);B([1.2,5,-1.8],[.3,1.5,.3],1);B([3.05,.2,-.6],[.5,.1,.7],1)}
  return mb.build()}
-function bridgeMesh(open){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);B([0,-.18,0],[1.35,.18,.52],1);for(const s of[-1,1])B([s*1.25,.2,0],[.14,.24,.52],9);if(!open)B([0,-1.75,0],[1.35,1.4,.52],1);return mb.build()}
+function bridgeMesh(open){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);B([0,-.18,0],[.95,.18,.52],1);for(const s of[-1,1])B([s*.86,.17,0],[.11,.2,.52],9);if(!open)B([0,-1.75,0],[.95,1.4,.52],1);return mb.build()}
 function pierMesh(){const mb=new MB(),n=12,R=2.6,ry=1.9,y0=-.42-ry,P=k=>{const a=k/n*3.14159;return [Math.cos(a)*R,y0+Math.sin(a)*ry]};
- for(let k=0;k<n;k++){const a=P(k),b=P(k+1);quadP(mb,[-1.36,a[1],a[0]],[1.36,a[1],a[0]],[1.36,b[1],b[0]],[-1.36,b[1],b[0]],23,1,3,.7,[0,-1,0]);for(const s of[-1,1])quadP(mb,[s*1.37,a[1],a[0]],[s*1.37,b[1],b[0]],[s*1.37,.05,b[0]],[s*1.37,.05,a[0]],23,9,.7,1.5,[s,0,0])}
- for(const s of[-1,1])boxM(mb,[0,y0-1,s*(R+.3)],[1.37,1.6,.34],23,1);return mb.build()}
+ for(let k=0;k<n;k++){const a=P(k),b=P(k+1);quadP(mb,[-.96,a[1],a[0]],[.96,a[1],a[0]],[.96,b[1],b[0]],[-.96,b[1],b[0]],23,1,3,.7,[0,-1,0]);for(const s of[-1,1])quadP(mb,[s*.97,a[1],a[0]],[s*.97,b[1],b[0]],[s*.97,.05,b[0]],[s*.97,.05,a[0]],23,9,.7,1.5,[s,0,0])}
+ for(const s of[-1,1])boxM(mb,[0,y0-1,s*(R+.3)],[.97,1.6,.34],23,1);return mb.build()}
 function tarchMesh(seed){const R=rng(seed*313+7),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),n=12,pts=[];for(let k=0;k<=n;k++){const a=k/n*1.85;pts.push([4.3*(1-Math.cos(a))+Math.sin(k*1.3+seed)*.12,-.8+4.7*Math.sin(a),Math.sin(k*.9+seed*2)*.3])}
  tube(mb,pts.map((p,k)=>({p,r:.2*(1-k/n*.8)+.03})),6,0,.5);const lf=pts.slice(5);
  for(let k=0;k<4;k++){const o=pts[5+k*2],sd=k%2?1:-1,tw=arch(o,[rr(.2,.6),0,sd*rr(.6,1)],rr(1.5,2.6),.25,.3,5);tube(mb,tw.map((p,q)=>({p,r:.05*(1-q/5*.7)})),5,0,1);lf.push(tw[3],tw[5],tw[4])}
