@@ -293,6 +293,7 @@ function bulbM(mb,c,r,part,e1,sw){const S=6,T=4,base=mb.v.length/12;for(let j=0;
  for(let j=0;j<T;j++)for(let i=0;i<S;i++){const a=base+j*(S+1)+i;mb.quad(a,a+S+1,a+S+2,a+1)}}
 function stringMesh(seed,Ls){const mb=new MB(),L=Ls||12,n=22,pts=[],sag=t=>-(Ls?1.5:3.4)*t*(1-t),sw=t=>Math.sin(t*3.14159)*.5;for(let k=0;k<=n;k++){const t=k/n;pts.push({p:[t*L,sag(t),0],r:.012})}
  const b0=mb.v.length;tube(mb,pts,3,25,1,{sway:sw});const cols=[0,.09,.33,.6,.85],nb=Ls?16:40;for(let k=0;k<nb;k++){const t=(k+.5)/nb;bulbM(mb,[t*L,sag(t)-.06,0],Ls?.045:.036,24,cols[(k*(seed+1)+seed)%5],sw(t))}return mb.build()}
+function lboxMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);B([0,.5,0],[.035,.52,.035],4);B([.02,1.1,0],[.2,.09,.105],6);B([.02,1.2,0],[.22,.016,.125],4);B([.08,1.26,.118],[.05,.035,.008],3);B([0,-.05,0],[.07,.07,.07],1);return mb.build()}
 function lamppostMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);B([0,1.45,0],[.07,1.65,.07],4);B([.34,2.95,0],[.4,.04,.04],4);B([.2,2.72,0],[.03,.2,.03],4);B([.65,2.86,0],[.012,.06,.012],4);B([.65,2.8,0],[.13,.02,.13],4);
  ringP(mb,[[.02,2.36,.5],[.1,2.38,.5],[.13,2.55,.5],[.12,2.76,.5],[.03,2.79,.5]],8,11,.5,1,.65,0);B([0,-.1,0],[.13,.14,.13],1);return mb.build()}
 function hlampMesh(){const mb=new MB();tube(mb,[{p:[0,2.6,0],r:.005},{p:[0,1.5,0],r:.005},{p:[0,.45,0],r:.005}],3,25,1);ringP(mb,[[0,0,0],[.12,.02,.05],[.2,.14,.3],[.21,.26,.6],[.14,.4,.9],[.03,.45,1]],10,25,1,1);boxM(mb,[0,.46,0],[.06,.02,.06],23,4);return mb.build()}

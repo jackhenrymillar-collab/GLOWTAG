@@ -106,9 +106,9 @@ function landmark(i){if(i<1||WP.lm<=.02)return null;let m=lmCache.get(i);if(m!==
  lmCache.set(i,m);return m}
 // cabins of the village: set back in the woods, each with its own side path
 let cabCache=new Map();
-function cabin(j){let c=cabCache.get(j);if(c!==undefined)return c;c=null;const z=j*27+(ih(j,1,871)-.5)*9,L=placeLen();
- if(j>0&&placeId(Math.floor((z-10)/L))===7&&placeId(Math.floor((z+10)/L))===7){const sd=ih(j,2,871)<.5?-1:1,dist=10+ih(j,3,871)*5.5,x=path(z)+sd*dist;cabCache.set(j,null);let y=height(x,z);
-  if(H_wd>6){for(const o of[[2.5,2.5],[-2.5,2.5],[2.5,-2.5],[-2.5,-2.5]])y=Math.max(y,height(x+o[0],z+o[1]));const yaw=(sd>0?3.14159:0)+(ih(j,4,871)-.5)*.5,fx=Math.cos(yaw),fz=-Math.sin(yaw),zp=z+fz*dist*.9+(ih(j,5,871)-.5)*3;
-   c={x,z,y,yaw,sd,type:Math.floor(ih(j,6,871)*3)%3,sc:.92+ih(j,7,871)*.16,hue:ih(j,8,871),dx:x+fx*3.6,dz:z+fz*3.6,px:path(zp)+sd*1.5,pz:zp}}}
+function cabin(j){let c=cabCache.get(j);if(c!==undefined)return c;c=null;const z=j*16+(ih(j,1,871)-.5)*6,L=placeLen();
+ if(j>0&&placeId(Math.floor((z-10)/L))===7&&placeId(Math.floor((z+10)/L))===7){const sd=(j%2?1:-1)*(ih(j,2,871)<.2?-1:1),dist=8.5+ih(j,3,871)*9,x=path(z)+sd*dist;cabCache.set(j,null);let y=height(x,z);
+  if(H_wd>6){for(const o of[[2.5,2.5],[-2.5,2.5],[2.5,-2.5],[-2.5,-2.5]])y=Math.max(y,height(x+o[0],z+o[1]));const yaw=(sd>0?3.14159:0)+(ih(j,4,871)-.5)*1.5,fx=Math.cos(yaw),fz=-Math.sin(yaw),zp=z+fz*dist*.9+(ih(j,5,871)-.5)*3;
+   c={x,z,y,yaw,sd,type:Math.floor(ih(j,6,871)*3)%3,sc:.72+ih(j,7,871)*.4,hue:ih(j,8,871),dx:x+fx*3.6*(.72+ih(j,7,871)*.4),dz:z+fz*3.6*(.72+ih(j,7,871)*.4),px:path(zp)+sd*1.5,pz:zp}}}
  cabCache.set(j,c);return c}
 const worldReset=()=>{pudCache=new Map();cabCache=new Map();SEG=Math.round(56-14*Math.min(1,Math.max(0,(WP.wfreq-.6)/.4)));segCache=new Map();placeCache=new Map();lmCache=new Map()};

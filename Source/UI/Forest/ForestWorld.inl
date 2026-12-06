@@ -343,19 +343,19 @@ std::unordered_map<int, Cabin> cabCache;
 Cabin cabin (int j)
 {
     if (auto f = cabCache.find (j); f != cabCache.end()) return f->second;
-    Cabin c; const D z = j * 27 + (ih (j, 1, 871) - .5) * 9, L = placeLen();
+    Cabin c; const D z = j * 16 + (ih (j, 1, 871) - .5) * 6, L = placeLen();
     if (j > 0 && placeId (std::floor ((z - 10) / L)) == 7 && placeId (std::floor ((z + 10) / L)) == 7)
     {
-        const D sd = ih (j, 2, 871) < .5 ? -1 : 1, dist = 10 + ih (j, 3, 871) * 5.5, x = path (z) + sd * dist;
+        const D sd = (j % 2 ? 1 : -1) * (ih (j, 2, 871) < .2 ? -1 : 1), dist = 8.5 + ih (j, 3, 871) * 9, x = path (z) + sd * dist;
         cabCache[j] = {};
         D y = height (x, z);
         if (H_wd > 6)
         {
             const D O[4][2] = { { 2.5, 2.5 }, { -2.5, 2.5 }, { 2.5, -2.5 }, { -2.5, -2.5 } };
             for (auto& o : O) y = std::max (y, height (x + o[0], z + o[1]));
-            const D yaw = (sd > 0 ? 3.14159 : 0) + (ih (j, 4, 871) - .5) * .5, fx = std::cos (yaw), fz = -std::sin (yaw), zp = z + fz * dist * .9 + (ih (j, 5, 871) - .5) * 3;
-            c.ok = true; c.x = x; c.z = z; c.y = y; c.yaw = yaw; c.sd = sd; c.type = (int) std::floor (ih (j, 6, 871) * 3) % 3; c.sc = .92 + ih (j, 7, 871) * .16; c.hue = ih (j, 8, 871);
-            c.dx = x + fx * 3.6; c.dz = z + fz * 3.6; c.px = path (zp) + sd * 1.5; c.pz = zp;
+            const D yaw = (sd > 0 ? 3.14159 : 0) + (ih (j, 4, 871) - .5) * 1.5, fx = std::cos (yaw), fz = -std::sin (yaw), zp = z + fz * dist * .9 + (ih (j, 5, 871) - .5) * 3;
+            c.ok = true; c.x = x; c.z = z; c.y = y; c.yaw = yaw; c.sd = sd; c.type = (int) std::floor (ih (j, 6, 871) * 3) % 3; c.sc = .72 + ih (j, 7, 871) * .4; c.hue = ih (j, 8, 871);
+            c.dx = x + fx * 3.6 * c.sc; c.dz = z + fz * 3.6 * c.sc; c.px = path (zp) + sd * 1.5; c.pz = zp;
         }
     }
     cabCache[j] = c; return c;
