@@ -244,7 +244,8 @@ void Visualiser::setup (const juce::String& words)
             if (key == "look") settings.w[(size_t) settings.surfaceKey()] = text.getIntValue();
             else if (key == "form") settings.w[(size_t) settings.formKey()] = text.getIntValue();
             else if (key == "mirror") settings.w[(size_t) settings.mirrorKey()] = juce::jlimit (0, 4, text.getIntValue());
-            else if (key == "fpage") forestPage = juce::jlimit (0, 1, text.getIntValue());           // which half of the forest's faders
+            else if (key == "rainbow") Theme::get().setRainbow (true);      // a test word: the many-coloured theme
+            else if (key == "fpage") forestPage = juce::jlimit (0, 8, text.getIntValue());           // which half of the forest's faders
             else if (key == "fstart" && renderer != nullptr) renderer->forestStart = text.getFloatValue();   // fstart=z, where on the path the forest walk begins
             else if (key == "fcam" && renderer != nullptr)                                           // fcam=x:eye:z:tx:dy:tz, a forest camera off the path
             {
@@ -693,7 +694,7 @@ struct Visualiser::Draw
     juce::Graphics& g;
     Piece& piece;
     int card;
-    int ci = 0;
+    int ci = 0, fixCi = -1;
     juce::AffineTransform place {};
     const juce::Colour grey { 0xff8d8f96 }, dim { 0xff6d7078 };
 
@@ -701,6 +702,7 @@ struct Visualiser::Draw
     juce::Colour nc()
     {
         auto& th = Theme::get();
+        if (fixCi >= 0) return fixCi == 8 && th.isRainbow() ? juce::Colour (0xffd8dae0) : th.isRainbow() ? th.pal (fixCi) : th.themeColour();      // one colour for a whole section
         return th.isRainbow() ? th.pal (ci++) : th.themeColour();
     }
     static juce::Colour hsl (float degrees, float s, float l)
@@ -3590,7 +3592,7 @@ struct Visualiser::Draw
         }
         y += 30.0f;
         const int perRow = 4;
-        const float bw = w / (float) perRow, fw = juce::jmin (bw - 8.0f, 70.0f), fh = 46.0f, pitch = 70.0f;
+        const float bw = w / (float) perRow, fw = juce::jmin (bw - 8.0f, 70.0f), fh = 42.0f, pitch = 63.0f;
         const bool locked = S().w[(size_t) C::fcap] != 0;      // an old scene that holds one kind only
         for (int i = 0; i < 8; ++i)
         {
@@ -3644,81 +3646,261 @@ struct Visualiser::Draw
         }
         return y + 2.0f * pitch + 4.0f;
     }
+    // ---- The forest's menu: nine sections by subject, each in its own colour. The side card picks the section and holds its
+    // choices and key controls as drawings you drag; the six cards along the bottom hold the rest of that section's faders.
+    static constexpr int fSecCount = 9;
+    static const char* fSecName (int i) { static const char* const n[fSecCount] = { "mushrooms", "trees", "plants", "water", "places", "air", "light", "music", "walk" }; return n[juce::jlimit (0, fSecCount - 1, i)]; }
+    juce::Colour fSecColour (int i) const
+    {
+        auto& th = Theme::get();
+        if (! th.isRainbow()) return th.themeColour();
+        return i == 8 ? juce::Colour (0xffd8dae0) : th.pal (i);
+    }
+    static Neon::Lines fSecPicture (int i, float x, float y)
+    {
+        using P = juce::Point<float>;
+        Neon::Lines out;
+        auto L = [&] (std::initializer_list<P> pts) { Line l; for (auto q : pts) l.push_back ({ x + q.x, y + q.y }); out.push_back (std::move (l)); };
+        auto arc = [&] (float cx, float cy, float rx, float ry, float a0, float a1, int n = 12) { Line l; for (int j = 0; j <= n; ++j) { const float a = a0 + (a1 - a0) * (float) j / (float) n; l.push_back ({ x + cx + std::cos (a) * rx, y + cy + std::sin (a) * ry }); } out.push_back (std::move (l)); };
+        switch (i)
+        {
+            case 0: return forestPicture (C::fcap, 1, x, y);
+            case 1: return forestPicture (C::ftree, 4, x, y);
+            case 2: for (float d : { -7.0f, -2.5f, 2.5f, 7.0f }) { Line l; for (int j = 0; j <= 8; ++j) { const float t = (float) j / 8.0f; l.push_back ({ x + d * 0.4f + d * 1.1f * t * t, y + 9.0f - 18.0f * t + 5.0f * t * t }); } out.push_back (std::move (l)); } L ({ { -11.0f, 9.0f }, { 11.0f, 9.0f } }); break;
+            case 3: for (float d : { -5.0f, 1.0f, 7.0f }) { Line l; for (int j = 0; j <= 14; ++j) l.push_back ({ x - 12.0f + (float) j * 1.7f, y + d + std::sin ((float) j * 0.9f + d) * 1.5f }); out.push_back (std::move (l)); } break;
+            case 4: L ({ { 0.0f, 10.0f }, { 0.0f, -10.0f } }); L ({ { 0.0f, -8.0f }, { 9.0f, -8.0f }, { 12.0f, -5.5f }, { 9.0f, -3.0f }, { 0.0f, -3.0f } }); L ({ { 0.0f, -1.0f }, { -9.0f, -1.0f }, { -12.0f, 1.5f }, { -9.0f, 4.0f }, { 0.0f, 4.0f } }); break;
+            case 5: for (auto q : { P { -8.0f, -6.0f }, P { 2.0f, -8.0f }, P { 9.0f, -1.0f }, P { -3.0f, 1.0f }, P { -9.0f, 6.0f }, P { 5.0f, 7.0f } }) arc (q.x, q.y, 1.4f, 1.4f, 0.0f, 6.2832f, 8); break;
+            case 6: arc (-2.0f, 0.0f, 8.5f, 8.5f, 0.9f, 5.4f, 16); arc (1.5f, 0.0f, 6.5f, 7.0f, 1.25f, 5.05f, 14); L ({ { 9.0f, -8.0f }, { 9.0f, -3.0f } }); L ({ { 6.5f, -5.5f }, { 11.5f, -5.5f } }); break;
+            case 7: { static const float h[5] = { 6.0f, 14.0f, 9.0f, 17.0f, 5.0f }; for (int k = 0; k < 5; ++k) L ({ { -10.0f + (float) k * 5.0f, 9.0f }, { -10.0f + (float) k * 5.0f, 9.0f - h[k] } }); break; }
+            default: arc (0.0f, 0.0f, 11.0f, 6.0f, 3.1416f, 6.2832f, 12); arc (0.0f, 0.0f, 11.0f, 6.0f, 0.0f, 3.1416f, 12); arc (0.0f, 0.0f, 3.2f, 3.2f, 0.0f, 6.2832f, 10); break;
+        }
+        return out;
+    }
+    // A fader's own drawing, large, as the control: drag it up or down. Gives nothing back; it takes a box about 78 by 86.
+    void bigDrag (int key, float cx, float cy, juce::Colour c, const juce::String& label = {})
+    {
+        const float bw = 78.0f, bh = 58.0f, val = S().v[(size_t) key];
+        glassBox ({ cx - bw * 0.5f, cy - bh * 0.5f, bw, bh }, 9.0f, juce::Colour (0x730a0a0c));
+        {
+            const float lv = (bh - 6.0f) * val;      // a quiet level behind the drawing
+            g.setColour (c.withAlpha (0.10f));
+            g.fillRoundedRectangle (cx - bw * 0.5f + 3.0f, cy + bh * 0.5f - 3.0f - lv, bw - 6.0f, lv, 6.0f);
+        }
+        if (hasGlyph (key))
+        {
+            const auto saved = place;
+            juce::Graphics::ScopedSaveState state (g);
+            const auto t = juce::AffineTransform::scale (1.9f, 1.9f, cx, cy);
+            g.addTransform (t);
+            setPlace (t.followedBy (saved));
+            glyph (key, cx, cy, val, c);
+            setPlace (saved);
+        }
+        const char* sn = forestShort (key);
+        word (label.isNotEmpty() ? label : sn != nullptr ? juce::String (sn) : name (key), cx, cy + bh * 0.5f + 14.0f, 12.5f, c, true, Neon::Align::centre);
+        small (juce::String (juce::roundToInt (val * 100.0f)) + "%", cx, cy + bh * 0.5f + 26.0f, grey, Neon::Align::centre, 10.0f);
+        struct St { float y0 = -1.0e9f, v0 = 0.0f; };
+        auto st = std::make_shared<St>();
+        hit ({ cx - bw * 0.5f, cy - bh * 0.5f, bw, bh + 28.0f },
+             [this_ = &v, key, st] (float, float py)
+             {
+                 auto& s = this_->settings;
+                 if (st->y0 < -1.0e8f) { st->y0 = py; st->v0 = s.v[(size_t) key]; return; }
+                 s.v[(size_t) key] = juce::jlimit (0.0f, 1.0f, st->v0 - (py - st->y0) / 110.0f);
+                 this_->last = juce::String (faderLabel (key)) + "  " + faderText (key, s.v[(size_t) key]);
+                 this_->edited = true; this_->changed();
+             },
+             {}, resetOf (key));
+    }
+    float bigDrags (std::initializer_list<int> keys, float x, float y, float w, juce::Colour c)
+    {
+        const int n = (int) keys.size(); const float bw = w / (float) juce::jmax (4, n); int i = 0;
+        for (int k : keys) { bigDrag (k, x + ((float) i + 0.5f) * bw, y + 34.0f, c); ++i; }
+        return y + 104.0f;
+    }
+    // Two values on one drawing: up and down sets one, sideways the other
+    void heroHit (juce::Rectangle<float> box, int keyV, int keyH)
+    {
+        struct St { float x0 = -1.0e9f, y0 = 0.0f, v0 = 0.0f, h0 = 0.0f; };
+        auto st = std::make_shared<St>();
+        hit (box,
+             [this_ = &v, keyV, keyH, st] (float px, float py)
+             {
+                 auto& s = this_->settings;
+                 if (st->x0 < -1.0e8f) { st->x0 = px; st->y0 = py; st->v0 = s.v[(size_t) keyV]; st->h0 = s.v[(size_t) keyH]; return; }
+                 const float dx = px - st->x0, dy = py - st->y0;
+                 s.v[(size_t) keyV] = juce::jlimit (0.0f, 1.0f, st->v0 - dy / 120.0f);
+                 s.v[(size_t) keyH] = juce::jlimit (0.0f, 1.0f, st->h0 + dx / 150.0f);
+                 const int shown = std::abs (dy) >= std::abs (dx) ? keyV : keyH;
+                 this_->last = juce::String (faderLabel (shown)) + "  " + faderText (shown, s.v[(size_t) shown]);
+                 this_->edited = true; this_->changed();
+             },
+             {}, [a = resetOf (keyV), b = resetOf (keyH)] { a(); b(); });
+    }
+    // The mushroom you drag: taller or shorter up and down, wider or narrower sideways
+    void heroMushroom (float x, float y, float w, juce::Colour c, float h)
+    {
+        const float mh = S().v[(size_t) F::f_mheight], sz = S().v[(size_t) F::f_size], q = h / 168.0f, cx = x + w * 0.5f, by = y + h - 14.0f;
+        glassBox ({ x, y, w, h }, 10.0f, juce::Colour (0x730a0a0c));
+        const float stem = (18.0f + 92.0f * mh) * q, r = (16.0f + 36.0f * sz) * q, sw = 3.0f + r * 0.16f, top = by - stem;
+        tube ({ { x + 14.0f, by }, { x + w - 14.0f, by } }, c, 0.5f, true);
+        tube ({ { cx - sw, by }, { cx - sw * 0.8f, top } }, c, 0.8f);
+        tube ({ { cx + sw, by }, { cx + sw * 0.8f, top } }, c, 0.8f);
+        { Line l; for (int j = 0; j <= 24; ++j) { const float a = 3.1416f + 3.1416f * (float) j / 24.0f; l.push_back ({ cx + std::cos (a) * r, top + std::sin (a) * r * 0.62f }); } l.push_back ({ cx - r, top }); tube (l, c, 0.9f); }
+        for (float d : { -0.55f, 0.0f, 0.5f }) tube (Neon::roundRect (cx + d * r - 2.0f, top - r * (0.42f - std::abs (d) * 0.3f) - 2.0f, 4.0f, 4.0f, 2.0f), c, 0.45f);
+        small ("height " + juce::String (juce::roundToInt (mh * 100.0f)) + "%", x + 10.0f, y + 16.0f, grey, Neon::Align::left, 10.5f);
+        small ("size " + juce::String (juce::roundToInt (sz * 100.0f)) + "%", x + w - 10.0f, y + 16.0f, grey, Neon::Align::right, 10.5f);
+        small ("drag up or down for height, sideways for size", cx, y + h + 13.0f, dim, Neon::Align::centre, 10.5f);
+        heroHit ({ x, y, w, h }, F::f_mheight, F::f_size);
+    }
+    // The trees you drag: taller or shorter up and down, more or fewer sideways
+    void heroTrees (float x, float y, float w, juce::Colour c, float h)
+    {
+        const float th = S().v[(size_t) F::f_theight], amt = S().v[(size_t) F::f_trees], q = h / 168.0f, cx = x + w * 0.5f, by = y + h - 14.0f;
+        glassBox ({ x, y, w, h }, 10.0f, juce::Colour (0x730a0a0c));
+        tube ({ { x + 14.0f, by }, { x + w - 14.0f, by } }, c, 0.5f, true);
+        auto tree = [&] (float tx, float k, bool lit)
+        {
+            const float H = (34.0f + 100.0f * th) * k * q, r = (13.0f + 9.0f * th) * k * q;
+            tube ({ { tx, by }, { tx, by - H + r } }, c, 0.8f * k + 0.2f, ! lit);
+            Line l; for (int j = 0; j <= 22; ++j) { const float a = (float) j / 22.0f * 6.2832f, rr = r * (1.0f + 0.13f * std::sin (a * 5.0f + tx)); l.push_back ({ tx + std::cos (a) * rr, by - H + r * 0.2f + std::sin (a) * rr * 1.15f }); }
+            tube (l, c, 0.8f * k + 0.2f, ! lit);
+        };
+        const int n = juce::roundToInt (amt * 6.0f);
+        for (int k = 0; k < 6; ++k) { const float side = (k % 2) != 0 ? 1.0f : -1.0f, tx = cx + side * (34.0f + (float) (k / 2) * 30.0f); if (tx > x + 16.0f && tx < x + w - 16.0f) tree (tx, 0.62f - (float) (k / 2) * 0.08f, k < n); }
+        tree (cx, 1.0f, true);
+        small ("height " + juce::String (juce::roundToInt (th * 100.0f)) + "%", x + 10.0f, y + 16.0f, grey, Neon::Align::left, 10.5f);
+        small ("how many " + juce::String (juce::roundToInt (amt * 100.0f)) + "%", x + w - 10.0f, y + 16.0f, grey, Neon::Align::right, 10.5f);
+        small ("drag up or down for height, sideways for how many", cx, y + h + 13.0f, dim, Neon::Align::centre, 10.5f);
+        heroHit ({ x, y, w, h }, F::f_theight, F::f_trees);
+    }
+    // A titled group of faders, two across, in the section's colour
+    float fGroup (const char* title, const char* note, std::initializer_list<int> keys, float x, float w)
+    {
+        heading (title, x, 28.0f, note);
+        const float hw = (w - 16.0f) / 2.0f, y = 62.0f; int n = 0;
+        for (int key : keys)
+        {
+            const char* sn = forestShort (key);
+            gfader (key, x + (float) (n % 2) * (hw + 16.0f), y + (float) (n / 2) * 40.0f, hw, key == F::f_hue ? juce::Colour() : nc(), key == F::f_hue ? rainbow : plain, sn != nullptr ? juce::String (sn) : juce::String());
+            ++n;
+        }
+        return y + (float) ((n + 1) / 2) * 40.0f;
+    }
     void forestWorld (float x, float y0, float w)
     {
         auto* self = &v;
-        heading ("the forest", x, y0 + 28.0f, "where you walk");
-        float y = y0 + 58.0f;
-        const auto c = nc();
-        word ("show", x, y, 13.5f, c, false);
-        words ({ "light and air", "growth and the walk" }, x + Neon::textWidth ("show", 13.5f) + 10.0f, y, 15.5f, c, v.forestPage, 12.0f, [self] (int i) { self->forestPage = i; self->relayout(); }, false);
-        y += 22.0f;
-        if (v.forestPage == 1)      // growth and the walk: what the caps and the trees are
+        const int sec = juce::jlimit (0, fSecCount - 1, v.forestPage);
+        heading ("the forest", x, y0 + 28.0f, fSecName (sec));
+        // the nine sections: a picture and a name each, in its own colour
+        float y = y0 + 62.0f;
+        const int perRow = 5; const float bw = w / (float) perRow, fw = juce::jmin (bw - 6.0f, 66.0f), pitch = 47.0f;
+        for (int i = 0; i < fSecCount; ++i)
         {
-            y = capMixer (x, y, w);
-            y = fPics ("trees", C::ftree, { "mixed", "old trunks", "tree ferns", "pines", "broadleaf", "birches", "dead snags", "gnarled" }, x, y, w, 4);
-            return;
+            const auto c = fSecColour (i); const bool on = i == sec;
+            const float cx = x + ((float) (i % perRow) + 0.5f) * bw, cy = y + (float) (i / perRow) * pitch, bx = cx - fw * 0.5f, fy = cy - 15.0f, fh = 30.0f;
+            if (on) { g.setColour (c.withAlpha (0.14f)); g.fillRoundedRectangle (bx, fy, fw, fh, 7.0f); tube (Neon::roundRect (bx, fy, fw, fh, 7.0f), c, 0.6f); }
+            else    glassBox ({ bx, fy, fw, fh }, 7.0f, juce::Colour (0x730a0a0c));
+            for (const auto& p : fSecPicture (i, cx, cy)) tube (p, c, 0.6f, ! on);
+            word (fSecName (i), cx, cy + 27.0f, 11.5f, c, on, Neon::Align::centre);
+            ui ({ bx, fy, fw, fh + 14.0f }, [self, i] { self->forestPage = i; self->relayout(); });
         }
-        y = fPics ("place", C::fplace, { "as they come", "grove", "pine hollow", "clearing", "fern gully", "giant grove", "boulders", "swamp", "village", "pools", "tree tunnel", "ruins", "root tunnels", "springs", "gardens" }, x, y, w, 8);
-        stage ("water", x, y); y += 22.0f;
-        y = fWords ({}, C::fwater, { "as it comes", "lake", "marsh", "river", "great lake" }, x, y, w, nc(), { 0, 13, 14, 15, 16 }) - 5.0f;
-        y = fWords ("ponds", C::fwater, { "round", "long", "island", "twin", "mere", "spring" }, x, y, w, nc(), { 1, 2, 3, 4, 5, 6 }) - 5.0f;
-        y = fWords ("creeks", C::fwater, { "crossing", "back", "left", "right", "braided", "widening" }, x, y, w, nc(), { 7, 8, 9, 10, 11, 12 }) + 4.0f;
-        y = fPics ("picture shape", C::fshape, { "window", "16:9", "21:9", "32:9" }, x, y, w * 0.62f, 4) - 16.0f;
-        fWords ("sharpness", C::fqual, { "auto", "low", "medium", "high", "extra", "native" }, x, y + 22.0f, w, nc());
+        y += 2.0f * pitch + 2.0f;
+        fixCi = sec; const auto c = fSecColour (sec); const float room = y0 + piece.designHeight - 14.0f;      // how far down this card goes
+        switch (sec)
+        {
+            case 0: y = capMixer (x, y, w); stage ("shape", x, y + 6.0f); heroMushroom (x, y + 16.0f, w, c, juce::jlimit (90.0f, 168.0f, room - (y + 16.0f) - 20.0f)); break;
+            case 1: y = fPics ("kinds of tree", C::ftree, { "mixed", "old trunks", "tree ferns", "pines", "broadleaf", "birches", "dead snags", "gnarled" }, x, y, w, 4); stage ("height and how many", x, y + 4.0f); heroTrees (x, y + 14.0f, w, c, juce::jlimit (90.0f, 168.0f, room - (y + 14.0f) - 20.0f)); break;
+            case 2: stage ("how much grows", x, y); bigDrags ({ F::f_grass, F::f_fern, F::f_shrub, F::f_plants }, x, y + 12.0f, w, c); break;
+            case 3:
+                stage ("which water", x, y); y += 22.0f;
+                y = fWords ({}, C::fwater, { "as it comes", "lake", "marsh", "river", "great lake" }, x, y, w, c, { 0, 13, 14, 15, 16 }) - 5.0f;
+                y = fWords ("ponds", C::fwater, { "round", "long", "island", "twin", "mere", "spring" }, x, y, w, c, { 1, 2, 3, 4, 5, 6 }) - 5.0f;
+                y = fWords ("creeks", C::fwater, { "crossing", "back", "left", "right", "braided", "widening" }, x, y, w, c, { 7, 8, 9, 10, 11, 12 }) + 6.0f;
+                bigDrags ({ F::f_wfreq, F::f_wbig, F::f_lily, F::f_wmist }, x, y, w, c);
+                break;
+            case 4: fPics ("place", C::fplace, { "as they come", "grove", "pine hollow", "clearing", "fern gully", "giant grove", "boulders", "swamp", "village", "pools", "tree tunnel", "ruins", "root tunnels", "springs", "gardens" }, x, y, w, 5); break;
+            case 5: stage ("in the air", x, y); y = bigDrags ({ F::f_spores, F::f_leaves, F::f_flies, F::f_fog }, x, y + 12.0f, w, c); break;
+            case 6:
+                stage ("the night", x, y); y = bigDrags ({ F::f_moon, F::f_dark, F::f_stars, F::f_glow }, x, y + 12.0f, w, c);
+                gfader (F::f_hue, x, y + 28.0f, w, {}, rainbow);
+                break;
+            case 7: stage ("with the music", x, y); bigDrags ({ F::f_music, F::f_mglow, F::f_mhit }, x, y + 12.0f, w, c); break;
+            default:
+                stage ("the walk", x, y); y = bigDrags ({ F::f_speed, F::f_eye, F::f_tilt }, x, y + 12.0f, w, c);
+                y = fPics ("picture shape", C::fshape, { "window", "16:9", "21:9", "32:9" }, x, y + 8.0f, w * 0.62f, 4) - 16.0f;
+                fWords ("sharpness", C::fqual, { "auto", "low", "medium", "high", "extra", "native" }, x, y + 22.0f, w, c);
+                break;
+        }
+        fixCi = -1;
     }
     bool forestCard (float w)
     {
-        const bool walkPage = v.forestPage == 1;
-        const float x = 0.0f, y = 62.0f;
-        switch (card)
+        if (card == cShape) { forestWorld (0.0f, 0.0f, w); return true; }
+        const int slot = card == cColour ? 0 : card == cMotion ? 1 : card == cSignal ? 2 : card == cHits ? 3 : card == cSpecial ? 4 : card == cTrails ? 5 : -1;
+        if (slot < 0) return false;
+        const int sec = juce::jlimit (0, fSecCount - 1, v.forestPage);
+        const float x = 0.0f; const auto c = fSecColour (sec);
+        fixCi = sec;
+        switch (sec * 10 + slot)
         {
-            case cShape: forestWorld (0.0f, 0.0f, w); return true;
-            case cColour:
-                if (walkPage) { heading ("what grows", x, 28.0f, "mushrooms and trees"); fFaders ("growth", x, y, w); }
-                else
-                {
-                    heading ("how they glow", x, 28.0f, "every cap is a real light");
-                    float yy = fFaders ("light", x, y, w) + 4.0f;
-                    static const char* const parts[] = { "rim", "spots", "cap", "gills" };
-                    cap ("what in the music lifts each part", x, yy - 12.0f);
-                    for (int i = 0; i < 4; ++i) yy = fWords (parts[i], C::fwith1 + i, { "off", "lows", "mids", "highs", "loudness" }, x, yy + 8.0f, w, nc(), {}, 16.5f) - 6.0f;
-                }
-                return true;
-            case cMotion:
-                if (walkPage) { heading ("the floor", x, 28.0f, "moss and undergrowth"); fFaders ("floor", x, y, w); }
-                else          { heading ("light and air", x, 28.0f, "subtle and steady"); fFaders ("air", x, y, w); }
-                return true;
-            case cSignal:
-                if (walkPage) { heading ("water", x, 28.0f, "you pass some every so often"); fFaders ("water", x, y, w); }
-                else          { heading ("glowing plants", x, 28.0f, "small lights low and high"); fFaders ("glow", x, y, w); }
-                return true;
-            case cHits:
-                if (walkPage) { heading ("places", x, 28.0f, "the forest changes as you walk"); fFaders ("places", x, y, w); }
-                else
-                {
-                    heading ("colour", x, 28.0f);
-                    const float yy = fFaders ("colour", x, y, w);
-                    stage ("lens and spores", x, yy + 2.0f);
-                    fFaders ("lens", x, yy + 36.0f, w);
-                }
-                return true;
-            case cSpecial:
-                if (walkPage) { heading ("creatures", x, 28.0f, "in the air and by the water"); fFaders ("life", x, y, w); }
-                else
-                {
-                    heading ("pulse", x, 28.0f, "each kind of light has its own");
-                    float yy = fFaders ("pulse", x, y, w) - 6.0f;
-                    static const char* const kinds[] = { "mushrooms", "small plants", "ivy, roots", "vines, lamps", "embers" };
-                    for (int i = 0; i < 5; ++i) yy = fWords (kinds[i], C::fpulse1 + i, { "steady", "breathe", "beat", "wave" }, x, yy + 8.0f, w, nc(), {}, 16.5f) - 6.0f;
-                }
-                return true;
-            case cTrails:
-                if (walkPage) { heading ("the walk", x, 28.0f, "always forward"); fFaders ("walk", x, y, w); }
-                else          { heading ("music", x, 28.0f, "what the sound moves"); fFaders ("music", x, y, w); }
-                return true;
-            default: return false;
+            // mushrooms
+            case 0:  fGroup ("how many", "", { F::f_mush, F::f_sizevar }, x, w); break;
+            case 1:  fGroup ("cap light", "every cap is a real light", { F::f_gill, F::f_rim, F::f_spots, F::f_cap }, x, w); break;
+            case 2:  fGroup ("light reach", "", { F::f_glow, F::f_fglow }, x, w); break;
+            case 3:  fGroup ("on wood", "caps that grow from bark", { F::f_tmush, F::f_clog }, x, w); break;
+            // trees
+            case 10: fGroup ("overhead", "", { F::f_canopy, F::f_boughs }, x, w); break;
+            case 11: fGroup ("ivy", "", { F::f_ivyd, F::f_ivy }, x, w); break;
+            case 12: fGroup ("vines", "", { F::f_vines, F::f_vinecol }, x, w); break;
+            case 13: fGroup ("fallen wood", "", { F::f_logs }, x, w); break;
+            // plants
+            case 20: fGroup ("the floor", "", { F::f_moss, F::f_litter, F::f_rocks, F::f_relief }, x, w); break;
+            case 21: fGroup ("glowing plants", "small lights low down", { F::f_ggrass, F::f_gflower, F::f_roots }, x, w); break;
+            case 22: fGroup ("dew", "", { F::f_dew }, x, w); break;
+            // water
+            case 30: fGroup ("how much", "", { F::f_wmix, F::f_walk }, x, w); break;
+            case 31: fGroup ("surface", "", { F::f_refl, F::f_rip, F::f_wglow }, x, w); break;
+            case 32: fGroup ("on the water", "", { F::f_lantern, F::f_fish, F::f_fire }, x, w); break;
+            // places
+            case 40: fGroup ("places", "the forest changes as you walk", { F::f_plen, F::f_ptheme }, x, w); break;
+            case 41: fGroup ("sights", "", { F::f_lm, F::f_back }, x, w); break;
+            case 42: fGroup ("the land", "", { F::f_hills, F::f_mounds, F::f_wind }, x, w); break;
+            case 43: fGroup ("everything", "75% follows each amount", { F::f_dens }, x, w); break;
+            // air
+            case 50: fGroup ("spores", "", { F::f_sporesz, F::f_sporedrift }, x, w); break;
+            case 51: fGroup ("embers", "", { F::f_ember }, x, w); break;
+            case 52: fGroup ("creatures", "in the air and by the water", { F::f_bfly, F::f_moth, F::f_life }, x, w); break;
+            case 53: fGroup ("mist", "", { F::f_gmist, F::f_shafts }, x, w); break;
+            // light
+            case 60: fGroup ("colour", "", { F::f_spread, F::f_sat, F::f_hdrift }, x, w); break;
+            case 61: fGroup ("haze", "", { F::f_bloom }, x, w); break;
+            case 62: fGroup ("lens", "", { F::f_dof, F::f_sharp }, x, w); break;
+            // music
+            case 70: fGroup ("hits", "", { F::f_mlunge, F::f_mcol }, x, w); break;
+            case 71: fGroup ("bands", "", { F::f_mhigh, F::f_mmid, F::f_mloud }, x, w); break;
+            case 72:
+            {
+                heading ("cap parts", x, 28.0f, "what lifts each");
+                float yy = 62.0f; static const char* const parts[] = { "rim", "spots", "cap", "gills" };
+                for (int i = 0; i < 4; ++i) yy = fWords (parts[i], C::fwith1 + i, { "off", "lows", "mids", "highs", "loudness" }, x, yy, w, c, {}, 16.5f) + 2.0f;
+                break;
+            }
+            case 73:
+            {
+                heading ("pulse", x, 28.0f, "each kind of light has its own");
+                float yy = 62.0f; static const char* const kinds[] = { "mushrooms", "small plants", "ivy, roots", "vines, lamps", "embers" };
+                for (int i = 0; i < 5; ++i) yy = fWords (kinds[i], C::fpulse1 + i, { "steady", "breathe", "beat", "wave" }, x, yy, w, c, {}, 16.5f) + 2.0f;
+                break;
+            }
+            case 74: fGroup ("breathe", "", { F::f_pbs, F::f_pbd, F::f_pdim }, x, w); break;
+            case 75: fGroup ("shockwave", "", { F::f_pspd, F::f_ptail }, x, w); break;
+            // walk
+            case 80: fGroup ("pace", "always forward", { F::f_bob, F::f_sway }, x, w); break;
+            default: break;
         }
+        fixCi = -1;
+        return true;
     }
 
     bool inkwellCard (float w)
