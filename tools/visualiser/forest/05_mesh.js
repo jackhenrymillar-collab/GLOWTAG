@@ -293,6 +293,12 @@ function bulbM(mb,c,r,part,e1,sw){const S=6,T=4,base=mb.v.length/12;for(let j=0;
  for(let j=0;j<T;j++)for(let i=0;i<S;i++){const a=base+j*(S+1)+i;mb.quad(a,a+S+1,a+S+2,a+1)}}
 function stringMesh(seed,Ls){const mb=new MB(),L=Ls||12,n=22,pts=[],sag=t=>-(Ls?1.5:3.4)*t*(1-t),sw=t=>Math.sin(t*3.14159)*.5;for(let k=0;k<=n;k++){const t=k/n;pts.push({p:[t*L,sag(t),0],r:.012})}
  const b0=mb.v.length;tube(mb,pts,3,25,1,{sway:sw});const cols=[0,.09,.33,.6,.85],nb=Ls?16:40;for(let k=0;k<nb;k++){const t=(k+.5)/nb;bulbM(mb,[t*L,sag(t)-.06,0],Ls?.045:.036,24,cols[(k*(seed+1)+seed)%5],sw(t))}return mb.build()}
+// a garden arch over the path with small warm lights along it, and a park bench
+function garchMesh(){const mb=new MB(),n=14,W=1.75,H=2.9,P=t=>{const a=t*3.14159;return t<.5?[-W+ (1-Math.cos(a))*0,0,0]:[0,0,0]};const pt=t=>{const a=3.14159*(1-t);return[Math.cos(a)*W,t<.0?0:1.25+Math.sin(a)*(H-1.25),0]};
+ for(const zz of[-.22,.22]){boxM(mb,[-W,.62,zz],[.03,.64,.03],23,4);boxM(mb,[W,.62,zz],[.03,.64,.03],23,4);for(let k=0;k<n;k++){const a=pt(k/n),b=pt((k+1)/n),c=[(a[0]+b[0])/2,(a[1]+b[1])/2,zz],d=[(b[0]-a[0])/2,(b[1]-a[1])/2,0],l=Math.hypot(d[0],d[1]),u=[-d[1]/l*.03,d[0]/l*.03,0];oboxM(mb,c,d,u,[0,0,.03],23,4)}}
+ for(let k=0;k<=n;k++){const a=pt(k/n);if(k<n)boxM(mb,[(a[0]+pt((k+1)/n)[0])/2,(a[1]+pt((k+1)/n)[1])/2,0],[.02,.02,.22],23,4);bulbM(mb,[a[0],a[1]-.07,(k%2?.2:-.2)],.035,24,2,0)}
+ for(const sx of[-W,W])for(let k=0;k<4;k++){boxM(mb,[sx,.3+k*.3,0],[.02,.02,.22],23,4);bulbM(mb,[sx,.42+k*.3,k%2?.24:-.24],.03,24,2,0)}return mb.build()}
+function benchMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);for(const z of[-.14,0,.14])B([0,.45,z],[.8,.022,.06],0);for(const y of[.68,.86])B([0,y,-.24],[.8,.06,.02],0);for(const x of[-.7,.7]){B([x,.22,.14],[.035,.22,.035],4);B([x,.48,-.24],[.035,.48,.035],4);B([x,.43,-.04],[.03,.02,.22],4)}return mb.build()}
 function lboxMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);B([0,.5,0],[.035,.52,.035],4);B([.02,1.1,0],[.2,.09,.105],6);B([.02,1.2,0],[.22,.016,.125],4);B([.08,1.26,.118],[.05,.035,.008],3);B([0,-.05,0],[.07,.07,.07],1);return mb.build()}
 function lamppostMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);B([0,1.45,0],[.07,1.65,.07],4);B([.34,2.95,0],[.4,.04,.04],4);B([.2,2.72,0],[.03,.2,.03],4);B([.65,2.86,0],[.012,.06,.012],4);B([.65,2.8,0],[.13,.02,.13],4);
  ringP(mb,[[.02,2.36,.5],[.1,2.38,.5],[.13,2.55,.5],[.12,2.76,.5],[.03,2.79,.5]],8,11,.5,1,.65,0);B([0,-.1,0],[.13,.14,.13],1);return mb.build()}

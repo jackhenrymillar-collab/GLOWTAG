@@ -2,7 +2,9 @@
 const WP={pud:0,wbig:.5,theme:.7,hills:.45,mounds:.6,wind:.5,wfreq:.6,wmix:.5,tmush:.5,clog:.5,treeD:1,place:0,plen:.4,lm:.5};
 let SEG=56;
 const path=z=>(Math.sin(z*.045)*3.2+Math.sin(z*.019+1.3)*5.5+Math.sin(z*.083+2.1)*1.5)*WP.wind*1.4;
-const baseH=(x,z)=>((vnoise(x*.035,z*.035,1)-.5)*4.2+(vnoise(x*.09,z*.09,2)-.5)*1.4+(vnoise(z*.0065,.5,3)-.5)*5.5)*WP.hills*1.6;
+const baseH=(x,z)=>((vnoise(x*.035,z*.035,1)-.5)*4.2+(vnoise(x*.09,z*.09,2)-.5)*1.4+(vnoise(z*.0065,.5,3)-.5)*5.5)*WP.hills*1.6-gdip(z);
+// the gardens lie on a slow slope down to a lower flat, and the land rises again as they end
+function gdip(z){const L=placeLen(),f=z/L,i=Math.floor(f);if(i<1||placeId(i)!==13)return 0;const u=f-i;return L*.04*(sstep(0,.55,u)-sstep(.8,1,u))}
 let segCache=new Map();
 // places: stretches of the walk that each have their own trees, floor, growth and air
 const PLACES=[
@@ -19,12 +21,14 @@ const PLACES=[
  // the enchanted places: only met in the enchanted form (or when picked by name)
  {n:'ruins',th:[.55,.4],ft:[1,1.05,1.1],bk:.5,haze:.7,tree:.7,mush:1.1,fern:1.2,shrub:.8,grass:1.2,flower:1.4,rock:1.6,log:.4,ms:.9,rs:1,tk:[.2,.05,.1,.45,.1,0,.1],fog:.8,mist:.9,moon:1.1,moss:.9},
  {n:'root tunnels',th:[.78,.35],ft:[1.05,.9,1.2],bk:.6,haze:.8,tree:1.3,mush:1.3,fern:1.4,shrub:.6,grass:.8,flower:.8,rock:.4,log:.8,ms:.8,rs:.8,tk:[.45,.05,0,.2,0,0,.3],fog:1,mist:1,moon:.6,moss:.8},
- {n:'springs',th:[.48,.3],ft:[.8,1.15,1.15],bk:.4,haze:.7,tree:.5,mush:.5,fern:1.6,shrub:.8,grass:1.5,flower:1.6,rock:1.2,log:.4,ms:.8,rs:1,tk:[.1,.3,.05,.4,.15,0,0],fog:.7,mist:1.3,moon:1.1,moss:.8}];const NP=10,NPA=PLACES.length;
+ {n:'springs',th:[.48,.3],ft:[.8,1.15,1.15],bk:.4,haze:.7,tree:.5,mush:.5,fern:1.6,shrub:.8,grass:1.5,flower:1.6,rock:1.2,log:.4,ms:.8,rs:1,tk:[.1,.3,.05,.4,.15,0,0],fog:.7,mist:1.3,moon:1.1,moss:.8},
+ // gardens: an open park of beds and lawns on a slow slope, the forest standing well back
+ {n:'gardens',th:[.5,1],ft:[1.05,1.05,1],bk:.12,haze:.35,tree:1,mush:.0001,fern:1,shrub:1,grass:1.6,flower:1,rock:.2,log:.05,ms:.4,rs:.6,tk:[.1,0,.15,.5,.25,0,0],fog:.35,mist:.4,moon:1.25,moss:.4}];const NP=10,NPA=PLACES.length;
 // which cap kind a random number picks, by the amounts set for each kind (all zero = all alike)
 function capK(u){if(WP.cap)return WP.cap-1;const w=WP.capw;let t=0;if(w)for(let k=0;k<8;k++)t+=w[k];if(!(t>0))return Math.min(7,Math.floor(u*8));let a=u*t;for(let k=0;k<8;k++){a-=w[k];if(a<0)return k}return 7}
 let placeCache=new Map();const placeLen=()=>70+WP.plen*130;
 function placeId(i){if(WP.place)return WP.place-1;if(i<=0)return WP.ench?10:0;let t=placeCache.get(i);if(t!==undefined)return t;let lo=i;while(lo>1&&!placeCache.has(lo-1))lo--;
- for(let k=lo;k<=i;k++){const p=k<=1?0:placeCache.get(k-1);if(WP.ench){t=10+Math.floor(ih(k,3,556)*3)%3;if(t===p)t=10+(t-10+1+Math.floor(ih(k,5,556)*2))%3;placeCache.set(k,t);continue}t=Math.floor(ih(k,3,555)*NP)%NP;if(t===p)t=(t+1+Math.floor(ih(k,5,555)*(NP-2)))%NP;placeCache.set(k,t)}return t}
+ for(let k=lo;k<=i;k++){const p=k<=1?0:placeCache.get(k-1);if(WP.ench){t=10+Math.floor(ih(k,3,556)*3)%3;if(t===p)t=10+(t-10+1+Math.floor(ih(k,5,556)*2))%3;placeCache.set(k,t);continue}t=Math.floor(ih(k,3,555)*(NP+1))%(NP+1);if(t===(p===13?NP:p))t=(t+1+Math.floor(ih(k,5,555)*(NP-1)))%(NP+1);if(t===NP)t=13;placeCache.set(k,t)}return t}
 function placeAt(x,z,rnd){return PLACES[placeId(Math.floor((z+(vnoise(x*.04,z*.04,91)-.5)*26+(rnd-.5)*18)/placeLen()))]}
 // how much of place id there is at z, fading over the border so the land never steps
 function placeW(z,id){const L=placeLen(),f=z/L,i=Math.floor(f),u=(f-i)*L,B=11,c=placeId(i)===id?1:0;if(u<B)return mix(placeId(i-1)===id?1:0,c,sstep(-B,B,u));if(u>L-B)return mix(c,placeId(i+1)===id?1:0,sstep(-B,B,u-L));return c}
@@ -35,26 +39,30 @@ function deckY(z){const s0=Math.floor(z/SEG);for(let s=s0-1;s<=s0+1;s++){if(!poo
 const segTun=s=>{const p=placeId(Math.floor((s*SEG+SEG/2)/placeLen()));return p===9||p===11};
 // the springs place: every stretch has a clear, deep, steaming spring beside the path
 const springSeg=s=>s>=1&&placeId(Math.floor((s+.5)*SEG/placeLen()))===12;
+const gardenSeg=s=>s>=1&&placeId(Math.floor((s+.5)*SEG/placeLen()))===13;
 const segSwamp=s=>placeId(Math.floor((s*SEG+28)/placeLen()))===6;
 const segOn=s=>{const pick=WP.wpick||0;return pick?s>=0:(s===0||(s>0&&(ih(s,1,77)<WP.wfreq*1.05||(WP.wfreq>0&&segSwamp(s)))))};
 // very large waters: 1 lake along the path, 2 marsh of joined pools, 3 river. Never two in a row; their neighbours stay dry
-const great=s=>{const pick=WP.wpick||0;if(s<5||s%5||poolNear(s)||springSeg(s-1)||springSeg(s)||springSeg(s+1))return false;if(pick)return pick===16;return WP.wfreq>0&&ih(s,41,77)<WP.wbig*.9};
+const great=s=>{const pick=WP.wpick||0;if(s<5||s%5||poolNear(s)||springSeg(s-1)||springSeg(s)||springSeg(s+1)||gardenSeg(s-1)||gardenSeg(s)||gardenSeg(s+1))return false;if(pick)return pick===16;return WP.wfreq>0&&ih(s,41,77)<WP.wbig*.9};
 const nearGreat=s=>{const c=Math.round(s/5)*5;return c!==s&&great(c)};
-function bigAt(s){if(poolSeg(s)||segTun(s)||springSeg(s))return 0;if(great(s))return 4;if(nearGreat(s))return 0;if(s<2||!segOn(s))return 0;const pick=WP.wpick||0;if(pick)return pick>12&&pick<16&&s%2===0?pick-12:0;if(WP.wbig<=.01)return 0;const f=q=>q>=2&&segOn(q)&&ih(q,31,77)<WP.wbig*(segSwamp(q)?.8:.36);
+function bigAt(s){if(poolSeg(s)||segTun(s)||springSeg(s)||gardenSeg(s))return 0;if(great(s))return 4;if(nearGreat(s))return 0;if(s<2||!segOn(s))return 0;const pick=WP.wpick||0;if(pick)return pick>12&&pick<16&&s%2===0?pick-12:0;if(WP.wbig<=.01)return 0;const f=q=>q>=2&&segOn(q)&&ih(q,31,77)<WP.wbig*(segSwamp(q)?.8:.36);
  if(!f(s)||(s%2===1&&(f(s-1)||f(s+1))))return 0;return segSwamp(s)?(ih(s,32,77)<.65?2:1):1+Math.floor(ih(s,32,77)*3)%3}
 function waterSeg(s){let w=segCache.get(s);if(w)return w;
- const r=n=>ih(s,n,77),pick=WP.wpick||0,big=bigAt(s);w={big,pool:poolSeg(s),spring:springSeg(s),murk:segSwamp(s)?1:big===2?.6:0,on:poolSeg(s)||springSeg(s)||big===4?true:!big&&(bigAt(s-1)||bigAt(s+1)||nearGreat(s)||segTun(s)||(pick>12))?false:pick?s>=0:(s===0||(s>0&&(r(1)<WP.wfreq*1.05||(WP.wfreq>0&&placeId(Math.floor((s*SEG+28)/placeLen()))===6))))};
+ const r=n=>ih(s,n,77),pick=WP.wpick||0,big=bigAt(s);w={big,pool:poolSeg(s),spring:springSeg(s),garden:gardenSeg(s),murk:segSwamp(s)?1:big===2?.6:0,on:poolSeg(s)||springSeg(s)||gardenSeg(s)||big===4?true:!big&&(bigAt(s-1)||bigAt(s+1)||nearGreat(s)||segTun(s)||(pick>12))?false:pick?s>=0:(s===0||(s>0&&(r(1)<WP.wfreq*1.05||(WP.wfreq>0&&placeId(Math.floor((s*SEG+28)/placeLen()))===6))))};
  if(w.on){let pond,kind;if(big){pond=big!==3;kind=0}else if(pick){pond=pick<=6;kind=(pick-1)%6}else{pond=s===0||r(2)>WP.wmix*.9;kind=Math.floor(r(12)*6)%6;if(s===0)kind=0}
   const side=r(3)<.5?-1:1;w.zc=s*SEG+(s===0?30:16+r(4)*(SEG-32));w.pond=pond;w.kind=kind;w.glow=.25;w.cur=0;w.p1=r(8)*6.28;w.p2=r(9)*6.28;
   const ell=(x,z,cx,cz,rx,rz)=>{const dx=(x-cx)/rx,dz=(z-cz)/rz,a=Math.atan2(dz,dx),l=Math.hypot(dx,dz);const k=1+.17*Math.sin(3*a+w.p1)+.09*Math.sin(5*a+w.p2);return l>k?(1-k/l)*Math.hypot(x-cx,z-cz):(l/k-1)*Math.min(rx,rz)};
   if(w.pool){w.pond=true;w.kind=0;w.depth=.7;w.bk0=.6;w.bk1=5.5;const zc0=w.zc;w.xc=path(zc0);w.rx=9;w.rz=6;const xm=w.xc,sl=(r(9)-.5)*.5,zc=x=>zc0+sl*(x-xm)+1.3*Math.sin((x-xm)*.21+w.p1)*sat(Math.abs(x-xm)/4),P=[[side*(6+r(5)*3),r(6)*2-1,3.6+r(7)*1.8,3+r(8)*1.5],[-side*(7+r(10)*4),r(11)*2-1,3+r(13)*2,2.6+r(14)*1.6]];
     w.dist=(x,z)=>{const X=x-xm;let d=Math.abs(z-zc(x))*.9-(2+.5*Math.sin(X*.3+w.p2)*sat(Math.abs(X)/3));for(const q of P)d=Math.min(d,ell(x,z,xm+q[0],zc(xm+q[0])+q[1],q[2],q[3]));const e=Math.abs(X)-17;return d+(e>0?e*.6:0)};w.box=[xm-24,zc0-14,xm+24,zc0+14];w.wlFix=baseH(xm,zc0)-1}
-  else if(w.spring){w.pond=true;w.kind=0;w.depth=1.5;w.clear=1;w.glow=1;const zc=w.zc;
-    if(r(11)<.38){ // a cluster of many small springs on both sides of the path
-     const P=[];for(let k=0;k<9;k++){const sd=k%2?1:-1,rr=1.3+ih(s,k,623)*1.5;P.push([sd*(rr+1.4+ih(s,k,621)*8),zc+(ih(s,k,622)-.5)*30,rr,rr*(.85+ih(s,k,624)*.4)])}w.depth=1.1;w.rx=12;w.rz=16;w.xc=path(zc);
-     w.dist=(x,z)=>{const X=x-path(z);let d=99;for(const q of P){const e=ell(X,z,q[0],q[1],q[2],q[3]);if(e<d)d=e}return d};w.box=[w.xc-22,zc-21,w.xc+22,zc+21]}
-    else{const rx=8+r(5)*4,rz=11+r(6)*6,xc=path(zc)+side*(rx+1.1),x2=path(zc+rz*.7)-side*(3.6+r(7)*1.4),z2=zc+rz*.7,r2=2.4+r(10)*1.6;w.rx=rx;w.rz=rz;w.xc=xc;
-     w.dist=(x,z)=>Math.min(ell(x,z,xc,zc,rx,rz),ell(x,z,x2,z2,r2,r2*1.2));w.box=[Math.min(xc-rx*1.35,x2-r2*1.5)-1.5,zc-rz*1.35,Math.max(xc+rx*1.35,x2+r2*1.5)+1.5,Math.max(zc+rz*1.35,z2+r2*1.7)]}}
+  else if(w.spring){w.pond=true;w.kind=0;w.depth=1.5;w.clear=1;w.glow=1;const zc=w.zc,zm=Math.min(zc-s*SEG,(s+1)*SEG-zc)-1;   // zm: room to the ends of this stretch, so two springs never share ground
+    // every pool is set out from the path's own line, so the path never runs into one
+    const P=[];let rx=12,rz=16,off=0;w.shade=r(15);
+    if(r(11)<.38){for(let k=0;k<12;k++){const sd=k%2?1:-1,rr=1.3+ih(s,k,623)*1.5;P.push([sd*(rr*1.27+1.2+ih(s,k,621)*8),zc+(ih(s,k,622)-.5)*Math.min(34,2*(zm-4.5)),rr,rr*(.85+ih(s,k,624)*.4)])}w.depth=1.1}   // a cluster of many small springs on both sides of the path
+    else{rx=8+r(5)*4;rz=Math.min(11+r(6)*6,zm/1.3);off=side*(rx*1.27+1.2);P.push([off,zc,rx,rz]);const r2=2.4+r(10)*1.6;P.push([-side*(r2*1.27+1.3+r(7)*1.4),zc+Math.min(rz*.7,zm-r2*1.6),r2,r2*1.2]);
+     for(let k=0;k<5;k++){const rr=1.2+ih(s,k,633)*1.4,Z=zc+(ih(s,k,632)-.5)*2*(zm-4.5);let sd=k%2?1:-1;if(sd===side&&Math.abs(Z-zc)<rz*1.3+rr+1)sd=-side;P.push([sd*(rr*1.27+1.2+ih(s,k,631)*7),Z,rr,rr*(.85+ih(s,k,634)*.4)])}}   // one large spring, a smaller one across the path and a few little ones along the stretch
+    w.rx=rx;w.rz=rz;w.xc=path(zc)+off;w.dist=(x,z)=>{const X=x-path(z);let d=99;for(const q of P){const e=ell(X,z,q[0],q[1],q[2],q[3]);if(e<d)d=e}return d};
+    {let a=1e9,b=-1e9,mx=0;for(let z=zc-zm;z<=zc+zm+.01;z+=4){const p=path(z);a=Math.min(a,p);b=Math.max(b,p)}for(const q of P)mx=Math.max(mx,Math.abs(q[0])+q[2]*1.3);w.box=[a-mx-1.5,zc-zm,b+mx+1.5,zc+zm]}}
+  else if(w.garden){w.pond=true;w.kind=0;w.depth=.5;const rx=3+r(5)*2,rz=rx*(.8+r(6)*.5),xc=path(w.zc)+side*(rx+2.4+r(7)*2),zc=w.zc;w.rx=rx;w.rz=rz;w.xc=xc;w.dist=(x,z)=>ell(x,z,xc,zc,rx,rz);w.box=[xc-rx*1.35-1.5,zc-rz*1.35,xc+rx*1.35+1.5,zc+rz*1.35]}   // a small lily pond beside the garden path
   else if(big===4){const br=false,PLn=placeLen();if(br){w.bridge=true;w.zc=(Math.floor((s+.5)*SEG/PLn)+.5)*PLn}const rz=br?Math.min(46,PLn*.36):52+r(5)*10,rx=br?19+r(6)*4:15.5+r(6)*3.5,zc=w.zc;w.depth=1.3;w.rx=rx;w.rz=rz;w.xc=path(zc);const isl=[];for(let k=0;k<5;k++)isl.push([(k%2?1:-1)*((br?9:6.5)+ih(s,k,811)*6),zc+(ih(s,k,812)-.5)*rz*1.5,2.2+ih(s,k,813)*2.4]);w.isl=isl;
     w.dist=(x,z)=>{const X=x-path(z);let d=ell(X,z,0,zc,rx,rz);for(const q of isl)d=Math.max(d,q[2]-Math.hypot(X-q[0],z-q[1])*(1+.15*Math.sin(Math.atan2(z-q[1],X-q[0])*3+w.p2)));return d};
     let a=1e9,b=-1e9;for(let z=zc-rz*1.3;z<=zc+rz*1.3;z+=4){const p=path(z);a=Math.min(a,p);b=Math.max(b,p)}w.box=[a-rx*1.3-3,zc-rz*1.3,b+rx*1.3+3,zc+rz*1.3]}
@@ -83,25 +91,28 @@ function waterSeg(s){let w=segCache.get(s);if(w)return w;
     {const d0=w.dist,xm=w.xc;w.dist=(x,z)=>{const e=Math.abs(x-xm)-17;return d0(x,z)+(e>0?e*.5:0)}}w.box=[w.xc-23,w.zc-22,w.xc+23,w.zc+22]}}
   {let lo=Math.min(baseH(w.xc,w.zc),baseH(path(w.zc),w.zc));const rx=w.pond?w.rx+2:12,rz=w.pond?w.rz+2:5;for(let k=0;k<10;k++){const a=k/10*6.283;lo=Math.min(lo,baseH(w.xc+Math.cos(a)*rx,w.zc+Math.sin(a)*rz))}w.wl=lo-.3}if(big===4){let lo=1e9;for(let z=w.zc-w.rz-2;z<=w.zc+w.rz+2;z+=4)for(const a of[-1.15,-.5,0,.5,1.15])lo=Math.min(lo,baseH(path(z)+a*w.rx,z));w.wl=lo-.3}if(w.pool)w.wl=w.wlFix}
  segCache.set(s,w);return w}
-let H_wd=9,H_wl=-99,H_m=0,H_pd=0,noPud=false;
+let H_wd=9,H_wl=-99,H_m=0,H_pd=0,noPud=false;const HD=[0,0,0,0,0];
 // puddles: small dips on and beside the path that hold a little water
 let pudCache=new Map();
 function puddle(k){let p=pudCache.get(k);if(p!==undefined)return p;p=null;if(k>1&&ih(k,1,633)<WP.pud*.6){const z=k*7+(ih(k,2,633)-.5)*5,x=path(z)+(ih(k,3,633)-.5)*3.2,r=.5+ih(k,4,633)*.6;const id=placeId(Math.floor(z/placeLen()));
   if(id!==7){pudCache.set(k,null);const sv=noPud;noPud=true;const h=height(x,z),ok=H_wd>3;noPud=sv;if(ok&&deckY(z)<-1e8)p={x,z,r,wl:h-.03,p1:ih(k,5,633)*6.28}}}pudCache.set(k,p);return p}
 function height(x,z){let h=baseH(x,z);const dp=Math.abs(x-path(z)),trail=1-sstep(.5,2.4,dp);
  {const sd=x>path(z)?1:-1,pb=placeAt(x,z,.5).bk;h+=((vnoise(z*.02,sd*3.7+10,11)-.42)*4.2*pb+(pb>1.5?.5:0))*sstep(2.2,10,dp)*(.4+WP.hills*1.3)}
+ const gw=placeW(z,13);
  let m=fbm(x*.3,z*.3,5,3);m=Math.pow(sstep(.36,.72,m),1.3);const b=(fbm(x*1.25,z*1.25,9,2)-.5)*.18;
- H_m=m*(1-trail*.85);h+=(m*WP.mounds*1.25+b)*(1-trail*.85)-trail*.05;
+ H_m=m*(1-trail*.85)*(1-gw*.85);h+=(m*WP.mounds*1.25+b)*(1-trail*.85)*(1-gw*.85)-trail*.05;
  {const tw=placeW(z,9);if(tw>0)h+=tw*2.2*sstep(1.7,4.8,dp)*(.8+.4*vnoise(x*.15,z*.15,12))}
  H_pd=0;if(!noPud&&WP.pud>0&&dp<3.6){const k0=Math.round(z/7);for(let k=k0-1;k<=k0+1;k++){const p=puddle(k);if(!p)continue;const dx=x-p.x,dz=z-p.z,a=Math.atan2(dz,dx),q=Math.hypot(dx,dz)/(p.r*(1+.25*Math.sin(a*2+p.p1)+.12*Math.sin(a*3+p.p1*2)));if(q<1.6){h-=.1*(1-sstep(.25,1.15,q));H_pd=Math.max(H_pd,1-sstep(.7,1.6,q))}}}
- H_wd=9;H_wl=-99;const s0=Math.floor(z/SEG);
- for(let s=s0-2;s<=s0+2;s++){const w=waterSeg(s);if(!w.on)continue;
-  const d=w.dist(x,z);if(d<H_wd){H_wd=d;H_wl=w.wl}
+ H_wd=9;H_wl=-99;const s0=Math.floor(z/SEG);let inW=false;
+ for(let s=s0-2;s<=s0+2;s++){const w=waterSeg(s);if(!w.on){HD[s-s0+2]=1e9;continue}
+  const d=w.dist(x,z);HD[s-s0+2]=d;if(d<=0)inW=true;if(d<H_wd){H_wd=d;H_wl=w.wl}
   if(d<=0)h=w.wl+Math.max(-w.depth,d*.5);else if(d<26){const he=h-w.wl-.16;h=w.wl+.16*sat(d/.8)+(he>0?he*sstep(w.bk0||1,w.bk1||15,d):he*sstep(11,26,d))}}
+ // no ground under a water's sheet may lie below its level outside its outline, or the water would show beyond its banks
+ if(!inW)for(let s=s0-2;s<=s0+2;s++){const d=HD[s-s0+2];if(d>1e8)continue;const w=waterSeg(s),B=w.box,ob=Math.max(B[0]-x,x-B[2],B[1]-z,z-B[3],0);if(ob>=6)continue;const tg=w.wl+.16*sat(d/.8);if(h<tg)h=mix(tg,h,sstep(0,6,ob))}
  return h}
 // landmarks: one-off sights beside or across the path
 let lmCache=new Map();const landSpan=()=>440-WP.lm*320;
-function landmark(i){if(i<1||WP.lm<=.02)return null;let m=lmCache.get(i);if(m!==undefined)return m;const L=landSpan();let z=i*L+(ih(i,2,321)-.5)*L*.4;m=null;
+function landmark(i){if(i<1||WP.lm<=.02)return null;let m=lmCache.get(i);if(m!==undefined)return m;const L=landSpan();let z=i*L+(ih(i,2,321)-.5)*L*.4;m=null;if(placeId(Math.floor(z/placeLen()))===13){lmCache.set(i,m);return m}
  for(let t=0;t<4;t++){height(path(z),z);if(H_wd>=8.9){m={z,x:path(z),type:Math.floor(ih(i,7,321)*5)%5,seed:Math.floor(ih(i,9,321)*1e9)+7};break}z+=26}
  lmCache.set(i,m);return m}
 // cabins of the village: set back in the woods, each with its own side path

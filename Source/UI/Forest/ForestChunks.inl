@@ -36,7 +36,7 @@ int ty (const std::string& n) const { auto f = typeIx.find (n); return f == type
 
 struct TypeIx
 {
-    int m[8], mL[8], b[4], t[7][4], iv[7][4][2], grass[6], rock[4], plants[9], canopy[2], bough[2], cabin[3], paver[2], string[2], tarch[2], tvault[2], rarch, rcol[2], rblock, rwall, lbox, rootarch[2], bpost, strs[2], lantern2, grassW[2], rockR[2];
+    int m[8], mL[8], b[4], t[7][4], iv[7][4][2], grass[6], rock[4], plants[9], canopy[2], bough[2], cabin[3], paver[2], string[2], tarch[2], tvault[2], rarch, rcol[2], rblock, rwall, lbox, garch, bench, rootarch[2], bpost, strs[2], lantern2, grassW[2], rockR[2];
     int fern, shrub, log, stump, pad, lily, flower, lantern, bfly, moth, vine, arch, twig, cone, leafpile, proot, boat, plank, stone, frog, dfly, bat, lamppost, hlamp, tubel, bridge, bridgeA, pier, hollow;
 } TI;
 std::vector<int> catField; std::vector<D> catK;      // which of a place's amounts thins this kind, and by how much
@@ -44,7 +44,7 @@ enum { cNone, cGrass, cMush, cFern, cShrub, cFlower, cRock, cLog };
 static D placeAmount (const Place& p, int f) { switch (f) { case cGrass: return p.grass; case cMush: return p.mush; case cFern: return p.fern; case cShrub: return p.shrub; case cFlower: return p.flower; case cRock: return p.rock; case cLog: return p.log; default: return 1; } }
 const int PLANTK[NP][9] = { { 2, 1, 0, 1, 2, 1, 2, 1, 1 }, { 0, 0, 0, 1, 3, 2, 1, 1, 0 }, { 1, 5, 0, 0, 3, 1, 2, 0, 0 }, { 3, 0, 0, 3, 2, 0, 0, 5, 3 }, { 2, 2, 0, 0, 2, 0, 1, 1, 3 },
                             { 0, 1, 0, 1, 4, 3, 2, 0, 0 }, { 1, 0, 3, 4, 1, 0, 0, 1, 3 }, { 2, 3, 0, 0, 2, 1, 2, 0, 1 }, { 3, 1, 2, 2, 2, 0, 1, 3, 3 }, { 3, 0, 0, 1, 3, 2, 0, 4, 2 },
-                            { 2, 3, 0, 0, 3, 2, 1, 1, 1 }, { 3, 0, 0, 1, 3, 1, 0, 4, 2 }, { 3, 1, 3, 3, 2, 0, 0, 3, 3 } };
+                            { 2, 3, 0, 0, 3, 2, 1, 1, 1 }, { 3, 0, 0, 1, 3, 1, 0, 4, 2 }, { 3, 1, 3, 3, 2, 0, 0, 3, 3 }, { 3, 3, 0, 0, 3, 0, 0, 1, 2 } };
 struct MorePicks { int tree = 0, cap = 0; D size = 1, sizevar = .5, mh = 1, th = 1, capw[8] = { 1, 1, 1, 1, 1, 1, 1, 1 }; } WQ;
 // which cap kind a random number picks, by the amounts set for each kind (all zero = all alike)
 int capK (D u) const
@@ -94,7 +94,7 @@ bool loadShapes (std::vector<uint8_t>&& bytes)
     TI.paver[0] = T ("paver"); TI.paver[1] = T ("paver2"); TI.string[0] = T ("string"); TI.string[1] = T ("string2");
     TI.tarch[0] = T ("tarch"); TI.tarch[1] = T ("tarch2"); TI.tvault[0] = T ("tvault"); TI.tvault[1] = T ("tvault2");
     TI.rarch = T ("rarch"); TI.rcol[0] = T ("rcol"); TI.rcol[1] = T ("rcol2"); TI.rblock = T ("rblock"); TI.rwall = T ("rwall"); TI.rootarch[0] = T ("rootarch"); TI.rootarch[1] = T ("rootarch2");
-    TI.bpost = T ("bpost"); TI.lbox = T ("lbox"); TI.strs[0] = T ("strs"); TI.strs[1] = T ("strs2"); TI.lantern2 = T ("lantern"); TI.grassW[0] = T ("grass3"); TI.grassW[1] = T ("grass6"); TI.rockR[0] = T ("rock4"); TI.rockR[1] = T ("rock3");
+    TI.bpost = T ("bpost"); TI.lbox = T ("lbox"); TI.garch = T ("garch"); TI.bench = T ("bench"); TI.strs[0] = T ("strs"); TI.strs[1] = T ("strs2"); TI.lantern2 = T ("lantern"); TI.grassW[0] = T ("grass3"); TI.grassW[1] = T ("grass6"); TI.rockR[0] = T ("rock4"); TI.rockR[1] = T ("rock3");
     TI.fern = T ("fern"); TI.shrub = T ("shrub"); TI.log = T ("log"); TI.stump = T ("stump"); TI.pad = T ("pad"); TI.lily = T ("lily"); TI.flower = T ("flower"); TI.lantern = T ("lantern");
     TI.bfly = T ("bfly"); TI.moth = T ("moth"); TI.vine = T ("vine"); TI.arch = T ("arch"); TI.twig = T ("twig"); TI.cone = T ("cone"); TI.leafpile = T ("leafpile"); TI.proot = T ("proot");
     TI.boat = T ("boat"); TI.plank = T ("plank"); TI.stone = T ("stone"); TI.frog = T ("frog"); TI.dfly = T ("dfly"); TI.bat = T ("bat"); TI.lamppost = T ("lamppost"); TI.hlamp = T ("hlamp");
@@ -184,21 +184,26 @@ ChunkP buildChunk (int cx, int cz)
     auto PUSH = [&] (int t, std::initializer_list<D> v) { auto& a = c.inst[(size_t) t]; for (D q : v) a.push_back ((float) q); };
     auto LT = [&] (std::initializer_list<D> v) { for (D q : v) c.lights.push_back ((float) q); };
     // put: x y z scale yaw width hue glow lean rank tint. A thing's rank says how soon it goes when its kind is thinned.
+    auto sprD = [&] (D x, D z) { D d = 99; const int q = (int) std::floor (z / SEG); for (int s = q - 1; s <= q + 1; ++s) { const Water& w = *waterSeg (s); if (w.on && w.spring) d = std::min (d, w.dist (x, z)); } return d; };
+    auto gthin = [&] (D rk, D x, D z) { const D t = sat ((std::abs (x - path (z)) - 13) / 9), f = t * t * (3 - 2 * t) * 1.3; return f < .03 ? 9.0 : std::min (9.0, rk / f); };
+    auto gard = [&] (D x, D z) { return std::abs (x - path (z)) < 16 && &placeAt (x, z, .5) == &PLACES[13]; };
     std::function<D (D, D, D)> vthin;      // the village's open ground; set once the cabins of this chunk are known
     auto put = [&] (int t, const std::array<D, 11>& a) -> D
     {
-        const D sd = R(); D rank = a[9];
+        const D sd = R(); D rank = a[9], sc = a[3];
         if (const int cf = catField[(size_t) t]; cf != cNone)
         {
             const Place& pa = placeAt (a[0], a[2], sd);
             rank = std::min (9.0, rank / (placeAmount (pa, cf) * catK[(size_t) t]));
+            if (&pa == &PLACES[12]) { const D d = sprD (a[0], a[2]); if (d < 5.5) { const D f = cf == cGrass ? std::max (.3, sstep (.2, 5.5, d)) : sstep (.2, 5.5, d); rank = f < .03 ? 9.0 : std::min (9.0, rank / f); } }      // growth keeps back from a spring's rim
+            if (&pa == &PLACES[13]) { if (cf == cGrass) sc *= .42; else rank = gthin (rank, a[0], a[2]); }      // the gardens: a short lawn, wild growth only well back
             if (&pa == &PLACES[7])
             {
                 if (cf == cGrass) rank = std::min (9.0, rank / std::max (.3, std::min (1.0, .3 + .07 * std::abs (a[0] - path (a[2])))));      // shorter, thinner grass near the way
                 else rank = vthin (rank, a[0], a[2]);
             }
         }
-        LR = rank; PUSH (t, { a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], sd, rank, a[10] }); return sd;
+        LR = rank; PUSH (t, { a[0], a[1], a[2], sc, a[4], a[5], a[6], a[7], a[8], sd, rank, a[10] }); return sd;
     };
     struct Tree { D x, z, rad; int ty, kind, var; D sc, yaw, by, trk; };
     std::vector<Tree> trees; std::vector<Landmark> LMS;
@@ -230,7 +235,7 @@ ChunkP buildChunk (int cx, int cz)
         if (std::abs (x - path (z)) < 1.5 + rad || W[w + 2] < .7 + rad * .5 || lmHit (x, z, 7.5) || vilD (x, z) < 1 + rad) { R(); R(); R(); continue; }
         bool ok = true; for (auto& t : trees) if (std::hypot (t.x - x, t.z - z) < 2.2 + rad) ok = false;
         if (! ok) { R(); R(); R(); continue; }
-        const int var = (int) std::floor (R() * 4), tty = TI.t[kind][var]; const D tby = hAt (x, z) - .05, tsc = rr (.8, 1.2) * WQ.th, tyaw = rr (0, 6.28), trk0 = std::min (9.0, R() / PL.tree), trk = &PL == &PLACES[7] ? vthin (trk0, x, z) : trk0;
+        const int var = (int) std::floor (R() * 4), tty = TI.t[kind][var]; const D tby = hAt (x, z) - .05, tsc = rr (.8, 1.2) * WQ.th, tyaw = rr (0, 6.28), trk0 = std::min (9.0, R() / PL.tree), trk = &PL == &PLACES[7] ? vthin (trk0, x, z) : &PL == &PLACES[13] ? gthin (trk0, x, z) : &PL == &PLACES[12] && sprD (x, z) < 3.5 ? 9.0 : trk0;
         trees.push_back ({ x, z, rad, tty, kind, var, tsc, tyaw, tby, trk });
         put (tty, { x, tby, z, tsc, tyaw, 1, (D) kind, 0, 0, trk, rr (.8, 1.15) });
     }
@@ -318,17 +323,17 @@ ChunkP buildChunk (int cx, int cz)
     }
     for (int k = 0; k < 30; ++k)
     {
-        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D a = R(), b = R(), e = R(); if (W[w + 2] < .15) continue;
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D a = R(), b = R(), e = R(); if (W[w + 2] < .15 || gard (x, z)) continue;
         PUSH (TI.twig, { x, hAt (x, z), z, .6 + a, b * 6.28, 1, 0, 0, 0, e, R(), .7 + a * .4 });
     }
     for (int k = 0; k < 34; ++k)
     {
-        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D a = R(), b = R(), e = R(); if (W[w + 2] < .15 || e > placeAt (x, z, a).tk[2] * 1.5 + .06) continue;
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D a = R(), b = R(), e = R(); if (W[w + 2] < .15 || e > placeAt (x, z, a).tk[2] * 1.5 + .06 || gard (x, z)) continue;
         PUSH (TI.cone, { x, hAt (x, z), z, .8 + a * .6, b * 6.28, 1, 0, 0, 0, e, R(), 1 });
     }
     for (int k = 0; k < 22; ++k)
     {
-        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D a = R(), b = R(), e = R(); if (W[w + 2] < .15 || std::abs (x - path (z)) < .5) continue;
+        const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D a = R(), b = R(), e = R(); if (W[w + 2] < .15 || std::abs (x - path (z)) < .5 || gard (x, z)) continue;
         PUSH (TI.leafpile, { x, hAt (x, z), z, .8 + a * 1.2, b * 6.28, 1, 0, 0, 0, e, R(), 1 });
     }
     // big mushrooms in families of one colour
@@ -587,6 +592,78 @@ ChunkP buildChunk (int cx, int cz)
                 }
             }
         }
+        if (isP (z, 13) && dn > .6)      // gardens: a park of sections, each planted its own way, with a clipped edge along the path and a lamp now and then
+        {
+            const int sec = (int) std::floor (zi / 16.0), u = zi - sec * 16, gk = (int) std::floor (ih (sec, 1, 1301) * 6) % 6;
+            const int tCush = TI.plants[4], tHosta = TI.plants[0], tFox = TI.plants[1], tFid = TI.plants[7], tBig = TI.plants[8];
+            auto F = [&] (int ty, D px, D pz, D sc, D hue, D gl, D sdh, D tint) { PUSH (ty, { px, height (px, pz) - (ty == tCush ? .03 : 0), pz, sc, sdh * 6.28, 1, hue, gl, 0, sdh, 0, tint }); };
+            for (int sdi : { -1, 1 }) { const D sd = sdi, px = x + sd * (1.55 + ih (zi, sdi + 2, 1303) * .12), pz = z + (ih (zi, sdi + 2, 1304) - .5) * .3; F (tCush, px, pz, .3 + ih (zi, sdi + 2, 1305) * .08, 0, 1, ih (zi, sdi + 2, 1306), .8); }
+            if (u == 0) { const D sd = sec % 2 ? 1 : -1, lx = x + sd * 2.1, ly = height (lx, z); PUSH (TI.lamppost, { lx, ly, z, 1, sd > 0 ? 3.14159 : 0, 1, 0, 1, 0, h1, 0, 1 }); LT ({ lx - sd * .65, ly + 2.5, z, 6, 3, .8, 0, .15 }); }
+            if (gk == 0) for (int sdi : { -1, 1 }) for (int b = 0; b < 3; ++b) for (int q = 0; q < 3; ++q)      // ribbons of one colour each
+            {
+                const int n = q + b * 3 + sdi * 20; const D sd = sdi, o = 2.7 + b * 1.5 + .6 * std::sin (z * .25 + b * 1.7 + sd), px = x + sd * (o + (ih (zi, n, 1311) - .5) * .5), pz = z + (q + ih (zi, n, 1312)) / 3;
+                F (TI.flower, px, pz, .55 + ih (zi, n, 1313) * .25, ih (sec, b + sdi * 5, 1302), .35, ih (zi, n, 1314), .8);
+            }
+            if (gk == 1)      // a mixed border, low in front and tall behind
+            {
+                for (int sdi : { -1, 1 }) for (int b = 0; b < 4; ++b)
+                {
+                    const int n = b + sdi * 9; const D sd = sdi, a = ih (zi, n, 1321), e = ih (zi, n, 1322), px = x + sd * (2.5 + b * 1.15 + (a - .5) * .5), pz = z + e;
+                    const int ty = b == 0 ? (e < .5 ? tCush : TI.flower) : b == 1 ? (e < .5 ? tHosta : TI.flower) : b == 2 ? (e < .6 ? tFox : tFid) : (e < .5 ? tBig : tFox);
+                    F (ty, px, pz, (b == 0 ? .4 : b == 1 ? .6 : b == 2 ? .85 : .95) * (.85 + a * .3), ih ((int) std::floor (zi / 4.0), n, 1323), .35, ih (zi, n, 1324), .75 + a * .4);
+                }
+                if (u % 5 == 2)      // only very small glowing mushrooms, in the beds
+                {
+                    const D sd = ih (zi, 1, 1325) < .5 ? -1 : 1, mx = x + sd * (2.3 + ih (zi, 2, 1325) * 1.2), mz = z + ih (zi, 3, 1325), mh = ih (zi, 4, 1325);
+                    for (int q = 0; q < 4; ++q) { const D px = mx + (ih (zi, q, 1326) - .5) * .5, pz = mz + (ih (zi, q, 1327) - .5) * .5; PUSH (TI.m[capK (ih (zi, 5, 1325))], { px, height (px, pz), pz, .07 + ih (zi, q, 1328) * .06, ih (zi, q, 1329) * 6.28, 1, mh, .7, 0, ih (zi, q, 1330), .3, .5 }); }
+                    LT ({ mx, height (mx, mz) + .12, mz, 1.1, mh, .3, .3, .03 });
+                }
+            }
+            if (gk == 2)      // clipped shrubs in rows, a bench between them
+            {
+                if (u % 2 == 0) for (int sdi : { -1, 1 }) { const D px = x + sdi * 3.1; PUSH (TI.shrub, { px, height (px, z), z, .55, ih (zi, sdi + 2, 1331) * 6.28, 1, 0, 0, 0, ih (zi, sdi + 2, 1332), 0, .9 }); }
+                else for (int sdi : { -1, 1 }) for (int q = 0; q < 2; ++q) { const int n = q + sdi * 3; const D px = x + sdi * (2.5 + q * 1.1), pz = z + (ih (zi, n, 1333) - .5) * .4; F (TI.flower, px, pz, .5 + ih (zi, n, 1334) * .2, ih (sec, sdi + 2, 1335), .35, ih (zi, n, 1336), .8); }
+                if (u == 8) { const D sd = sec % 2 ? -1 : 1, bx = x + sd * 2.35; PUSH (TI.bench, { bx, height (bx, z), z, 1, yw + (sd > 0 ? -1.5708 : 1.5708), 1, 0, 0, 0, h1, 0, 1 }); }
+            }
+            if (gk == 3)      // a tunnel of arches with small lights, flowers at their feet
+            {
+                if (u >= 3 && u <= 13 && u % 2 == 1) { PUSH (TI.garch, { x, g, z, 1, yw, 1, 0, 1, 0, h1, 0, 1 }); if (u % 4 == 1) LT ({ x, g + 2.3, z, 4.2, 3, .5, 0, .15 }); }
+                if (u >= 2 && u <= 14) for (int sdi : { -1, 1 }) for (int q = 0; q < 2; ++q)
+                {
+                    const int n = q + sdi * 3; const D a = ih (zi, n, 1341), px = x + sdi * (1.9 + a * .5), pz = z + (q + ih (zi, n, 1342)) * .5;
+                    F (a < .5 ? tFox : TI.flower, px, pz, a < .5 ? .7 + a * .5 : .55 + a * .2, ih (sec, 3, 1343) + (a - .5) * .08, .35, ih (zi, n, 1344), .8);
+                }
+            }
+            if (gk == 4)      // a lawn under strings of warm bulbs, one tree with a ring of plants at its foot
+            {
+                if (u % 6 == 0)
+                {
+                    const D sd = (zi / 6) % 2 ? 1 : -1, lx = x + sd * 2.2, ly = height (lx, z); PUSH (TI.bpost, { lx, ly, z, 1, 0, 1, 0, 0, 0, h1, 0, .9 });
+                    const D z2 = z + 6;
+                    if (isP (z2, 13) && (int) std::floor (z2 / 16) == sec)
+                    {
+                        const D ex = path (z2) - sd * 2.2, ey = height (ex, z2), dd = std::hypot (ex - lx, z2 - z);
+                        PUSH (TI.strs[sd > 0 ? 0 : 1], { lx, ly + 2.38, z, dd / 6, std::atan2 (-(z2 - z), ex - lx), 1, .8, 1, (ey - ly) / dd, h1, 0, 1 }); LT ({ (lx + ex) / 2, (ly + ey) / 2 + 1.9, z + 3, 4.5, 3, .45, 0, .15 });
+                    }
+                }
+                if (u == 8)
+                {
+                    const D sd = ih (sec, 2, 1351) < .5 ? -1 : 1, tx = x + sd * (7 + ih (sec, 3, 1351) * 3), tz = z; const int kind = ih (sec, 4, 1351) < .6 ? 3 : 4; const D ty = height (tx, tz) - .05;
+                    PUSH (TI.t[kind][(int) std::floor (ih (sec, 5, 1351) * 4) % 4], { tx, ty, tz, (1.15 + ih (sec, 6, 1351) * .3) * WQ.th, ih (sec, 7, 1351) * 6.28, 1, (D) kind, 0, 0, ih (sec, 8, 1351), 0, .9 });
+                    for (int q = 0; q < 14; ++q) { const D a = q / 14.0 * 6.28 + ih (sec, q, 1352), rr2 = 1.5 + ih (sec, q, 1353) * .5, px = tx + std::cos (a) * rr2, pz = tz + std::sin (a) * rr2; F (q % 2 ? tHosta : TI.flower, px, pz, q % 2 ? .5 : .55, ih (sec, 9, 1351), .35, ih (sec, q, 1354), .8); }
+                }
+            }
+            if (gk == 5 && (u == 4 || u == 12)) for (int sdi : { -1, 1 })      // round beds on the lawn, rings of colour with a clipped edge
+            {
+                const D bx = x + sdi * (5 + ih (zi, sdi + 2, 1361) * 2), bz = z + ih (zi, sdi + 2, 1362), hb = ih (zi, sdi + 2, 1363); if (dn < std::abs (bx - x) + 3) continue;
+                for (int q = 0; q < 46; ++q)
+                {
+                    const int n = q + sdi * 50; const D a = ih (zi, n, 1364) * 6.28, rr2 = 2.1 * std::sqrt (ih (zi, n, 1365)), px = bx + std::cos (a) * rr2, pz = bz + std::sin (a) * rr2; const int ring = rr2 < .8 ? 0 : rr2 < 1.5 ? 1 : 2;
+                    F (ring == 0 ? tFox : TI.flower, px, pz, ring == 0 ? .9 : ring == 1 ? .65 : .5, hb + ring * .17, .35, ih (zi, n, 1366), .8);
+                }
+                for (int q = 0; q < 22; ++q) { const D a = q / 22.0 * 6.28, px = bx + std::cos (a) * 2.35, pz = bz + std::sin (a) * 2.35; F (tCush, px, pz, .3, 0, 1, ih (zi, q + sdi * 50, 1367), .8); }
+            }
+        }
         if (placeW (z, 9) > .5 && dn > 1)   // tree tunnel: trunks that lean in from both banks and close overhead, leaves on the lane, a lantern now and then
         {
             for (int sd : { -1, 1 })
@@ -619,7 +696,7 @@ ChunkP buildChunk (int cx, int cz)
             {
                 const int sd = q % 2 ? 1 : -1; const D hq = ih (zi, q, 1001); if (hq > .88) continue;
                 const D far = ih (zi, q, 1002); const bool tall = q >= 6 && hq < .22; if (tall && inT) continue;
-                const D px = x + sd * (tall ? 2.1 + far * 1.6 : .8 + far * far * 1.7), pz = z + ih (zi, q, 1003) - .5, y = height (px, pz); if (H_wd < .3) continue;
+                const D px = x + sd * (tall ? 2.1 + far * 1.6 : .8 + far * far * 1.7), pz = z + ih (zi, q, 1003) - .5, y = height (px, pz); if (H_wd < (isP (z, 12) ? 3.2 : .3)) continue;
                 const D H = (tall ? .7 + ih (zi, q, 1004) * 1.1 : .1 + ih (zi, q, 1004) * ih (zi, q, 1005) * .7) * MH; const int kind = capK (ih (zi, q, 1006));
                 const D hue = std::fmod (ih (std::floor (zi / 5.0), sd + 2, 1007) + ih (zi, q, 1008) * .12, 1.0), wsc = (.8 + ih (zi, q, 1009) * .5) / MH, glow = .6 + ih (zi, q, 1010) * .4, rank = hq * .9;
                 PUSH (TI.m[kind], { px, y, pz, H, ih (zi, q, 1011) * 6.28, wsc, hue, glow, ih (zi, q, 1012) * .4, ih (zi, q, 1013), rank, ih (zi, q, 1014) });
@@ -778,7 +855,7 @@ ChunkP buildChunk (int cx, int cz)
     for (int j = 0; j < 4; ++j) for (int i = 0; i < 4; ++i)
     {
         const D x = x0 + (i + R()) * 4; const D z = z0 + (j + R()) * 4; const D mk = fbm (x * .05, z * .05, 33, 2), pt = std::min (1.0, placeAt (x, z, .5).tree), q1 = R(), q2 = R(), q3 = R(), q4 = R();
-        if (mk < .46 || q1 > pt) continue;
+        if (mk < .46 || q1 > pt || gard (x, z)) continue;
         PUSH (TI.canopy[q2 < .5 ? 0 : 1], { x, hAt (x, z) + 8.5 + q3 * 4.5, z, .9 + q4 * .6, q2 * 6.28, 1, 0, 0, 0, q1, q3 * .999, .6 + q4 * .4 });
     }
     // landmarks
@@ -884,14 +961,14 @@ ChunkP buildChunk (int cx, int cz)
             const D x = mix (w.box[0], w.box[2], ih (s, k, 401)), z = mix (w.box[1], w.box[3], ih (s, k, 402)); if (out (x, z) || w.dist (x, z) > 1.2 || (w.big == 4 && w.dist (x, z) < -2.5)) continue;
             vine (x, z, w.wl + 6 + ih (s, k, 403) * 3.5, w.wl + .9 + ih (s, k, 404) * 2.6, ih (s, k, 405) * .9);
         }
-        if (w.on && w.spring) for (int k = 0; k < 170; ++k)   // springs: water weed on the bottom, boulders round the rim
+        if (w.on && w.spring) for (int k = 0; k < 340; ++k)   // springs: water weed on the bottom, boulders round the rim
         {
             const D x = mix (w.box[0], w.box[2], ih (s, k, 1071)), z = mix (w.box[1], w.box[3], ih (s, k, 1072)); if (out (x, z)) continue; const D d = w.dist (x, z);
             if (d < -.5) { if (k % 3) PUSH (TI.grassW[k % 2 ? 1 : 0], { x, height (x, z) - .03, z, .45 + ih (s, k, 1073) * .6, ih (s, k, 1074) * 6.28, 1, .3 + ih (s, k, 1075) * .15, 0, 0, ih (s, k, 1076), 0, ih (s, k, 1077) }); }
             else if (d > .15 && d < 1.4 && k < 70 && std::abs (x - path (z)) > 1.4) { const D sc = .3 + ih (s, k, 1078) * .6; PUSH (TI.rockR[k % 2 ? 1 : 0], { x, height (x, z) - sc * .3, z, sc, ih (s, k, 1079) * 6.28, .8 + ih (s, k, 1080) * .4, 0, 0, 0, ih (s, k, 1081), 0, .75 + ih (s, k, 1082) * .3 }); }
         }
         if (! w.on || ! w.pond || w.spring) continue;
-        const bool LK = w.big == 4;
+        const bool LK = w.big == 4, GP = w.garden;
         for (int k = 0; k < 9 * am; ++k)
         {
             const D x = mix (w.box[0], w.box[2], ih (s, k, 301)), z = mix (w.box[1], w.box[3], ih (s, k, 302)); if (out (x, z) || w.dist (x, z) > -.7) continue;
@@ -903,13 +980,13 @@ ChunkP buildChunk (int cx, int cz)
             const D fs = .16 + .2 * ih (s, k, 223), fh = ih (s, k, 224); put (TI.lily, { x, w.wl + .012, z, fs, 0, 1, fh, 1, 0, ih (s, k, 225), 0 });
             if (ih (s, k, 226) < .22) LT ({ x, w.wl + .14, z, 1.7, fh, .2, ih (s, k, 225), .1 });
         }
-        for (int k = 0; k < 70 * (LK ? 18 : am); ++k)
+        for (int k = 0; k < 70 * (LK ? 18 : GP ? 5 : am); ++k)
         {
             const D x = mix (w.box[0], w.box[2], ih (s, k, 201)), z = mix (w.box[1], w.box[3], ih (s, k, 202)); if (out (x, z)) continue;
             const D d = w.dist (x, z); if (d > -.35 || (LK && std::abs (x - path (z)) < 1.2)) continue;
             const D sc = (.14 + .2 * ih (s, k, 203)) * (LK ? 1.4 : 1); put (TI.pad, { x, w.wl + .004, z, sc, ih (s, k, 204) * 6.28, 1, 0, 0, 0, ih (s, k, 205), ih (s, k, 206) });
             if (sc > .2 && ih (s, k, 209) < .22) put (TI.frog, { x, w.wl + .012, z, .2 + ih (s, k, 210) * .12, ih (s, k, 211) * 6.28, 1, ih (s, k, 212), 1, 0, ih (s, k, 213), ih (s, k, 214) * .8 });
-            if (ih (s, k, 207) < (LK ? .5 : .3))
+            if (ih (s, k, 207) < (LK ? .5 : GP ? .6 : .3))
             {
                 put (TI.lily, { x + sc * .3, w.wl + .01, z, sc * (LK ? 1 : .8), 0, 1, ih (s, k, 208), 1, 0, ih (s, k, 205), 0 });
                 if (! LK || ih (s, k, 216) < .3) LT ({ x + sc * .3, w.wl + .12, z, LK ? 1.7 : 1.1, ih (s, k, 208), LK ? .2 : .16, ih (s, k, 205), .1 });
