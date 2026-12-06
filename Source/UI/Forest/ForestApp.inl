@@ -104,7 +104,7 @@ Env ENV()
     const D yaw = std::atan2 (CAM.fwd[0], CAM.fwd[2]), el = L.low ? .24 : .42, az = yaw + (look % 2 ? -.62 : .62);      // the moon stands off to one side and fairly low, so its light rakes across the trunks
     Env E; E.moonD = v3::norm ({ std::sin (az) * std::cos (el), std::sin (el), std::cos (az) * std::cos (el) });
     const D dm0 = V.mush * 1.3 * F[0], dm = dm0 < 1 ? dm0 : 1 + (dm0 - 1) * 4.2, dt = std::min (1.0, V.trees * 1.25 * F[1]), pl = std::min (1.0, (D) F[3]);
-    E.dens.assign ((size_t) NT, 1.0f); auto set = [&] (int ty, D v) { E.dens[(size_t) ty] = (float) v; };
+    E.dens.assign ((size_t) NT, 1.0f); std::vector<char> scaled ((size_t) NT, 0); auto set = [&] (int ty, D v) { E.dens[(size_t) ty] = (float) v; scaled[(size_t) ty] = 1; };
     const D fern = V.fern * 1.3 * pl, shrub = V.shrub * 1.4 * pl, flower = V.plants * 1.4 * pl;
     set (TI.fern, fern); set (TI.shrub, shrub); for (int k = 0; k < 4; ++k) set (TI.rock[k], V.rocks * 1.6); set (TI.log, V.logs * 1.5); set (TI.stump, V.logs * 1.5); set (TI.pad, V.lily * 1.3); set (TI.lily, V.lily * 1.3);
     set (TI.flower, flower); set (TI.lantern, V.lantern * 1.2); set (TI.bfly, V.bfly * 1.2); set (TI.moth, V.moth * 1.2); set (TI.vine, V.vines * 1.4); set (TI.frog, V.life * 1.5); set (TI.dfly, V.life * 1.5); set (TI.bat, V.life * 1.5);
@@ -117,13 +117,18 @@ Env ENV()
     for (int ty : { TI.twig, TI.cone, TI.leafpile, TI.proot }) set (ty, V.litter * 1.5);
     for (int k = 0; k < 6; ++k) set (TI.grass[k], V.grass * V.grass * pl); GDENS = V.grass * V.grass * pl;
     for (int k = 0; k < 7; ++k) for (int v = 0; v < 4; ++v) { set (TI.t[k][v], dt); for (int q = 0; q < 2; ++q) set (TI.iv[k][v][q], V.ivyd * 1.25); }
+    // the master density: .75 leaves every amount as set, above adds a little, below takes most of it away; built things stay whole
+    const D md = V.dens <= .75 ? .03 + .97 * std::pow (V.dens / .75, 1.8) : 1 + (V.dens - .75) * 1.6;
+    for (int ty : { TI.plank, TI.stone, TI.bpost, TI.strs[0], TI.strs[1], TI.lamppost, TI.string[0], TI.string[1], TI.hlamp, TI.tubel, TI.tarch[0], TI.tarch[1], TI.tvault[0], TI.tvault[1] }) scaled[(size_t) ty] = 0;
+    for (int ty = 0; ty < NT; ++ty) if (scaled[(size_t) ty]) E.dens[(size_t) ty] *= (float) md;
+    GDENS *= md;
     E.moonC = sc (L.moon, mk * .5 * (.35 + .65 * amb)); E.skyA = sc (L.skyA, amb * 1.6); E.skyB = sc (L.skyB, amb * 1.4); E.ambSky = sc (L.ambS, amb * 3.2); E.ambGnd = sc (L.ambG, amb * 3.2);
     E.fogC = sc (L.fog, amb * 1.3 * pe.haze); E.fogC2 = sc (L.fog2, amb * 1.3 * pe.haze); for (size_t i = 0; i < 3; ++i) { E.fogC[i] *= pe.ft[i]; E.fogC2[i] *= pe.ft[i]; }
     E.shaftC = sc (L.shaft, mk * .5 * pe.haze);
     E.fogD = (.0035 + V.fog * V.fog * .075) * pe.fog; E.mistD = V.gmist * V.gmist * .22 * pe.mist; E.capDark = L.capDark; E.capGlow = (1 - L.capDark) * .5; E.exposure = L.exp; E.neon = L.neon; E.spotK = L.spotK;
     E.hue = (L.hue + V.hue - .5) + W.hueK + W.drift; E.spread = V.spread; E.sat = V.sat; E.sway = V.sway * 1.6 * (1 + mu * V.mmid * M.mi * 2.5); E.waveAmt = mu * V.mhit * .12;
     for (int k = 0; k < 4; ++k) { const int src = MG[k]; const D e = src == 1 ? M.eLo : src == 2 ? M.mi : src == 3 ? M.eHi : src == 4 ? M.swell : 0; E.mus[k] = (float) (1 + (src == 0 ? 0 : mu * V.mglow * 2.4 * e)); }
-    E.hiAmt = mu * V.mhigh; E.glowAmt = .55 + V.gill * .9; E.lightDens = dm; E.flowerGlow = V.gflower * 2.2; E.bloomK = 1;
+    E.hiAmt = mu * V.mhigh; E.glowAmt = .55 + V.gill * .9; E.lightDens = dm * md; E.flowerGlow = V.gflower * 2.2; E.bloomK = 1;
     return E;
 }
 

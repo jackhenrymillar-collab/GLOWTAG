@@ -443,6 +443,7 @@
     X (f_capw5, 0.5f, "Bells", pct) \
     X (f_capw6, 0.5f, "Puffballs", pct) \
     X (f_capw7, 0.5f, "Morels", pct) \
+    X (f_dens, 0.75f, "Density of everything", pct) \
     X (f_sharp, 0.5f, "Sharpness", pct) \
 
 #define VIS_CHOICES(Y) \

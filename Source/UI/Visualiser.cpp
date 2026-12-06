@@ -3470,6 +3470,7 @@ struct Visualiser::Draw
             if (std::strcmp (Forest::faderCard (i), group) == 0)
             {
                 const int key = F::f_gill + i;
+                if (key >= F::f_capw0 && key <= F::f_capw0 + 7) continue;      // the cap mixer's pictures hold these
                 const char* shortName = forestShort (key);
                 gfader (key, x + (float) (n % 2) * (hw + 16.0f), y + (float) (n / 2) * 40.0f, hw, key == F::f_hue ? juce::Colour() : nc(), key == F::f_hue ? rainbow : plain, shortName != nullptr ? juce::String (shortName) : juce::String());
                 ++n;
@@ -3574,6 +3575,74 @@ struct Visualiser::Draw
         }
         return y + (float) ((options.size() + perRow - 1) / perRow) * pitch + 2.0f;
     }
+    // The cap mixer: one picture for each kind of cap. A click switches a kind on or off, a drag up or down sets how much of it grows.
+    float capMixer (float x, float y, float w)
+    {
+        static const char* names[8] = { "domes", "flats", "cones", "parasols", "funnels", "bells", "puffballs", "morels" };
+        const auto c0 = nc();
+        stage ("caps", x, y);
+        small ("click to switch on or off, drag up or down for how many", x + 52.0f, y - 1.0f, dim);
+        {
+            const float tw = Neon::textWidth ("all", 13.5f);
+            word ("all", x + w - tw, y, 13.5f, c0, false);
+            hit ({ x + w - tw - 6.0f, y - 14.0f, tw + 12.0f, 20.0f }, {}, [this_ = &v] { for (int k = 0; k < 8; ++k) this_->settings.v[(size_t) (F::f_capw0 + k)] = 0.5f; this_->settings.w[(size_t) C::fcap] = 0; this_->edited = true; this_->changed(); });
+        }
+        y += 30.0f;
+        const int perRow = 4;
+        const float bw = w / (float) perRow, fw = juce::jmin (bw - 8.0f, 70.0f), fh = 46.0f, pitch = 70.0f;
+        const bool locked = S().w[(size_t) C::fcap] != 0;      // an old scene that holds one kind only
+        for (int i = 0; i < 8; ++i)
+        {
+            const auto c = nc();
+            const int key = F::f_capw0 + i;
+            const float amt = locked ? (S().w[(size_t) C::fcap] == i + 1 ? 0.5f : 0.0f) : S().v[(size_t) key];
+            const bool on = amt > 0.004f;
+            const float cx = x + ((float) (i % perRow) + 0.5f) * bw, cy = y + (float) (i / perRow) * pitch + 6.0f, bx = cx - fw * 0.5f, fy = cy - fh * 0.5f;
+            glassBox ({ bx, fy, fw, fh }, 8.0f, juce::Colour (0x730a0a0c));
+            if (on)
+            {
+                const float lv = (fh - 4.0f) * amt;      // the level inside the button shows the amount
+                g.setColour (c.withAlpha (0.20f));
+                g.fillRoundedRectangle (bx + 2.0f, fy + fh - 2.0f - lv, fw - 4.0f, lv, 6.0f);
+                tube (Neon::roundRect (bx, fy, fw, fh, 8.0f), c, 0.6f);
+                tube ({ { bx + 5.0f, fy + fh - 2.0f - lv }, { bx + fw - 5.0f, fy + fh - 2.0f - lv } }, c, 0.45f);
+            }
+            for (const auto& p : forestPicture (C::fcap, i + 1, cx, cy + 1.0f)) tube (p, c, 0.65f, ! on);
+            word (names[i], cx, cy + fh * 0.5f + 13.0f, 11.5f, c, on, Neon::Align::centre);
+            struct St { float y0 = -1.0e9f, v0 = 0.0f; bool moved = false; };
+            auto st = std::make_shared<St>();
+            auto unlock = [] (Visualiser* t)      // leave an old one-kind choice behind, keeping what it showed
+            {
+                auto& s = t->settings;
+                const int k = s.w[(size_t) C::fcap];
+                if (k == 0) return;
+                for (int j = 0; j < 8; ++j) s.v[(size_t) (F::f_capw0 + j)] = j + 1 == k ? 0.5f : 0.0f;
+                s.w[(size_t) C::fcap] = 0;
+            };
+            hit ({ bx, fy, fw, fh + 16.0f },
+                 [this_ = &v, key, st, unlock] (float, float py)
+                 {
+                     auto& s = this_->settings;
+                     if (st->y0 < -1.0e8f) { unlock (this_); st->y0 = py; st->v0 = s.v[(size_t) key]; return; }
+                     if (std::abs (py - st->y0) > 3.0f) st->moved = true;
+                     if (! st->moved) return;
+                     s.v[(size_t) key] = juce::jlimit (0.0f, 1.0f, st->v0 - (py - st->y0) / 60.0f);
+                     this_->last = juce::String (faderLabel (key)) + "  " + juce::String (juce::roundToInt (s.v[(size_t) key] * 100.0f)) + "%";
+                     this_->edited = true; this_->changed();
+                 },
+                 {}, resetOf (key),
+                 [this_ = &v, key, st, unlock]
+                 {
+                     if (st->moved) return;
+                     unlock (this_);
+                     auto& s = this_->settings;
+                     s.v[(size_t) key] = s.v[(size_t) key] > 0.004f ? 0.0f : 0.5f;
+                     this_->last = juce::String (faderLabel (key)) + (s.v[(size_t) key] > 0.0f ? "  on" : "  off");
+                     this_->edited = true; this_->changed();
+                 });
+        }
+        return y + 2.0f * pitch + 4.0f;
+    }
     void forestWorld (float x, float y0, float w)
     {
         auto* self = &v;
@@ -3585,7 +3654,7 @@ struct Visualiser::Draw
         y += 22.0f;
         if (v.forestPage == 1)      // growth and the walk: what the caps and the trees are
         {
-            y = fPics ("caps", C::fcap, { "mixed", "domes", "flats", "cones", "parasols", "funnels", "bells", "puffballs", "morels" }, x, y, w, 5);
+            y = capMixer (x, y, w);
             y = fPics ("trees", C::ftree, { "mixed", "old trunks", "tree ferns", "pines", "broadleaf", "birches", "dead snags", "gnarled" }, x, y, w, 4);
             return;
         }
