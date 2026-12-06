@@ -869,7 +869,7 @@ struct Visualiser::Draw
 
     // Shaped tube fader: the tube itself shows what the control does
     enum Shape { plain, wave, jag, comet, rings, rainbow };
-    void sfader (int key, float x, float y, float w, juce::Colour c, Shape kind, const juce::String& label = {})
+    void sfader (int key, float x, float y, float w, juce::Colour c, Shape kind, const juce::String& label = {}, bool showValue = true)
     {
         if (macroFader (key, x, y, w, c, kind, label)) return;
         const float val = S().v[(size_t) key];
@@ -884,7 +884,7 @@ struct Visualiser::Draw
         };
         if (kind == rainbow) c = hsl (val * 330.0f, 0.9f, 0.6f);
         word (label.isEmpty() ? name (key) : label, x, y - 16.0f, 16.0f, c, true);
-        valTxt (key, x + w, y - 17.0f);
+        if (showValue) valTxt (key, x + w, y - 17.0f);
         if (kind == rainbow)
         {
             const int n = 14;
@@ -2132,11 +2132,12 @@ struct Visualiser::Draw
         return glyphKind (k) != gNone || std::find (std::begin (keys), std::end (keys), k) != std::end (keys);
     }
     // A fader with its drawing in front of it, where it has one and there is room
-    void gfader (int key, float x, float y, float w, juce::Colour c, Shape kind)
+    void gfader (int key, float x, float y, float w, juce::Colour c, Shape kind, const juce::String& label = {})
     {
-        if (! hasGlyph (key) || w < 120.0f) { sfader (key, x, y, w, c, kind); return; }
+        if (! hasGlyph (key) || w < 120.0f) { sfader (key, x, y, w, c, kind, label); return; }
         glyph (key, x + 17.0f, y - 11.0f, S().v[(size_t) key], kind == rainbow ? juce::Colour (0xffffffff) : c);
-        sfader (key, x + 42.0f, y, w - 42.0f, c, kind);
+        const float room = w - 42.0f;     // a long name takes the place of the number: the drawing already shows the value
+        sfader (key, x + 42.0f, y, room, c, kind, label, Neon::textWidth (label.isEmpty() ? name (key) : label, 16.0f) + 30.0f < room);
     }
 
     // Picture buttons for a choice: a small frame for each option with a drawing of it, and its name underneath
@@ -3447,20 +3448,27 @@ struct Visualiser::Draw
             case F::f_mloud:  return "Loud walks faster";
             case F::f_mlunge: return "Hits push on";
             case F::f_mhit:   return "Hits send a wave";
+            case F::f_mheight: return "Cap height";
+            case F::f_size:   return "Cap size";
+            case F::f_theight: return "Tree height";
+            case F::f_logs:   return "Logs, stumps";
+            case F::f_vinecol: return "Vine colour";
+            case F::f_wmist:  return "Water mist";
+            case F::f_fglow:  return "Mist glow";
             default:          return nullptr;
         }
     }
     // Every fader of one of the forest's groups, two across. Gives the y under the last row.
     float fFaders (const char* group, float x, float y, float w)
     {
-        const float hw = (w - 24.0f) / 2.0f;
+        const float hw = (w - 16.0f) / 2.0f;
         int n = 0;
         for (int i = 0; i < Forest::K::count; ++i)
             if (std::strcmp (Forest::faderCard (i), group) == 0)
             {
                 const int key = F::f_gill + i;
                 const char* shortName = forestShort (key);
-                sfader (key, x + (float) (n % 2) * (hw + 24.0f), y + (float) (n / 2) * 40.0f, hw, key == F::f_hue ? juce::Colour() : nc(), key == F::f_hue ? rainbow : plain, shortName != nullptr ? juce::String (shortName) : juce::String());
+                gfader (key, x + (float) (n % 2) * (hw + 16.0f), y + (float) (n / 2) * 40.0f, hw, key == F::f_hue ? juce::Colour() : nc(), key == F::f_hue ? rainbow : plain, shortName != nullptr ? juce::String (shortName) : juce::String());
                 ++n;
             }
         return y + (float) ((n + 1) / 2) * 40.0f;
@@ -3484,6 +3492,82 @@ struct Visualiser::Draw
         }
         return y + size * 1.45f + 7.0f;
     }
+    // A small drawing for each option of one of the forest's choices, round (x, y)
+    static Neon::Lines forestPicture (int key, int i, float x, float y)
+    {
+        using P = juce::Point<float>;
+        Neon::Lines out;
+        auto L = [&] (std::initializer_list<P> pts) { Line l; for (auto q : pts) l.push_back ({ x + q.x, y + q.y }); out.push_back (std::move (l)); };
+        auto arc = [&] (float cx, float cy, float rx, float ry, float a0, float a1, int n = 12) { Line l; for (int j = 0; j <= n; ++j) { const float a = a0 + (a1 - a0) * (float) j / (float) n; l.push_back ({ x + cx + std::cos (a) * rx, y + cy + std::sin (a) * ry }); } out.push_back (std::move (l)); };
+        auto stem = [&] (float cx, float top, float w2 = 1.5f) { L ({ { cx - w2, top }, { cx - w2, 9.0f } }); L ({ { cx + w2, top }, { cx + w2, 9.0f } }); };
+        auto dome = [&] (float cx, float base, float r, float h) { arc (cx, base, r, h, 3.1416f, 6.2832f); L ({ { cx - r, base }, { cx + r, base } }); };
+        auto pine = [&] (float cx, float s) { L ({ { cx, 10.0f }, { cx, -11.0f * s } }); for (int k = 0; k < 3; ++k) { const float yy = (-5.0f + (float) k * 5.5f) * s + (1.0f - s) * 6.0f, ww = (4.0f + (float) k * 2.0f) * s; L ({ { cx - ww, yy }, { cx, yy - 5.0f * s }, { cx + ww, yy } }); } };
+        auto round = [&] (float cx, float cy, float r) { Line l; for (int j = 0; j <= 20; ++j) { const float a = (float) j / 20.0f * 6.2832f, rr = r * (1.0f + 0.14f * std::sin (a * 5.0f + cx)); l.push_back ({ x + cx + std::cos (a) * rr, y + cy + std::sin (a) * rr * 0.85f }); } out.push_back (std::move (l)); };
+        if (key == C::fcap) switch (i)
+        {
+            case 0: dome (-6.0f, 2.0f, 5.5f, 5.0f); stem (-6.0f, 2.0f, 1.0f); L ({ { 1.5f, 4.0f }, { 6.5f, -6.0f }, { 11.5f, 4.0f }, { 1.5f, 4.0f } }); stem (6.5f, 4.0f, 1.0f); break;
+            case 1: dome (0.0f, 0.0f, 9.0f, 9.0f); stem (0.0f, 0.0f); break;
+            case 2: dome (0.0f, -1.0f, 11.5f, 3.5f); stem (0.0f, -1.0f); break;
+            case 3: L ({ { -8.0f, 1.0f }, { 0.0f, -10.0f }, { 8.0f, 1.0f }, { -8.0f, 1.0f } }); stem (0.0f, 1.0f); break;
+            case 4: dome (0.0f, -4.0f, 12.0f, 3.5f); arc (0.0f, -7.2f, 2.6f, 2.2f, 3.1416f, 6.2832f, 6); stem (0.0f, -4.0f, 1.0f); break;
+            case 5: L ({ { -9.0f, -8.0f }, { -1.5f, 2.0f } }); L ({ { 9.0f, -8.0f }, { 1.5f, 2.0f } }); arc (0.0f, -8.0f, 9.0f, 2.2f, 0.0f, 6.2832f, 16); stem (0.0f, 2.0f); break;
+            case 6: L ({ { -7.0f, 2.0f }, { -6.2f, -3.0f }, { -3.5f, -8.0f }, { 0.0f, -10.0f }, { 3.5f, -8.0f }, { 6.2f, -3.0f }, { 7.0f, 2.0f }, { -7.0f, 2.0f } }); stem (0.0f, 2.0f); break;
+            case 7: arc (0.0f, -1.5f, 7.5f, 7.0f, 0.0f, 6.2832f, 20); stem (0.0f, 5.0f, 2.0f); break;
+            default: arc (0.0f, -3.0f, 5.0f, 8.0f, 0.0f, 6.2832f, 18); for (float d : { -4.0f, 0.0f, 4.0f }) L ({ { -3.0f, -3.0f + d }, { -1.0f, -4.5f + d }, { 1.0f, -3.0f + d }, { 3.0f, -4.5f + d } }); stem (0.0f, 5.0f); break;
+        }
+        else if (key == C::ftree) switch (i)
+        {
+            case 0: pine (-6.0f, 1.0f); round (6.0f, -2.0f, 5.5f); L ({ { 6.0f, 10.0f }, { 6.0f, 3.0f } }); break;
+            case 1: L ({ { -3.0f, -10.0f }, { -3.6f, 4.0f }, { -7.5f, 10.0f } }); L ({ { 3.0f, -10.0f }, { 3.6f, 4.0f }, { 7.5f, 10.0f } }); L ({ { -1.0f, -4.0f }, { -0.6f, 5.0f } }); L ({ { 1.2f, -8.0f }, { 1.0f, 1.0f } }); break;
+            case 2: L ({ { -1.0f, 10.0f }, { -1.0f, -2.0f } }); L ({ { 1.0f, 10.0f }, { 1.0f, -2.0f } }); for (float d : { -1.0f, 1.0f }) for (float k : { 0.45f, 1.0f }) { Line l; for (int j = 0; j <= 8; ++j) { const float t = (float) j / 8.0f; l.push_back ({ x + d * 12.0f * k * t, y - 2.0f - 9.0f * t * (1.0f - t) * 2.2f * (1.4f - k * 0.6f) + 7.0f * t * t * k }); } out.push_back (std::move (l)); } L ({ { 0.0f, -2.0f }, { 0.0f, -10.0f } }); break;
+            case 3: pine (0.0f, 1.0f); break;
+            case 4: round (0.0f, -3.0f, 8.0f); L ({ { 0.0f, 10.0f }, { 0.0f, 0.0f }, { -3.5f, -4.0f } }); L ({ { 0.0f, 1.0f }, { 3.5f, -3.0f } }); break;
+            case 5: L ({ { -1.0f, 10.0f }, { -0.5f, -10.0f } }); L ({ { 1.0f, 10.0f }, { 0.5f, -10.0f } }); for (float yy : { 5.0f, 0.0f, -5.0f }) L ({ { -1.0f, yy }, { 0.6f, yy } }); for (float d : { -1.0f, 1.0f }) for (float k : { 0.5f, 1.0f }) { Line l; for (int j = 0; j <= 8; ++j) { const float t = (float) j / 8.0f; l.push_back ({ x + d * 9.0f * k * t, y - 8.0f - 4.0f * std::sin (t * 3.1416f) * k + 12.0f * t * t * k }); } out.push_back (std::move (l)); } break;
+            case 6: L ({ { -3.0f, 10.0f }, { -2.2f, -6.0f }, { -1.0f, -10.0f }, { 0.5f, -5.5f }, { 2.0f, -8.0f }, { 3.0f, 10.0f } }); L ({ { -2.4f, -1.0f }, { -8.0f, -4.5f } }); L ({ { 2.6f, 2.0f }, { 7.5f, -1.0f } }); break;
+            default: L ({ { -2.0f, 10.0f }, { -3.0f, 5.0f }, { -0.5f, 1.0f }, { -2.5f, -3.0f } }); L ({ { 2.0f, 10.0f }, { 1.0f, 5.0f }, { 3.5f, 1.0f }, { 1.5f, -3.0f } }); round (0.0f, -5.5f, 5.0f); arc (0.0f, -5.5f, 11.5f, 4.5f, 3.3f, 6.1f); break;
+        }
+        else if (key == C::fplace) switch (i)
+        {
+            case 0: { Line l; for (int j = 0; j <= 14; ++j) { const float t = (float) j / 14.0f; l.push_back ({ x - 11.0f + 22.0f * t, y + 5.0f * std::sin (t * 6.6f) }); } out.push_back (std::move (l)); for (float d : { -7.0f, 0.0f, 7.0f }) arc (d, -7.0f, 1.3f, 1.3f, 0.0f, 6.2832f, 8); break; }
+            case 1: dome (-6.0f, 3.0f, 6.0f, 6.0f); stem (-6.0f, 3.0f, 1.0f); round (7.0f, -3.0f, 5.0f); L ({ { 7.0f, 9.0f }, { 7.0f, 2.0f } }); break;
+            case 2: pine (-6.0f, 1.0f); pine (6.0f, 0.8f); break;
+            case 3: L ({ { -12.0f, 8.0f }, { 12.0f, 8.0f } }); for (int k = -3; k <= 3; ++k) L ({ { (float) k * 3.4f, 8.0f }, { (float) k * 3.4f + ((k % 2) != 0 ? 1.5f : -1.2f), 8.0f - ((k % 2) != 0 ? 5.0f : 3.2f) } }); arc (6.0f, -5.0f, 3.2f, 3.2f, 0.0f, 6.2832f, 12); break;
+            case 4: L ({ { -12.0f, -6.0f }, { -3.0f, 9.0f }, { 3.0f, 9.0f }, { 12.0f, -6.0f } }); for (float d : { -1.0f, 0.0f, 1.0f }) { Line l; for (int j = 0; j <= 6; ++j) { const float t = (float) j / 6.0f; l.push_back ({ x + d * 7.0f * t, y + 8.0f - 12.0f * t * (1.0f - 0.45f * t * std::abs (d)) }); } out.push_back (std::move (l)); } break;
+            case 5: dome (0.0f, -1.0f, 12.0f, 9.0f); stem (0.0f, -1.0f, 2.2f); L ({ { 10.0f, 9.0f }, { 10.0f, 4.0f } }); arc (10.0f, 3.0f, 2.0f, 2.0f, 0.0f, 6.2832f, 8); break;
+            case 6: arc (-5.0f, 8.0f, 7.0f, 9.0f, 3.1416f, 6.2832f); arc (6.5f, 8.0f, 5.0f, 5.5f, 3.1416f, 6.2832f, 8); L ({ { -12.5f, 8.0f }, { 12.0f, 8.0f } }); break;
+            case 7: for (float d : { 3.0f, 8.0f }) { Line l; for (int j = 0; j <= 14; ++j) l.push_back ({ x - 12.0f + (float) j * 1.7f, y + d + std::sin ((float) j * 0.9f) * 1.4f }); out.push_back (std::move (l)); } for (float d : { -5.0f, 2.0f, 7.0f }) { L ({ { d, 2.0f }, { d + 0.6f, -9.0f } }); arc (d + 0.6f, -7.0f, 0.9f, 2.4f, 0.0f, 6.2832f, 8); } break;
+            case 8: L ({ { -8.0f, 9.0f }, { -8.0f, -1.0f }, { 0.0f, -9.0f }, { 8.0f, -1.0f }, { 8.0f, 9.0f }, { -8.0f, 9.0f } }); L ({ { -10.5f, 1.2f }, { 0.0f, -9.0f }, { 10.5f, 1.2f } }); L ({ { -2.0f, 9.0f }, { -2.0f, 3.0f }, { 2.0f, 3.0f }, { 2.0f, 9.0f } }); break;
+            case 9: arc (-3.0f, 6.0f, 8.5f, 2.6f, 0.0f, 6.2832f, 16); arc (5.0f, -1.0f, 6.0f, 2.0f, 0.0f, 6.2832f, 14); arc (-4.0f, -3.0f, 6.0f, 5.0f, 3.1416f, 6.2832f); break;
+            default: arc (0.0f, 10.0f, 11.0f, 19.0f, 3.1416f, 6.2832f, 16); arc (0.0f, 10.0f, 7.0f, 13.0f, 3.1416f, 6.2832f, 14); L ({ { -3.0f, 10.0f }, { 0.0f, 2.0f }, { 3.0f, 10.0f } }); break;
+        }
+        else if (key == C::fshape)
+        {
+            static const float wh[4][2] = { { 24.0f, 17.0f }, { 23.0f, 13.0f }, { 26.0f, 11.0f }, { 26.0f, 7.3f } };
+            const auto& q = wh[juce::jlimit (0, 3, i)];
+            out.push_back (Neon::roundRect (x - q[0] * 0.5f, y - q[1] * 0.5f, q[0], q[1], 2.0f));
+            if (i == 0) for (float d : { -1.0f, 1.0f }) { L ({ { d * 4.0f, 0.0f }, { d * 9.0f, 0.0f } }); L ({ { d * 7.0f, -2.0f }, { d * 9.0f, 0.0f }, { d * 7.0f, 2.0f } }); }
+        }
+        return out;
+    }
+    // Picture buttons for one of the forest's choices, so many to a row. Gives the y of what comes next.
+    float fPics (const juce::String& title, int key, const juce::StringArray& options, float x, float y, float w, int perRow)
+    {
+        const auto c = nc();
+        stage (title, x, y);
+        y += 26.0f;
+        const float bw = w / (float) perRow, fw = juce::jmin (bw - 6.0f, 62.0f), pitch = 51.0f;
+        for (int i = 0; i < options.size(); ++i)
+        {
+            const bool on = S().w[(size_t) key] == i;
+            const float cx = x + ((float) (i % perRow) + 0.5f) * bw, cy = y + (float) (i / perRow) * pitch, bx = cx - fw * 0.5f, fy = cy - 15.0f, fh = 30.0f;
+            if (on) tube (Neon::roundRect (bx, fy, fw, fh, 7.0f), c, 0.6f);
+            else    glassBox ({ bx, fy, fw, fh }, 7.0f, juce::Colour (0x730a0a0c));
+            for (const auto& p : forestPicture (key, i, cx, cy)) tube (p, c, 0.6f, ! on);
+            word (options[i], cx, cy + 27.0f, 11.5f, c, on, Neon::Align::centre);
+            hit ({ bx, fy, fw, fh + 14.0f }, {}, [this_ = &v, key, i] { this_->settings.w[(size_t) key] = i; this_->edited = true; this_->changed(); });
+        }
+        return y + (float) ((options.size() + perRow - 1) / perRow) * pitch + 2.0f;
+    }
     void forestWorld (float x, float y0, float w)
     {
         auto* self = &v;
@@ -3492,16 +3576,20 @@ struct Visualiser::Draw
         const auto c = nc();
         word ("show", x, y, 13.5f, c, false);
         words ({ "light and air", "growth and the walk" }, x + Neon::textWidth ("show", 13.5f) + 10.0f, y, 15.5f, c, v.forestPage, 12.0f, [self] (int i) { self->forestPage = i; self->relayout(); }, false);
-        y += 30.0f;
-        y = fWords ("place", C::fplace, { "as they come", "grove", "pine hollow", "clearing", "fern gully", "giant grove", "boulder field", "swamp", "village", "pools", "tree tunnel" }, x, y, w, nc());
-        y = fWords ("water", C::fwater, { "as it comes", "lake", "marsh", "river", "great lake" }, x, y, w, nc(), { 0, 13, 14, 15, 16 }) - 5.0f;
+        y += 22.0f;
+        if (v.forestPage == 1)      // growth and the walk: what the caps and the trees are
+        {
+            y = fPics ("caps", C::fcap, { "mixed", "domes", "flats", "cones", "parasols", "funnels", "bells", "puffballs", "morels" }, x, y, w, 5);
+            y = fPics ("trees", C::ftree, { "mixed", "old trunks", "tree ferns", "pines", "broadleaf", "birches", "dead snags", "gnarled" }, x, y, w, 4);
+            return;
+        }
+        y = fPics ("place", C::fplace, { "as they come", "grove", "pine hollow", "clearing", "fern gully", "giant grove", "boulders", "swamp", "village", "pools", "tree tunnel" }, x, y, w, 6);
+        stage ("water", x, y); y += 22.0f;
+        y = fWords ({}, C::fwater, { "as it comes", "lake", "marsh", "river", "great lake" }, x, y, w, nc(), { 0, 13, 14, 15, 16 }) - 5.0f;
         y = fWords ("ponds", C::fwater, { "round", "long", "island", "twin", "mere", "spring" }, x, y, w, nc(), { 1, 2, 3, 4, 5, 6 }) - 5.0f;
-        y = fWords ("creeks", C::fwater, { "crossing", "back", "left", "right", "braided", "widening" }, x, y, w, nc(), { 7, 8, 9, 10, 11, 12 });
-        y = fWords ("caps", C::fcap, { "mixed", "domes", "flats", "cones", "parasols", "funnels", "bells", "puffballs", "morels" }, x, y, w, nc());
-        y = fWords ("trees", C::ftree, { "mixed", "old trunks", "tree ferns", "pines", "broadleaf", "birches", "dead snags", "gnarled" }, x, y, w, nc());
-        y = fWords ("sharpness", C::fqual, { "auto", "low", "medium", "high", "extra", "native" }, x, y, w, nc());
-        y = fWords ("picture", C::fshape, { "fills the window", "16:9", "21:9", "32:9" }, x, y, w, nc());
-        cap (S().w[C::fshape] == 0 ? "as wide as the window is, on any screen" : "kept to that shape, with black round it", x, y - 4.0f);
+        y = fWords ("creeks", C::fwater, { "crossing", "back", "left", "right", "braided", "widening" }, x, y, w, nc(), { 7, 8, 9, 10, 11, 12 }) + 4.0f;
+        y = fPics ("picture shape", C::fshape, { "window", "16:9", "21:9", "32:9" }, x, y, w * 0.62f, 4) - 16.0f;
+        fWords ("sharpness", C::fqual, { "auto", "low", "medium", "high", "extra", "native" }, x, y + 22.0f, w, nc());
     }
     bool forestCard (float w)
     {

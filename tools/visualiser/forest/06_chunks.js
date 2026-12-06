@@ -17,7 +17,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
  const c={cx,cz,terrain:mesh(V,I),inst:{},lights:[]};setInst(c.terrain,new Float32Array(12),1);for(const t of TYPES)c.inst[t]=[];
  const hAt=(x,z)=>{const fx=clamp((x-x0)/st,0,CR-.001),fz=clamp((z-z0)/st,0,CR-.001),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=(j+1)*G+i+1;return mix(mix(hs[k],hs[k+1],u),mix(hs[k+G],hs[k+G+1],u),v)};
  const wAt=(x,z)=>{const i=clamp(Math.round((x-x0)/st),0,CR),j=clamp(Math.round((z-z0)/st),0,CR);return (j*N+i)*4};
- const R=rng(Math.floor(ih(cx,cz,999)*4e9)+1),rr=(a,b)=>a+(b-a)*R();
+ const R=rng(Math.floor(ih(cx,cz,999)*4e9)+1),rr=(a,b)=>a+(b-a)*R(),MH=WP.mh||1;   // MH: how tall mushrooms stand for their width
  let LR=0;const PCAT={hollow:['log',.6],rock3:['rock',.5],rock4:['rock',.5],hosta:['fern',.8],bigleaf:['fern',.8],fiddle:['fern',.8],horsetail:['fern',.8],cattail:['fern',.8],cushion:['grass',.8],bramble:['shrub',.8],sapling:['shrub',.8],foxglove:['flower',.6],fern:['fern',.56],shrub:['shrub',1],flower:['flower',.5],rock:['rock',.5],rock2:['rock',.5],log:['log',.6],stump:['log',.6]};
  const put=(t,x,y,z,sc,yaw,wsc,hue,glow,lean,rank,tint)=>{const sd=R();const pc=t[0]==='g'?['grass',1]:t[0]==='m'&&t.length===2?['mush',.65]:PCAT[t];if(pc)rank=Math.min(9,rank/(placeAt(x,z,sd)[pc[0]]*pc[1]));LR=rank;c.inst[t].push(x,y,z,sc,yaw,wsc,hue,glow,lean,sd,rank,tint);return sd};
  const trees=[];const LMS=[];{const L=landSpan();for(let i=Math.floor((z0-40)/L)-1;i<=Math.floor((z0+CS+40)/L)+1;i++){const lm=landmark(i);if(lm&&lm.z>z0-40&&lm.z<z0+CS+40)LMS.push(lm)}}const lmHit=(x,z,r)=>{for(const lm of LMS)if(Math.hypot(x-lm.x,z-lm.z)<r)return true;return false};
@@ -27,7 +27,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
  // trees
  for(let j=0;j<5;j++)for(let i=0;i<5;i++){const x=x0+(i+rr(.1,.9))*3.2,z=z0+(j+rr(.1,.9))*3.2;const w=wAt(x,z);const reg=vnoise(x*.022,z*.022,70),r=R();
   const PL=placeAt(x,z,reg*3%1),tk=PL.tk;let kind=6,acc=0;for(let q=0;q<7;q++){acc+=tk[q];if(r<acc){kind=q;break}}if(R()<.05)kind=Math.floor(reg*70)%7;if(WP.tree)kind=WP.tree-1;const rad=kind===0?1.5:kind===6?1.1:.7;if(Math.abs(x-path(z))<1.5+rad||W[w+2]<.7+rad*.5||lmHit(x,z,7.5)||vilD(x,z)<1+rad){R();R();R();continue}
-  let ok=true;for(const t of trees)if(Math.hypot(t[0]-x,t[1]-z)<2.2+rad)ok=false;if(!ok){R();R();R();continue}const tty='t'+kind+'abcd'[Math.floor(R()*4)],tby=hAt(x,z)-.05,tsc=rr(.8,1.2),tyaw=rr(0,6.28),trk=Math.min(9,R()/PL.tree);trees.push([x,z,rad,tty,tsc,tyaw,tby,kind,trk]);
+  let ok=true;for(const t of trees)if(Math.hypot(t[0]-x,t[1]-z)<2.2+rad)ok=false;if(!ok){R();R();R();continue}const tty='t'+kind+'abcd'[Math.floor(R()*4)],tby=hAt(x,z)-.05,tsc=rr(.8,1.2)*(WP.th||1),tyaw=rr(0,6.28),trk=Math.min(9,R()/PL.tree);trees.push([x,z,rad,tty,tsc,tyaw,tby,kind,trk]);
   put(tty,x,tby,z,tsc,tyaw,1,kind,0,0,trk,rr(.8,1.15))}
  // mushrooms that grow out of the bark, in clusters that climb the trunk
  const R2=rng(Math.floor(ih(cx,cz,777)*4e9)+3),r2=(a,b)=>a+(b-a)*R2();
@@ -55,15 +55,22 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
  for(let k=0;k<34;k++){const x=x0+rr(0,CS),z=z0+rr(0,CS),w=wAt(x,z),a=R(),b=R(),e=R();if(W[w+2]<.15||e>placeAt(x,z,a).tk[2]*1.5+.06)continue;c.inst.cone.push(x,hAt(x,z),z,.8+a*.6,b*6.28,1,0,0,0,e,R(),1)}
  for(let k=0;k<22;k++){const x=x0+rr(0,CS),z=z0+rr(0,CS),w=wAt(x,z),a=R(),b=R(),e=R();if(W[w+2]<.15||Math.abs(x-path(z))<.5)continue;c.inst.leafpile.push(x,hAt(x,z),z,.8+a*1.2,b*6.28,1,0,0,0,e,R(),1)}
  // big mushrooms in families of one colour
- const mush=(x,z,H,kind,hue,rank,lean,lyaw)=>{const w=wAt(x,z);if(W[w+2]<.12||Math.abs(x-path(z))<.45+H*.3||nearTree(x,z)<.15||vilD(x,z)<.3)return false;const y=hAt(x,z);const wsc=rr(.78,1.25),glow=rr(.55,1);
+ const mush=(x,z,H,kind,hue,rank,lean,lyaw)=>{const w=wAt(x,z);if(W[w+2]<.12||Math.abs(x-path(z))<.45+H*.3||nearTree(x,z)<.15||vilD(x,z)<.3)return false;H*=MH;const y=hAt(x,z);const wsc=rr(.78,1.25)/MH,glow=rr(.55,1);
   const sd=put('m'+kind,x,y,z,H,lyaw,wsc,hue,glow,lean,rank,rr(0,1));const er=LR;if((sd*7.31)%1<.4&&H>.3)c.lights.push(x,y+.1*H,z,.9+H*.9,2,.5,er,.05);if(R()<.3)put('moth',x,y+H*rr(.5,1.1),z,rr(.03,.05),0,1,hue,1,rr(.4,1.1)*Math.min(2,.6+H),R(),0);const m=MESH['m'+kind],ly=m.ys*H,lx=lean*m.ys*m.ys*H;c.lights.push(x+Math.cos(lyaw)*lx,y+ly*.9,z-Math.sin(lyaw)*lx,1.3+H*2.8,hue,glow*Math.min(1.6,.25+H*.8),er,H*m.R*wsc);return true};
  for(let k=0;k<40;k++){let x=x0+rr(0,CS),z=z0+rr(0,CS);const w=wAt(x,z);const pms=placeAt(x,z,.5).ms;const like=.3+W[w]*.4+W[w+1]*.9;const hue=R(),kr=Math.floor(R()*8),kind=WP.cap?WP.cap-1:kr,big=Math.pow(R(),2.2),n=1+Math.floor(R()*R()*6),rank0=R()*.75;if(R()>like){for(let q=0;q<n*7;q++)R();continue}
   for(let q=0;q<n;q++){const a=rr(0,6.28),d=q?rr(.25,1.1)*(1+big):0;const sv=WP.sizevar===undefined?.5:WP.sizevar;const H=(q?rr(mix(.6,.2,sv),mix(.9,.8,sv)):1)*(mix(.9,.15,sv)+big*mix(.5,4.6,sv))*(kind===2?.8:1)*(WP.size||1)*pms;mush(x+Math.cos(a)*d,z+Math.sin(a)*d,H,(R()<.8||WP.cap)?(R(),kind):Math.floor(R()*8),hue+rr(-.04,.04),q?Math.min(1,rank0+R()*.4):rank0,rr(0,.35),a+rr(-.5,.5))}}
  // carpets of little ones
  for(let k=0;k<32;k++){const x=x0+rr(0,CS),z=z0+rr(0,CS),w=wAt(x,z);const hue=R(),kind=Math.floor(R()*8),n=4+Math.floor(R()*9),rank=R();if(R()>.25+W[w]*.5+W[w+1]){for(let q=0;q<n*6;q++)R();continue}
   let any=false;for(let q=0;q<n;q++){const a=rr(0,6.28),d=rr(0,.55);const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d,w2=wAt(px,pz);const H=rr(.06,.2);if(W[w2+2]<.05||Math.abs(px-path(pz))<.3){R();R();R();continue}
-   put('m'+kind,px,hAt(px,pz),pz,H,a,rr(.8,1.3),hue,rr(.6,1),rr(0,.5),rank,R());any=true}
+   put('m'+kind,px,hAt(px,pz),pz,H*MH,a,rr(.8,1.3)/MH,hue,rr(.6,1),rr(0,.5),rank,R());any=true}
   if(any)c.lights.push(x,hAt(x,z)+.22,z,1.5,hue,.3,LR,.2)}
+ // more families for the top of the Mushrooms fader: their ranks lie above 1, so they only show past where it used to stop
+ {const R3=rng(Math.floor(ih(cx,cz,555)*4e9)+7),r3=(a,b)=>a+(b-a)*R3();
+  for(let k=0;k<70;k++){const x=x0+r3(0,CS),z=z0+r3(0,CS),w=wAt(x,z),pms=placeAt(x,z,.5).ms,like=.35+W[w]*.4+W[w+1]*.9,hue=R3(),kr=Math.floor(R3()*8),kind=WP.cap?WP.cap-1:kr,big=Math.pow(R3(),2.6),n=1+Math.floor(R3()*5),rank0=1.02+R3()*1.1,ok=R3()<=like;
+   for(let q=0;q<n;q++){const a=r3(0,6.28),d=q?r3(.25,1.1)*(1+big):0,H0=(q?r3(.3,.8):1)*(.16+big*2.4)*(WP.size||1)*pms,wsc=r3(.78,1.25)/MH,glow=r3(.55,1),lean=r3(0,.35),lyaw=a+r3(-.5,.5),sd=R3(),tint=R3(),hu=hue+r3(-.04,.04);
+    const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d,w2=wAt(px,pz);if(!ok||W[w2+2]<.12||Math.abs(px-path(pz))<.45+H0*.3||nearTree(px,pz)<.15||vilD(px,pz)<.3)continue;
+    const H=H0*MH,y=hAt(px,pz),m=MESH['m'+kind],ly=m.ys*H,lx=lean*m.ys*m.ys*H;c.inst['m'+kind].push(px,y,pz,H,lyaw,wsc,hu,glow,lean,sd,rank0,tint);
+    if(H>.3||sd<.35)c.lights.push(px+Math.cos(lyaw)*lx,y+ly*.9,pz-Math.sin(lyaw)*lx,1.3+H*2.8,hu,glow*Math.min(1.6,.25+H*.8),rank0,H*m.R*wsc)}}}
  // undergrowth
  for(let k=0;k<160;k++){const x=x0+rr(0,CS),z=z0+rr(0,CS),w=wAt(x,z);if(W[w+2]<.1||Math.abs(x-path(z))<1.25||R()>.2+W[w]*.6+W[w+1]*.9||vilD(x,z)<.2)continue;put('fern',x,hAt(x,z),z,rr(.7,1.5)*(1+W[w+1]*.5),rr(0,6.28),1,0,0,0,R(),rr(.7,1.15))}
  for(let k=0;k<26;k++){const x=x0+rr(0,CS),z=z0+rr(0,CS),w=wAt(x,z);if(W[w+2]<.2||Math.abs(x-path(z))<1.5||R()>.35+W[w+1]||vilD(x,z)<.4)continue;put('shrub',x,hAt(x,z),z,rr(.8,1.7),rr(0,6.28),1,0,0,0,R(),rr(.7,1.1))}
@@ -98,6 +105,10 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
   if(placeW(z,9)>.5&&dn>1){ // tree tunnel: trunks that lean in from both banks and close overhead, leaves on the lane, a lantern now and then
    for(const sd of[-1,1]){const hq=ih(zi,sd+2,991);if(hq>.8)continue;const dp=3.1+ih(zi,sd+2,992)*1.3,bx=x+sd*dp,bz=z+(ih(zi,sd+2,993)-.5)*.9,by=height(bx,bz);if(H_wd<.8)continue;c.inst[hq<.4?'tarch':'tarch2'].push(bx,by-.25,bz,(dp+1.4)/5.3*(.95+ih(zi,sd+2,994)*.25),(sd>0?3.14159:0)+yw+(ih(zi,sd+2,995)-.5)*.5,1,0,0,0,hq,ih(zi,sd+2,996)*.8,.6+hq*.6)}
    for(let q=0;q<2;q++){const px=x+(ih(zi,q,997)-.5)*2.6,pz=z+ih(zi,q,998);c.inst.leafpile.push(px,height(px,pz),pz,.9+ih(zi,q,999)*1.3,ih(zi,q,996)*6.28,1,0,0,0,ih(zi,q,995),ih(zi,q,994)*.7,1)}
+   for(let q=0;q<4;q++){const sd=q%2?1:-1,hq=ih(zi,q,981);if(hq>.75)continue;   // small mushrooms along both sides of the lane, in runs of one colour
+    const px=x+sd*(.75+ih(zi,q,982)*1.5),pz=z+ih(zi,q,983)-.5,H=(.08+ih(zi,q,984)*ih(zi,q,985)*.5)*MH,kind=WP.cap?WP.cap-1:Math.floor(ih(zi,q,986)*8),hue=(ih(Math.floor(zi/6),sd+2,987)+ih(zi,q,988)*.08)%1,y=height(px,pz),wsc=(.8+ih(zi,q,989)*.5)/MH,glow=.6+ih(zi,q,990)*.4,rank=hq*.9;
+    c.inst['m'+kind].push(px,y,pz,H,ih(zi,q,979)*6.28,wsc,hue,glow,ih(zi,q,978)*.4,ih(zi,q,977),rank,ih(zi,q,976));
+    if(hq<.3){const m=MESH['m'+kind];c.lights.push(px,y+m.ys*H*.9,pz,1.3+H*2.8,hue,glow*Math.min(1.6,.25+H*.8),rank,H*m.R*wsc)}}
    if(zi%3===0)c.inst[h1<.5?'tvault':'tvault2'].push(x,g,z,.95+h2*.15,yw+(h1-.5)*.2,1,0,0,0,h1,0,.6+h2*.5);
    if(zi%9===0){const lx=x+(h1<.5?-1:1)*(1.1+h2*.5),ly=g+3.4+h2*.5;c.inst.hlamp.push(lx,ly,z,1.5,h1*6.28,1,0,1,0,h1,0,1);c.lights.push(lx,ly+.3,z,7.5,3,.8,0,.2)}}
   if(dn>3.5&&(zi*.7548)%1<.11)c.inst.proot.push(x,g,z,.8+h2*.6,yw+(h2-.5)*.9,1,0,0,0,h1,h2,.8+h2*.3)}

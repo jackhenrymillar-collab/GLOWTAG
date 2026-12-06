@@ -117,6 +117,11 @@ console.log(JSON.stringify(out));''' % (json.dumps(glyphKeys), steps, steps, jso
 with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as f:
     f.write(js)
 got = json.loads(subprocess.run(['node', f.name], capture_output=True, text=True, check=True).stdout)
+# The forest's fader drawings come from its own mockup the same way (tools/visualiser/forest/glyphs.js) and join the same table
+fg = json.loads(subprocess.run(['node', str(root / 'tools/visualiser/forest/glyphs.js')], capture_output=True, text=True, check=True).stdout)
+inkGlyphCount = len(glyphKeys)
+for k, frames in fg.items():
+    glyphKeys.append('f_' + k); got['g']['f_' + k] = frames
 num = lambda v: ('%.2f' % v).rstrip('0').rstrip('.') if abs(v - round(v)) > 1e-6 else str(int(round(v)))
 data, index = [], []
 for k in glyphKeys:
@@ -155,4 +160,4 @@ lines = ['// Made by tools/visualiser/extract.py from the mockup. Do not edit by
          'static const float inkPictureData[] = {'] + rows(pdata) + ['};',
          'static const InkPicture inkPictures[] = {'] + pindex + ['};']
 (out / 'VisualiserInkwell.inc').write_text('\n'.join(lines) + '\n')
-print(len(glyphKeys), 'inkwell fader drawings,', sum(len(got['p'][k]) for k in picKeys), 'inkwell picture buttons')
+print(inkGlyphCount, 'inkwell fader drawings,', len(fg), 'forest fader drawings,', sum(len(got['p'][k]) for k in picKeys), 'inkwell picture buttons')

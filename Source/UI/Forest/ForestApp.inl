@@ -41,7 +41,7 @@ void applyWorld()
 {
     const float* F = FORMS[form].f;
     WP.hills = V.hills * F[5]; WP.mounds = V.mounds; WP.wind = V.wind; WP.wfreq = std::min (1.0, V.wfreq + std::max (0.0, (D) F[4])); WP.wmix = V.wmix; WP.wbig = V.wbig; WP.theme = V.ptheme;
-    WQ.size = (.45 + V.size * 1.1) * F[2]; WQ.sizevar = V.sizevar; WP.plen = V.plen; WP.lm = V.lm; WP.place = placeLock; WP.tmush = V.tmush; WP.clog = V.logs > 0 ? V.clog : 0;
+    WQ.mh = V.mheight < .5 ? .5 + V.mheight : 1 + (V.mheight - .5) * 2.4; WQ.th = V.theight < .5 ? .6 + V.theight * .8 : 1 + (V.theight - .5) * 1.6; WQ.size = (.45 + V.size * 1.1) * F[2]; WQ.sizevar = V.sizevar; WP.plen = V.plen; WP.lm = V.lm; WP.place = placeLock; WP.tmush = V.tmush; WP.clog = V.logs > 0 ? V.clog : 0;
     WP.treeD = std::min (1.0, V.trees * 1.25 * F[1]); WP.wpick = wpick; WQ.cap = capKind; WQ.tree = treeKind;
     clearChunks(); W.hasGy = false;
 }
@@ -103,7 +103,7 @@ Env ENV()
     auto sc = [] (const float* c, D k) { return V3 { c[0] * k, c[1] * k, c[2] * k }; };
     const D yaw = std::atan2 (CAM.fwd[0], CAM.fwd[2]), el = L.low ? .28 : .62, az = yaw + .5;
     Env E; E.moonD = v3::norm ({ std::sin (az) * std::cos (el), std::sin (el), std::cos (az) * std::cos (el) });
-    const D dm = std::min (1.0, V.mush * 1.3 * F[0]), dt = std::min (1.0, V.trees * 1.25 * F[1]), pl = std::min (1.0, (D) F[3]);
+    const D dm0 = V.mush * 1.3 * F[0], dm = dm0 < 1 ? dm0 : 1 + (dm0 - 1) * 4.2, dt = std::min (1.0, V.trees * 1.25 * F[1]), pl = std::min (1.0, (D) F[3]);
     E.dens.assign ((size_t) NT, 1.0f); auto set = [&] (int ty, D v) { E.dens[(size_t) ty] = (float) v; };
     const D fern = V.fern * 1.3 * pl, shrub = V.shrub * 1.4 * pl, flower = V.plants * 1.4 * pl;
     set (TI.fern, fern); set (TI.shrub, shrub); for (int k = 0; k < 4; ++k) set (TI.rock[k], V.rocks * 1.6); set (TI.log, V.logs * 1.5); set (TI.stump, V.logs * 1.5); set (TI.pad, V.lily * 1.3); set (TI.lily, V.lily * 1.3);
@@ -132,7 +132,7 @@ Env ENV()
 std::vector<float> worldKey, appliedKey; D regenAt = -1; bool started = false;
 std::vector<float> keyNow() const
 {
-    return { V.ptheme, V.wbig, V.lm, V.plen, V.trees, V.logs, V.hills, V.mounds, V.wind, V.wfreq, V.wmix, V.size, V.sizevar, V.tmush, V.clog, (float) form, (float) capKind, (float) treeKind, (float) wpick, (float) placeLock };
+    return { V.ptheme, V.wbig, V.lm, V.plen, V.trees, V.logs, V.hills, V.mounds, V.wind, V.wfreq, V.wmix, V.size, V.sizevar, V.tmush, V.clog, V.mheight, V.theight, (float) form, (float) capKind, (float) treeKind, (float) wpick, (float) placeLock };
 }
 unsigned int step (const Params& p, D dt, int outW, int outH)
 {

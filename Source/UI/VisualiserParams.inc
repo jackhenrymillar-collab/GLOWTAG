@@ -361,8 +361,10 @@
     X (f_stars, 0.7f, "Stars", pct) \
     X (f_mush, 0.6f, "Mushrooms", pct) \
     X (f_size, 0.5f, "Mushroom size", pct) \
+    X (f_mheight, 0.5f, "Mushroom height", pct) \
     X (f_sizevar, 0.5f, "Size variety", pct) \
     X (f_trees, 0.6f, "Trees", pct) \
+    X (f_theight, 0.5f, "Tree height", pct) \
     X (f_logs, 0.6f, "Logs and stumps", pct) \
     X (f_tmush, 0.5f, "Mushrooms on trees", pct) \
     X (f_clog, 0.5f, "Covered logs", pct) \

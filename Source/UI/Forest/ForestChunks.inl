@@ -44,7 +44,7 @@ enum { cNone, cGrass, cMush, cFern, cShrub, cFlower, cRock, cLog };
 static D placeAmount (const Place& p, int f) { switch (f) { case cGrass: return p.grass; case cMush: return p.mush; case cFern: return p.fern; case cShrub: return p.shrub; case cFlower: return p.flower; case cRock: return p.rock; case cLog: return p.log; default: return 1; } }
 const int PLANTK[NP][9] = { { 2, 1, 0, 1, 2, 1, 2, 1, 1 }, { 0, 0, 0, 1, 3, 2, 1, 1, 0 }, { 1, 5, 0, 0, 3, 1, 2, 0, 0 }, { 3, 0, 0, 3, 2, 0, 0, 5, 3 }, { 2, 2, 0, 0, 2, 0, 1, 1, 3 },
                             { 0, 1, 0, 1, 4, 3, 2, 0, 0 }, { 1, 0, 3, 4, 1, 0, 0, 1, 3 }, { 2, 3, 0, 0, 2, 1, 2, 0, 1 }, { 3, 1, 2, 2, 2, 0, 1, 3, 3 }, { 3, 0, 0, 1, 3, 2, 0, 4, 2 } };
-struct MorePicks { int tree = 0, cap = 0; D size = 1, sizevar = .5; } WQ;       // WP.tree, WP.cap, WP.size, WP.sizevar
+struct MorePicks { int tree = 0, cap = 0; D size = 1, sizevar = .5, mh = 1, th = 1; } WQ;       // WP.tree, WP.cap, WP.size, WP.sizevar
 
 // the baked shapes: "FMSH", count, then per shape its name, numbers, trunk line, corners and triangles
 bool loadShapes (std::vector<uint8_t>&& bytes)
@@ -206,7 +206,7 @@ ChunkP buildChunk (int cx, int cz)
         if (std::abs (x - path (z)) < 1.5 + rad || W[w + 2] < .7 + rad * .5 || lmHit (x, z, 7.5) || vilD (x, z) < 1 + rad) { R(); R(); R(); continue; }
         bool ok = true; for (auto& t : trees) if (std::hypot (t.x - x, t.z - z) < 2.2 + rad) ok = false;
         if (! ok) { R(); R(); R(); continue; }
-        const int var = (int) std::floor (R() * 4), tty = TI.t[kind][var]; const D tby = hAt (x, z) - .05, tsc = rr (.8, 1.2), tyaw = rr (0, 6.28), trk = std::min (9.0, R() / PL.tree);
+        const int var = (int) std::floor (R() * 4), tty = TI.t[kind][var]; const D tby = hAt (x, z) - .05, tsc = rr (.8, 1.2) * WQ.th, tyaw = rr (0, 6.28), trk = std::min (9.0, R() / PL.tree);
         trees.push_back ({ x, z, rad, tty, kind, var, tsc, tyaw, tby, trk });
         put (tty, { x, tby, z, tsc, tyaw, 1, (D) kind, 0, 0, trk, rr (.8, 1.15) });
     }
@@ -308,10 +308,12 @@ ChunkP buildChunk (int cx, int cz)
         PUSH (TI.leafpile, { x, hAt (x, z), z, .8 + a * 1.2, b * 6.28, 1, 0, 0, 0, e, R(), 1 });
     }
     // big mushrooms in families of one colour
+    const D MH = WQ.mh;    // how tall mushrooms stand for their width
     auto mush = [&] (D x, D z, D H, int kind, D hue, D rank, D lean, D lyaw)
     {
         const size_t w = wAt (x, z); if (W[w + 2] < .12 || std::abs (x - path (z)) < .45 + H * .3 || nearTree (x, z) < .15 || vilD (x, z) < .3) return false;
-        const D y = hAt (x, z), wsc = rr (.78, 1.25), glow = rr (.55, 1);
+        H *= MH;
+        const D y = hAt (x, z), wsc = rr (.78, 1.25) / MH, glow = rr (.55, 1);
         const D sd = put (TI.m[kind], { x, y, z, H, lyaw, wsc, hue, glow, lean, rank, rr (0, 1) }); const D er = LR;
         if (std::fmod (sd * 7.31, 1.0) < .4 && H > .3) LT ({ x, y + .1 * H, z, .9 + H * .9, 2, .5, er, .05 });
         if (R() < .3) put (TI.moth, { x, y + H * rr (.5, 1.1), z, rr (.03, .05), 0, 1, hue, 1, rr (.4, 1.1) * std::min (2.0, .6 + H), R(), 0 });
@@ -344,9 +346,29 @@ ChunkP buildChunk (int cx, int cz)
         {
             const D a = rr (0, 6.28), d = rr (0, .55), px = x + std::cos (a) * d, pz = z + std::sin (a) * d; const size_t w2 = wAt (px, pz); const D H = rr (.06, .2);
             if (W[w2 + 2] < .05 || std::abs (px - path (pz)) < .3) { R(); R(); R(); continue; }
-            put (TI.m[kind], { px, hAt (px, pz), pz, H, a, rr (.8, 1.3), hue, rr (.6, 1), rr (0, .5), rank, R() }); any = true;
+            put (TI.m[kind], { px, hAt (px, pz), pz, H * MH, a, rr (.8, 1.3) / MH, hue, rr (.6, 1), rr (0, .5), rank, R() }); any = true;
         }
         if (any) LT ({ x, hAt (x, z) + .22, z, 1.5, hue, .3, LR, .2 });
+    }
+    // more families for the top of the Mushrooms fader: their ranks lie above 1, so they only show past where it used to stop
+    {
+        Rng R3 (std::floor (ih (cx, cz, 555) * 4e9) + 7); auto r3 = [&] (D a, D b) { const D q = R3(); return a + (b - a) * q; };
+        for (int k = 0; k < 70; ++k)
+        {
+            const D x = x0 + r3 (0, CS); const D z = z0 + r3 (0, CS); const size_t w = wAt (x, z); const D pms = placeAt (x, z, .5).ms, like = .35 + W[w] * .4 + W[w + 1] * .9;
+            const D hue = R3(); const int kr = (int) std::floor (R3() * 8), kind = WQ.cap ? WQ.cap - 1 : kr; const D big = std::pow (R3(), 2.6);
+            const int n = 1 + (int) std::floor (R3() * 5); const D rank0 = 1.02 + R3() * 1.1; const bool ok = R3() <= like;
+            for (int q = 0; q < n; ++q)
+            {
+                const D a = r3 (0, 6.28); const D d = q ? r3 (.25, 1.1) * (1 + big) : 0; const D H0 = (q ? r3 (.3, .8) : 1) * (.16 + big * 2.4) * WQ.size * pms;
+                const D wsc = r3 (.78, 1.25) / MH; const D glow = r3 (.55, 1); const D lean = r3 (0, .35); const D lyaw = a + r3 (-.5, .5); const D sd = R3(); const D tint = R3(); const D hu = hue + r3 (-.04, .04);
+                const D px = x + std::cos (a) * d, pz = z + std::sin (a) * d; const size_t w2 = wAt (px, pz);
+                if (! ok || W[w2 + 2] < .12 || std::abs (px - path (pz)) < .45 + H0 * .3 || nearTree (px, pz) < .15 || vilD (px, pz) < .3) continue;
+                const D H = H0 * MH, y = hAt (px, pz); const Shape& m = MESH[(size_t) TI.m[kind]]; const D ly = m.ys * H, lx = lean * m.ys * m.ys * H;
+                PUSH (TI.m[kind], { px, y, pz, H, lyaw, wsc, hu, glow, lean, sd, rank0, tint });
+                if (H > .3 || sd < .35) LT ({ px + std::cos (lyaw) * lx, y + ly * .9, pz - std::sin (lyaw) * lx, 1.3 + H * 2.8, hu, glow * std::min (1.6, .25 + H * .8), rank0, H * m.R * wsc });
+            }
+        }
     }
     // undergrowth
     for (int k = 0; k < 160; ++k)
@@ -498,6 +520,15 @@ ChunkP buildChunk (int cx, int cz)
             {
                 const D px = x + (ih (zi, q, 997) - .5) * 2.6, pz = z + ih (zi, q, 998);
                 PUSH (TI.leafpile, { px, height (px, pz), pz, .9 + ih (zi, q, 999) * 1.3, ih (zi, q, 996) * 6.28, 1, 0, 0, 0, ih (zi, q, 995), ih (zi, q, 994) * .7, 1 });
+            }
+            for (int q = 0; q < 4; ++q)   // small mushrooms along both sides of the lane, in runs of one colour
+            {
+                const int sd = q % 2 ? 1 : -1; const D hq = ih (zi, q, 981); if (hq > .75) continue;
+                const D px = x + sd * (.75 + ih (zi, q, 982) * 1.5), pz = z + ih (zi, q, 983) - .5, H = (.08 + ih (zi, q, 984) * ih (zi, q, 985) * .5) * MH;
+                const int kind = WQ.cap ? WQ.cap - 1 : (int) std::floor (ih (zi, q, 986) * 8);
+                const D hue = std::fmod (ih (std::floor (zi / 6.0), sd + 2, 987) + ih (zi, q, 988) * .08, 1.0), y = height (px, pz), wsc = (.8 + ih (zi, q, 989) * .5) / MH, glow = .6 + ih (zi, q, 990) * .4, rank = hq * .9;
+                PUSH (TI.m[kind], { px, y, pz, H, ih (zi, q, 979) * 6.28, wsc, hue, glow, ih (zi, q, 978) * .4, ih (zi, q, 977), rank, ih (zi, q, 976) });
+                if (hq < .3) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + m.ys * H * .9, pz, 1.3 + H * 2.8, hue, glow * std::min (1.6, .25 + H * .8), rank, H * m.R * wsc }); }
             }
             if (zi % 3 == 0) PUSH (TI.tvault[h1 < .5 ? 0 : 1], { x, g, z, .95 + h2 * .15, yw + (h1 - .5) * .2, 1, 0, 0, 0, h1, 0, .6 + h2 * .5 });
             if (zi % 9 == 0) { const D lx = x + (h1 < .5 ? -1 : 1) * (1.1 + h2 * .5), ly = g + 3.4 + h2 * .5; PUSH (TI.hlamp, { lx, ly, z, 1.5, h1 * 6.28, 1, 0, 1, 0, h1, 0, 1 }); LT ({ lx, ly + .3, z, 7.5, 3, .8, 0, .2 }); }
