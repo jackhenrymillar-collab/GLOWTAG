@@ -660,7 +660,7 @@ vec3 sky(vec3 d){float y=max(d.y,0.);vec3 c=mix(uSkyB,uSkyA,pow(y,.6));float m=m
   float sid=floor(uSkyT/7.),sp=fract(uSkyT/7.)*7./.8;if(sp<1.&&h11(sid)>.45){vec3 a=normalize(vec3(h11(sid+.3)*2.-1.,.45+h11(sid+.6)*.5,h11(sid+.9)*2.-1.)),v=normalize(cross(a,vec3(h11(sid+1.3)-.5,1.,h11(sid+1.7)-.5)));
    vec3 hd=normalize(a+v*sp*.3);float al=clamp(dot(d-hd,-v),0.,.09),pr=length(d-hd+v*al);c+=vec3(.9,.95,1.)*exp(-pr*pr/2.5e-6)*(1.-al/.09)*sin(sp*3.14159)*3.*uStars*hz;}}
  return c;}
-uniform sampler2D uLit,uShaftT;uniform vec3 uFogC,uFogC2,uShaftC;uniform float uFogD,uMistD,uMistY,uShaft,uBack,uWMist,uFest;out vec4 o;
+uniform sampler2D uLit,uShaftT,uSoft;uniform vec3 uFogC,uFogC2,uShaftC;uniform float uFogD,uMistD,uMistY,uShaft,uBack,uWMist,uFest;out vec4 o;
 // the outline of far trees: spires with tiers of boughs, and round crowns built of a few lumps on a trunk
 float ftree(float az,float y0,float fq,float sd,float sc){float tc=az*fq,t0=floor(tc),m=0.;
  for(int i=-1;i<=1;i++){float ti=t0+float(i),r1=h11(ti*1.7+sd),r2=h11(ti*3.1+sd),r3=h11(ti*5.3+sd);if(r1<.22)continue;
@@ -675,7 +675,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float d=texture(gD,uv).r;vec3 P=wpos(uv
  float k=.55,a=exp(-k*max(uCam.y-uMistY,-3.)),by=rd.y*k;float mi=uMistD*a*(abs(by)>1e-4?(1.-exp(-by*T))/by:T);float od=uFogD*T+mi;float tr=exp(-od);
  float m=max(dot(rd,uMoonD),0.);vec3 fc=mix(uFogC2,uFogC,exp(-T*.03))+uMoonC*pow(m,8.)*.05;
  col=col*tr+fc*(1.-tr);
- if(uWMist>0.||uFest>0.){vec4 sm=texture(uShaftT,uv);float mt=1.-exp(-sm.b*.5);vec3 mc=uFogC*1.7+uSkyB*.3+uMoonC*(.3+1.8*pow(m,4.)+.5*pow(m,1.5))*(sm.g/max(sm.b,1e-4));float sf=clamp(sm.a/max(sm.b,1e-4),0.,1.);if(sf>0.){vec3 nb=(texture(uLit,uv+vec2(.03,.01)).rgb+texture(uLit,uv-vec2(.03,.01)).rgb+texture(uLit,uv+vec2(-.012,.045)).rgb+texture(uLit,uv+vec2(.012,-.05)).rgb)*.25;mc+=sf*min(nb,vec3(1.5))*.9;}col=mix(col,mc,mt);}
+ if(uWMist>0.||uFest>0.){vec4 sm=texture(uShaftT,uv);float mt=1.-exp(-sm.b*.5);vec3 mc=uFogC*1.7+uSkyB*.3+uMoonC*(.3+1.8*pow(m,4.)+.5*pow(m,1.5))*(sm.g/max(sm.b,1e-4));float sf=clamp(sm.a/max(sm.b,1e-4),0.,1.);if(sf>0.){vec3 nb=(texture(uLit,uv+vec2(.03,.01)).rgb+texture(uLit,uv-vec2(.03,.01)).rgb+texture(uLit,uv+vec2(-.012,.045)).rgb+texture(uLit,uv+vec2(.012,-.05)).rgb)*.25;mc+=sf*min(nb,vec3(1.5))*.9;}if(uFest>0.){vec3 bl=texture(uSoft,uv).rgb;mc+=min(bl,vec3(1.4))*uFest*.85;}col=mix(col,mc,mt);}
  if(uShaft>0.){float acc=texture(uShaftT,uv).r;col+=uShaftC*acc*uShaft*(.006+.05*pow(m,5.)+.02*pow(m,1.5))*(uFogD*14.+.25);}
  if(d>=1.&&uBack>0.){float az=atan(rd.x,rd.z);float n1=bn(az*5.)+.5*bn(az*13.+3.),hill=.02+.085*n1;float m=smoothstep(hill+.012,hill-.004,rd.y)*.55;
   if(rd.y<.45){m=max(m,ftree(az,rd.y-hill+.02,37.,5.,.6)*.3);m=max(m,ftree(az,rd.y-hill+.025,21.,0.,1.)*.45);}
