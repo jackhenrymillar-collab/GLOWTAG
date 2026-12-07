@@ -110,10 +110,19 @@ const Place PLACES[NP] = {
     // boardwalk: one long lake of coves and headlands, the walk on boards along its shore between the forest and the water
     { "boardwalk", { .45, .35 },  { .85, 1.1, .95 },   .6,  .6,  1.3, .9, 1.5, 1, 1.3,  .8,  .7,  .8,  .9,   1,  { .15, .1, .25, .35, .1, .03, .02 },         .8,  1.2, 1,  .7 } };
 // the festival is set out in sections of 12 m, each one kind of display with its own pair of colours
-int fkind (int k) { return (k * 5 + (int) std::floor (ih (std::floor (k / 24.0), 1, 1500) * 12)) % 12; }      // every twelve sections in a row show all twelve displays (11 = the mist show)
+int fkind (int k) { return (k * 5 + (int) std::floor (ih (std::floor (k / 28.0), 1, 1500) * 14)) % 14; }      // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
 // how much of the festival's mist show is around z (0 to 1): thickens the cloud mist there
 D fshow (D z) { int a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 && fkind ((int) std::floor (q / 12.0)) == 11) ++a; } return a / 7.0; }
-D fhue (int k, int n) { static const D FHP[8][2] = { { .62, .78 }, { .36, .47 }, { .9, .97 }, { .08, 0 }, { .78, .36 }, { .6, .07 }, { .5, .85 }, { .12, .55 } }; return ih (k, n + 10, 1502) < WP.theme * 1.3 ? FHP[(int) std::floor (ih (k, 1, 1501) * 8) % 8][n & 1] : ih (k, n, 1503); }
+// runs of three sections share a theme when Place colours is up: one colour only, or two; the hanging lights walk is always two
+D fhue (int k, int n)
+{
+    static const D FH1[7] = { .33, .6, 0, .1, .78, .5, .9 }, FH2[3][2] = { { 0, .62 }, { .33, .85 }, { .1, .6 } };
+    const int g = (int) std::floor (k / 3.0); const D h = ih (g, 3, 1505); const int m = fkind (k) == 13 ? 2 : WP.theme > .25 ? (h < .3 ? 1 : h < .45 ? 2 : 0) : 0;
+    if (m == 1) return FH1[(int) std::floor (ih (g, 4, 1505) * 7) % 7];
+    if (m == 2) return FH2[fkind (k) == 13 ? 0 : (int) std::floor (ih (g, 5, 1505) * 3) % 3][n & 1];
+    return fhue0 (k, n);
+}
+D fhue0 (int k, int n) { static const D FHP[8][2] = { { .62, .78 }, { .36, .47 }, { .9, .97 }, { .08, 0 }, { .78, .36 }, { .6, .07 }, { .5, .85 }, { .12, .55 } }; return ih (k, n + 10, 1502) < WP.theme * 1.3 ? FHP[(int) std::floor (ih (k, 1, 1501) * 8) % 8][n & 1] : ih (k, n, 1503); }
 
 std::unordered_map<int, int> placeCache;
 D placeLen() const { return 70 + WP.plen * 130; }

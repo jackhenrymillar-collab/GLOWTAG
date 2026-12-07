@@ -54,8 +54,10 @@ const PLACES=[
  {n:'boardwalk',th:[.45,.35],ft:[.85,1.1,.95],bk:.6,haze:.6,tree:1.3,mush:.9,fern:1.5,shrub:1,grass:1.3,flower:.8,rock:.7,log:.8,ms:.9,rs:1,tk:[.15,.1,.25,.35,.1,.03,.02],fog:.8,mist:1.2,moon:1,moss:.7}];const NP=10,NPA=PLACES.length;
 // the festival is set out in sections of 12 m, each one kind of display with its own pair of colours
 const FHP=[[.62,.78],[.36,.47],[.9,.97],[.08,0],[.78,.36],[.6,.07],[.5,.85],[.12,.55]];
-const fkind=k=>(k*5+Math.floor(ih(Math.floor(k/24),1,1500)*12))%12;   // every twelve sections in a row show all twelve displays (11 = the mist show)
-const fhue=(k,n)=>ih(k,n+10,1502)<WP.theme*1.3?FHP[Math.floor(ih(k,1,1501)*8)%8][n&1]:ih(k,n,1503);
+const fkind=k=>(k*5+Math.floor(ih(Math.floor(k/28),1,1500)*14))%14;   // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
+// runs of three sections share a theme when Place colours is up: one colour only, or two; the hanging lights walk is always two
+const FH1=[.33,.6,0,.1,.78,.5,.9],FH2=[[0,.62],[.33,.85],[.1,.6]];
+const fhue=(k,n)=>{const g=Math.floor(k/3),h=ih(g,3,1505),m=fkind(k)===13?2:WP.theme>.25?(h<.3?1:h<.45?2:0):0;if(m===1)return FH1[Math.floor(ih(g,4,1505)*7)%7];if(m===2)return FH2[fkind(k)===13?0:Math.floor(ih(g,5,1505)*3)%3][n&1];return fhue0(k,n)},fhue0=(k,n)=>ih(k,n+10,1502)<WP.theme*1.3?FHP[Math.floor(ih(k,1,1501)*8)%8][n&1]:ih(k,n,1503);
 // which cap kind a random number picks, by the amounts set for each kind (all zero = all alike)
 function capK(u){if(WP.cap)return WP.cap-1;const w=WP.capw;let t=0;if(w)for(let k=0;k<8;k++)t+=w[k];if(!(t>0))return Math.min(7,Math.floor(u*8));let a=u*t;for(let k=0;k<8;k++){a-=w[k];if(a<0)return k}return 7}
 let placeCache=new Map();const placeLen=()=>70+WP.plen*130;
