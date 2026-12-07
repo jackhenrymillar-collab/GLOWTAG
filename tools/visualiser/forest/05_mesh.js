@@ -416,6 +416,30 @@ function fpicMesh(kind){const mb=new MB(),C=1.35,line=(f,n,e1,r)=>{const pts=[];
  else if(kind===1){line(t=>{const a=t*6.28318,r=.2+.36*Math.abs(Math.cos(a*2.5));return[Math.cos(a)*r,Math.sin(a)*r+.05]},90,0);line(t=>{const a=t*6.28318;return[Math.cos(a)*.11,Math.sin(a)*.11+.05]},20,.5);line(t=>[.05*Math.sin(t*5),-.9+t*.45],8,.25,.02)}
  else{line(t=>{const k=Math.min(9.999,t*10),i=Math.floor(k),f=k-i,P=j=>{const a=j*.6283+1.5708,r=j%2?.24:.58;return[Math.cos(a)*r,Math.sin(a)*r]},A=P(i),B=P(i+1);return[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f+.05]},60,0);line(t=>{const a=t*6.28318;return[Math.cos(a)*.75,Math.sin(a)*.75+.05]},48,.4,.014)}
  return mb.build()}
+// an abstract work in neon tubes on two thin posts: bars, zigzags, waves, rings and arcs in many colours (0 to 3 and 6), an eye with lashes (4), two faces drawn in one line each (5)
+function fabsMesh(v){const R=rng(300+v*17),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),C=1.55,
+  line=(f,n,e1,r)=>{const pts=[];for(let i=0;i<=n;i++){const q=f(i/n);pts.push({p:[q[0],C+q[1],q[2]||0],r:r||.024})}ftube(mb,pts,5,e1,1)},
+  poly=(P,e1,r,z)=>line(t=>{const k=Math.min(P.length-1.0001,t*(P.length-1)),i=Math.floor(k),f=k-i;return[P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f,z||0]},(P.length-1)*5,e1,r),
+  seg=(x,y,a,L)=>[[x-Math.cos(a)*L/2,y-Math.sin(a)*L/2],[x+Math.cos(a)*L/2,y+Math.sin(a)*L/2]],
+  el=(k,x,y,a,L,e1,z)=>{const S=seg(x,y,a,L),nx=-Math.sin(a),ny=Math.cos(a),at=t=>[S[0][0]+(S[1][0]-S[0][0])*t,S[0][1]+(S[1][1]-S[0][1])*t];
+   if(k===0)poly(S,e1,.028,z);                                                                                         // a bar
+   else if(k===1){const n=4+Math.floor(R()*4),w=.09+R()*.08,P=[];for(let i=0;i<=n;i++){const p=at(i/n),s=i%2?1:-1;P.push([p[0]+nx*w*s,p[1]+ny*w*s])}poly(P,e1,.024,z)}   // a zigzag
+   else if(k===2){const n=2.5+Math.floor(R()*3),w=.08+R()*.07;line(t=>{const p=at(t),s=Math.sin(t*6.28318*n)*w;return[p[0]+nx*s,p[1]+ny*s,z]},40,e1)}   // a wave
+   else if(k===3){const r=L*.32,a0=R()*6.28,sw=R()<.5?6.28318:3.4+R()*2;line(t=>[x+Math.cos(a0+t*sw)*r,y+Math.sin(a0+t*sw)*r,z],36,e1,.028)}   // a ring or an open arc
+   else if(k===4){const w=.07;line(t=>{const q=t*2,h=q<1?q:2-q,p=at(h),s=q<1?1:-1,c=Math.min(1,Math.min(h,1-h)*8+.25);return[p[0]+nx*w*s*c,p[1]+ny*w*s*c,z]},40,e1)}   // a long loop
+   else{const r=L*.5;for(let j=0;j<3;j++)line(t=>[x+Math.cos(a+(t-.5)*1.9)*r*(1-j*.26),y+Math.sin(a+(t-.5)*1.9)*r*(1-j*.26),z],18,(e1+j*.06)%1,.022)}};   // arcs one inside the other
+ for(const sx of[-.5,.5])boxM(mb,[sx,.42,-.06],[.016,.42,.016],23,4);boxM(mb,[0,.84,-.06],[.52,.012,.012],23,4);
+ if(v===4){line(t=>[-.85+t*1.7,.5*Math.sin(t*3.14159)],28,0,.028);line(t=>[-.85+t*1.7,-.5*Math.sin(t*3.14159)],28,0,.028);
+  for(let i=0;i<11;i++){const t=(i+.5)/11,x=-.85+t*1.7,y=.5*Math.sin(t*3.14159),L=.16+.16*Math.sin(t*3.14159),dx=(t-.5)*.5;for(const s of[-1,1])poly([[x,s*(y+.07)],[x+dx*L*2,s*(y+.07+L)]],s>0?.08:.14,.02)}
+  line(t=>[Math.cos(t*6.28318)*.3,Math.sin(t*6.28318)*.3],30,.55,.028);line(t=>[Math.cos(.6+t*5.1)*.14,Math.sin(.6+t*5.1)*.14],18,.8,.026)}
+ else if(v===5){poly([[-.75,.7],[-.3,.78],[-.22,.2],[-.4,-.05],[-.25,-.12],[-.3,-.4],[-.55,-.75],[-.8,-.5],[-.82,.3],[-.75,.7]],0,.028);                                    // a face seen from the front
+  poly([[-.66,.42],[-.52,.5],[-.38,.42],[-.52,.34],[-.66,.42]],.12,.022);line(t=>[-.52+Math.cos(t*6.28318)*.04,.42+Math.sin(t*6.28318)*.04],10,.5,.02);poly([[-.62,-.38],[-.5,-.32],[-.42,-.4],[-.5,-.47],[-.62,-.38]],.9,.022);
+  poly([[.05,.85],[.5,.6],[.72,.1],[.5,-.1],[.62,-.3],[.45,-.42],[.5,-.62],[.2,-.82],[-.12,-.5],[-.05,.1],[.18,.45],[.05,.85]],.3,.028,.03);                              // and one in profile, laid over it
+  line(t=>[.34+Math.cos(t*6.28318)*.1,.34+Math.sin(t*6.28318)*.1],16,.62,.024,.03);poly([[.02,-.02],[.2,.08],[.38,-.02],[.2,-.1],[.02,-.02]],.72,.02,.03);poly([[.22,-.5],[.34,-.46],[.42,-.52]],.95,.022,.03);
+  line(t=>[.62+.16*Math.sin(t*9),.62-t*1.3],22,.82,.022,-.03);poly([[-.2,.82],[.0,.6],[-.1,.42],[.08,.22]],.45,.022,-.03)}
+ else if(v===6){el(3,-.38,.42,0,.9,.14,0);el(0,-.12,.2,1.05,.75,.42,.03);el(0,.1,.12,1.25,.9,.33,-.03);el(1,.55,.45,-.5,.7,0,0);el(2,-.5,-.25,.25,.7,.36,.03);el(4,-.05,-.42,.5,.95,.88,-.03);el(1,.5,-.45,1.3,.6,.02,.03);el(0,.3,-.15,0,.4,.36,0)}
+ else{const n=6+v,K=[[1,2,0,3,4,5],[2,2,1,0,4,3],[0,0,4,1,3,5],[5,3,2,1,0,4]][v];for(let i=0;i<n;i++){const k=K[i%6],x=rr(-.6,.6),y=rr(-.55,.6),a=rr(-1.5,1.5),L=rr(.55,1.15);el(k,x,y,a,L,(i/n+R()*.05)%1,(i%3-1)*.035)}}
+ return mb.build()}
 // a short post and the rope that runs from it to the next one, 3 m on
 function fropeMesh(){const mb=new MB();boxM(mb,[0,.42,0],[.028,.44,.028],23,0);const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push({p:[0,.76-.1*Math.sin(t*3.14159),t*3],r:.014})}tube(mb,pts,4,23,1);return mb.build()}
 function ffountMesh(){const mb=new MB();ftube(mb,[{p:[0,0,0],r:.07},{p:[0,2.5,0],r:.05},{p:[0,5,0],r:.02}],6,1,1/5);for(let k=0;k<16;k++){const a=k/16*6.28318,d=1.2+(k%3)*.5,pts=[];for(let i=0;i<=10;i++){const t=i/10;pts.push({p:[Math.cos(a)*d*t,4.8+.5*Math.sin(t*1.2)-4.9*t*t,Math.sin(a)*d*t],r:.02})}ftube(mb,pts,3,1+((k*.37)%1)*.99,1/5)}
