@@ -137,7 +137,7 @@ bool fleafK (int k) { return fleafSeg ((int) std::floor ((k * 12 + 6) / (D) SEG)
 bool fimmK (int k) { return fimmSeg ((int) std::floor ((k * 12 + 6) / (D) SEG)); }
 int fkind (int k) { return fleafK (k) ? 14 : fimmK (k) ? (k % 2 ? 13 : 0) : (k * 5 + (int) std::floor (ih (std::floor (k / 28.0), 1, 1500) * 14)) % 14; }      // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
 // how much of the festival's mist show is around z (0 to 1): thickens the cloud mist there
-D fshow (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 ) { const int kq = fkind ((int) std::floor (q / 12.0)); a += kq == 11 ? 1 : kq == 14 ? .1 : 0; } } return a / 7.0; }
+D fshow (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 ) { const int kq = fkind ((int) std::floor (q / 12.0)); a += flzSeg ((int) std::floor (q / SEG)) ? .6 : kq == 11 ? 1 : kq == 14 ? .1 : 0; } } return a / 7.0; }
 // runs of three sections share a theme when Place colours is up: one colour only, or two; the hanging lights walk is always two
 D fhue (int k, int n)
 {
@@ -186,7 +186,7 @@ D placeW (D z, int id)
 struct Water
 {
     int s = 0, big = 0, kind = 0;
-    bool pool = false, spring = false, garden = false, tight = false, fest = false, vil = false, bw = false, cross = false, flake = false, vlk = false, sky = false, cp = false, clear = false, on = false, pond = false, hasG = false;
+    bool pool = false, spring = false, garden = false, tight = false, fest = false, vil = false, bw = false, cross = false, flake = false, vlk = false, sky = false, cp = false, lz = false, clear = false, on = false, pond = false, hasG = false;
     D shade = 0, murk = 0, zc = 0, glow = .25, cur = 0, p1 = 0, p2 = 0, depth = 0, bk0 = 0, bk1 = 0, xc = 0, rx = 0, rz = 0, wlFix = 0, wl = 0, g0 = 0, g1 = 0, cu = 0, side = 1;
     D box[4] = { 0, 0, 0, 0 };
     std::vector<V3> isl;
@@ -227,6 +227,8 @@ bool festSeg (int s) { return s >= 1 && placeId (std::floor ((s + .5) * SEG / pl
 bool flakeSeg (int s) { return s >= 3 && s % 4 == 2 && festSeg (s) && festSeg (s + 1); }
 // every second festival lake is a clearing under paper lanterns and a drone display
 // some festival ponds are large, lie right across the path and are ringed by trees lit in strong colours
+bool flzSeg (int s) { return fcpSeg (s) && ih (s, 40, 77) < .5; }       // the laser pond: a many-armed pond in thick moving mist, fans of lasers of one deep colour all round it
+D flzHue (int s) { static const D H[3] = { 0, .33, .64 }; return H[(int) std::floor (ih (s, 41, 77) * 3) % 3]; }
 bool fcpSeg (int s) { return festSeg (s) && ! fdrSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && s % 2 == 0 && ih (s, 39, 77) < .7; }
 bool fdrSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ih (s, 5, 1750) >= .75; }
 bool fdrA (int s) { return festSeg (s) && fdrSeg (s + 1); }
@@ -363,17 +365,21 @@ WaterP waterSeg (int s)
             const D sdF = s % 2 ? -1 : 1, rz = std::min (17 + r (5) * 4, (SEG / 2.0 - 2) / 1.3), rx = (11 + r (6) * 3.5) * (cp ? 1.5 : 1.2 + r (37) * .22), c0 = cross ? fweave (zc) + sdF * rx * .12 : fweave (zc) - sdF * (rx + 3.9), bz = zc + (r (7) - .5) * rz * .9, iz = zc + rz * (r (34) < .5 ? -1 : 1) * (.35 + r (35) * .3);
             std::vector<V3> isl { { c0 - fweave (iz) + sdF * rx * (r (33) - .4) * .5, iz, 1.8 + r (36) * 1.2 } };
             if (cp) isl.clear();
+            const bool lz = cp && flzSeg (s); std::vector<std::array<D, 4>> cov; w.lz = lz;
+            if (lz) for (int k = 0; k < 5; ++k) cov.push_back ({ (k % 2 ? 1 : -1) * rx * (.7 + ih (s, k, 2101) * .35), zc + ((k + ih (s, k, 2102)) / 5.0 - .5) * rz * 1.5, 5 + ih (s, k, 2103) * 4.5, 4 + ih (s, k, 2104) * 3.5 });
             auto cx = [E, c0] (D z) { return E->path (z) - E->fweave (z) + c0; };
             w.rx = rx; w.rz = rz; w.cross = cross; w.cu = c0 - fweave (zc); w.side = sdF; w.xc = cx (zc); w.cx = cx; w.isl = isl;
             w.dist = [=] (D x, D z)
             {
                 const D X = x - E->path (z); D d = std::min (ell (X + E->fweave (z) - c0, z, 0, zc, rx, rz), ell (X, z, -sdF * 2, bz, 6.5, 3.6));
+                for (auto& q : cov) d = std::min (d, ell (X + E->fweave (z) - c0, z, q[0], q[1], q[2], q[3]));
                 for (auto& q : isl) d = std::max (d, q[2] - std::hypot (X - q[0], z - q[1]) * (1 + .15 * std::sin (std::atan2 (z - q[1], X - q[0]) * 3 + p2)));
                 return d;
             };
             D a = 1e9, b = -1e9;
             for (D z = zc - rz * 1.3; z <= zc + rz * 1.3 + .01; z += 4) { const D p = cx (z); a = std::min (a, p); b = std::max (b, p); }
-            w.box[0] = a - (sdF < 0 ? rx + 9.5 : rx * 1.3 + 2.5); w.box[1] = zc - rz * 1.3; w.box[2] = b + (sdF > 0 ? rx + 9.5 : rx * 1.3 + 2.5); w.box[3] = zc + rz * 1.3;
+            const D xb = lz ? rx * .35 + 9 : 0;
+            w.box[0] = a - (sdF < 0 ? rx + 9.5 : rx * 1.3 + 2.5) - xb; w.box[1] = zc - rz * 1.3; w.box[2] = b + (sdF > 0 ? rx + 9.5 : rx * 1.3 + 2.5) + xb; w.box[3] = zc + rz * 1.3;
         }
         else if (w.bw)      // one long lake beside the walk: coves cut into the forest side, which the boards cross; headlands out in the water
         {
