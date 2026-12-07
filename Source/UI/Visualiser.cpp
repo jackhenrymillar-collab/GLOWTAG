@@ -3459,6 +3459,7 @@ struct Visualiser::Draw
             case F::f_logs:   return "Logs, stumps";
             case F::f_vinecol: return "Vine colour";
             case F::f_wmist:  return "Water mist";
+            case F::f_cmist:  return "Cloud mist";
             case F::f_fglow:  return "Mist glow";
             default:          return nullptr;
         }
@@ -3873,7 +3874,7 @@ struct Visualiser::Draw
             case 50: fGroup ("spores", "", { F::f_sporesz, F::f_sporedrift }, x, w); break;
             case 51: fGroup ("embers", "", { F::f_ember }, x, w); break;
             case 52: fGroup ("creatures", "in the air and by the water", { F::f_bfly, F::f_moth, F::f_life }, x, w); break;
-            case 53: fGroup ("mist", "", { F::f_gmist, F::f_shafts }, x, w); break;
+            case 53: fGroup ("mist", "", { F::f_gmist, F::f_cmist, F::f_shafts }, x, w); break;
             // light
             case 60: fGroup ("colour", "", { F::f_spread, F::f_sat, F::f_hdrift }, x, w); break;
             case 61: fGroup ("haze", "", { F::f_bloom }, x, w); break;

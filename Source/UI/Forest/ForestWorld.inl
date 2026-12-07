@@ -102,7 +102,9 @@ const Place PLACES[NP] = {
     // boardwalk: one long lake of coves and headlands, the walk on boards along its shore between the forest and the water
     { "boardwalk", { .45, .35 },  { .85, 1.1, .95 },   .6,  .6,  1.3, .9, 1.5, 1, 1.3,  .8,  .7,  .8,  .9,   1,  { .15, .1, .25, .35, .1, .03, .02 },         .8,  1.2, 1,  .7 } };
 // the festival is set out in sections of 12 m, each one kind of display with its own pair of colours
-int fkind (int k) { return (k * 3 + (int) std::floor (ih (std::floor (k / 22.0), 1, 1500) * 11)) % 11; }      // every eleven sections in a row show all eleven displays
+int fkind (int k) { return (k * 5 + (int) std::floor (ih (std::floor (k / 24.0), 1, 1500) * 12)) % 12; }      // every twelve sections in a row show all twelve displays (11 = the mist show)
+// how much of the festival's mist show is around z (0 to 1): thickens the cloud mist there
+D fshow (D z) { int a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 && fkind ((int) std::floor (q / 12.0)) == 11) ++a; } return a / 7.0; }
 D fhue (int k, int n) { static const D FHP[8][2] = { { .62, .78 }, { .36, .47 }, { .9, .97 }, { .08, 0 }, { .78, .36 }, { .6, .07 }, { .5, .85 }, { .12, .55 } }; return ih (k, n + 10, 1502) < WP.theme * 1.3 ? FHP[(int) std::floor (ih (k, 1, 1501) * 8) % 8][n & 1] : ih (k, n, 1503); }
 
 std::unordered_map<int, int> placeCache;

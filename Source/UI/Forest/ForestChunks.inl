@@ -37,7 +37,7 @@ int ty (const std::string& n) const { auto f = typeIx.find (n); return f == type
 struct TypeIx
 {
     int m[8], mL[8], b[4], t[7][4], iv[7][4][2], grass[6], rock[4], plants[9], canopy[2], bough[2], cabin[3], paver[2], string[2], tarch[2], tvault[2], rarch, rcol[2], rblock, rwall, lbox, garch, bench, gvine[2], gvspan[2], topi[3], hedge, rhod[2], gstep, gwall, kerb, gclump[2], solar, rootarch[2], bpost, strs[2], lantern2, grassW[2], rockR[2];
-    int fern, shrub, log, stump, pad, lily, flower, lantern, bfly, moth, vine, arch, twig, cone, leafpile, proot, boat, plank, stone, frog, dfly, bat, lamppost, hlamp, tubel, bridge, bridgeA, pier, hollow, fmet[2], fneon[2], fwrap, ffib, fstake, fflwr, fspot, fpic[3], frope, ffount, flaser, f2[21];
+    int fern, shrub, log, stump, pad, lily, flower, lantern, bfly, moth, vine, arch, twig, cone, leafpile, proot, boat, plank, stone, frog, dfly, bat, lamppost, hlamp, tubel, bridge, bridgeA, pier, hollow, fmet[2], fneon[2], fwrap, ffib, fstake, fflwr, fspot, fpic[3], frope, ffount, flaser, f2[32];
 } TI;
 std::vector<int> catField; std::vector<D> catK;      // which of a place's amounts thins this kind, and by how much
 enum { cNone, cGrass, cMush, cFern, cShrub, cFlower, cRock, cLog };
@@ -45,7 +45,7 @@ static D placeAmount (const Place& p, int f) { switch (f) { case cGrass: return 
 const int PLANTK[NP][9] = { { 2, 1, 0, 1, 2, 1, 2, 1, 1 }, { 0, 0, 0, 1, 3, 2, 1, 1, 0 }, { 1, 5, 0, 0, 3, 1, 2, 0, 0 }, { 3, 0, 0, 3, 2, 0, 0, 5, 3 }, { 2, 2, 0, 0, 2, 0, 1, 1, 3 },
                             { 0, 1, 0, 1, 4, 3, 2, 0, 0 }, { 1, 0, 3, 4, 1, 0, 0, 1, 3 }, { 2, 3, 0, 0, 2, 1, 2, 0, 1 }, { 3, 1, 2, 2, 2, 0, 1, 3, 3 }, { 3, 0, 0, 1, 3, 2, 0, 4, 2 },
                             { 2, 3, 0, 0, 3, 2, 1, 1, 1 }, { 3, 0, 0, 1, 3, 1, 0, 4, 2 }, { 3, 1, 3, 3, 2, 0, 0, 3, 3 }, { 3, 3, 0, 0, 3, 0, 0, 1, 2 }, { 3, 1, 1, 1, 3, 0, 1, 3, 2 }, { 3, 1, 3, 2, 2, 0, 1, 3, 3 } };
-enum { BIVY, BIVY2, FLROPE, FLROPE2, FPERG, FNTREE0, FNTREE1, FNTREE2, FRING, FORB, FLOTUS, FPIC3, FPIC4, FPIC5, FPIC6, FBIRD, FPROJ, FBEAM, FPAV, FCOVER, FRAIL, NF2 };
+enum { BIVY, BIVY2, FLROPE, FLROPE2, FPERG, FNTREE0, FNTREE1, FNTREE2, FRING, FORB, FLOTUS, FPIC3, FPIC4, FPIC5, FPIC6, FBIRD, FPROJ, FBEAM, FPAV, FCOVER, FRAIL, FMOVE, NF2 };
 struct MorePicks { int tree = 0, cap = 0; D size = 1, sizevar = .5, mh = 1, th = 1, capw[8] = { 1, 1, 1, 1, 1, 1, 1, 1 }; } WQ;
 // how tall trees stand at z: with places geometry on, the tallest by the great lakes
 D thAt (D z)
@@ -106,7 +106,7 @@ bool loadShapes (std::vector<uint8_t>&& bytes)
     TI.bpost = T ("bpost"); TI.lbox = T ("lbox"); TI.garch = T ("garch"); TI.bench = T ("bench"); TI.gvine[0] = T ("gvine"); TI.gvine[1] = T ("gvine2"); TI.gvspan[0] = T ("gvspan"); TI.gvspan[1] = T ("gvspan2"); TI.topi[0] = T ("topi0"); TI.topi[1] = T ("topi1"); TI.topi[2] = T ("topi2"); TI.hedge = T ("hedge"); TI.rhod[0] = T ("rhod"); TI.rhod[1] = T ("rhod2"); TI.gstep = T ("gstep"); TI.gwall = T ("gwall"); TI.kerb = T ("kerb"); TI.gclump[0] = T ("gclump"); TI.gclump[1] = T ("gclump2"); TI.solar = T ("solar"); TI.strs[0] = T ("strs"); TI.strs[1] = T ("strs2"); TI.lantern2 = T ("lantern"); TI.grassW[0] = T ("grass3"); TI.grassW[1] = T ("grass6"); TI.rockR[0] = T ("rock4"); TI.rockR[1] = T ("rock3");
     TI.fern = T ("fern"); TI.shrub = T ("shrub"); TI.log = T ("log"); TI.stump = T ("stump"); TI.pad = T ("pad"); TI.lily = T ("lily"); TI.flower = T ("flower"); TI.lantern = T ("lantern");
     TI.bfly = T ("bfly"); TI.moth = T ("moth"); TI.vine = T ("vine"); TI.arch = T ("arch"); TI.twig = T ("twig"); TI.cone = T ("cone"); TI.leafpile = T ("leafpile"); TI.proot = T ("proot");
-    { static const char* const F2N[NF2] = { "bivy", "bivy2", "flrope", "flrope2", "fperg", "fntree0", "fntree1", "fntree2", "fring", "forb", "flotus", "fpic3", "fpic4", "fpic5", "fpic6", "fbird", "fproj", "fbeam", "fpav", "fcover", "frail" }; for (int k = 0; k < NF2; ++k) TI.f2[k] = T (F2N[k]); }
+    { static const char* const F2N[NF2] = { "bivy", "bivy2", "flrope", "flrope2", "fperg", "fntree0", "fntree1", "fntree2", "fring", "forb", "flotus", "fpic3", "fpic4", "fpic5", "fpic6", "fbird", "fproj", "fbeam", "fpav", "fcover", "frail", "fmove" }; for (int k = 0; k < NF2; ++k) TI.f2[k] = T (F2N[k]); }
     TI.fmet[0] = T ("fmet"); TI.fmet[1] = T ("fmet2"); TI.fneon[0] = T ("fneon"); TI.fneon[1] = T ("fneon2"); TI.fwrap = T ("fwrap"); TI.ffib = T ("ffib"); TI.fstake = T ("fstake"); TI.fflwr = T ("fflwr"); TI.fspot = T ("fspot"); TI.fpic[0] = T ("fpic0"); TI.fpic[1] = T ("fpic1"); TI.fpic[2] = T ("fpic2"); TI.frope = T ("frope"); TI.ffount = T ("ffount"); TI.flaser = T ("flaser");
     TI.boat = T ("boat"); TI.plank = T ("plank"); TI.stone = T ("stone"); TI.frog = T ("frog"); TI.dfly = T ("dfly"); TI.bat = T ("bat"); TI.lamppost = T ("lamppost"); TI.hlamp = T ("hlamp");
     TI.tubel = T ("tubel"); TI.bridge = T ("bridge"); TI.bridgeA = T ("bridgeA"); TI.pier = T ("pier"); TI.hollow = T ("hollow");
@@ -818,6 +818,17 @@ ChunkP buildChunk (int cx, int cz)
             }
             if ((u == 2 || u == 8) && kd != 2 && kd != 7 && kd < 8) { static const int TK[5] = { 2, 3, 3, 4, 0 }; const D sd = ((zi / 6) % 2 ? 1 : -1) * (ih (zi, 1, 1520) < .25 ? -1 : 1); const auto q = O (sd, 3.6 + ih (zi, 2, 1520) * 2.9); const D ty = TREE (q[0], q[1], TK[(int) std::floor (ih (zi, 3, 1520) * 5) % 5], 1.2 + ih (zi, 4, 1520) * .4, 5); if (ty > -1e8) { UP (q[0], q[1], ty, fhue (sk, u == 2 ? 0 : 1), sd); if (ih (zi, 6, 1520) < .4) { const D bs = (1.2 + ih (zi, 4, 1520) * .4) * th; PUSH (TI.f2[FBIRD], { q[0], ty + 2.5, q[1] - .8 * bs, 1.3, yw + 3.14159, 1, fhue (sk, u == 2 ? 1 : 0), 1, 0, h1, 0, .5 }); FL (q[0], ty + 2.5, q[1] - .8 * bs - .5, 3, fhue (sk, u == 2 ? 1 : 0), .6); } } }
             if (zi % 8 == 4) for (const D sd : { -1.0, 1.0 }) { const auto q = O (sd, 11 + ih (zi, sd + 2, 1525) * 4); const D hh = height (q[0], q[1]); if (H_wd > 0) FL (q[0], hh + 4.5, q[1], 10, fhue (sk, (zi >> 3) + (sd > 0 ? 1 : 0)), .5); }   // a wash of colour on the forest further back
+            if (kd == 11 && u % 3 == 1)   // the mist show: fans of lasers and moving lights that sweep through thick mist
+            {
+                const int q = (u - 1) / 3;
+                for (const D sd : { -1.0, 1.0 })
+                {
+                    if (q < 2 && sd != (q % 2 ? 1 : -1)) continue;
+                    const int e = q * 2 + (sd > 0 ? 1 : 0); const auto o = O (sd, 4 + ih (sk, e, 1701) * 3, 0); const D hh = height (o[0], o[1]); if (H_wd < .4) continue; const D h = fhue (sk, e);
+                    PUSH (q < 2 ? TI.flaser : TI.f2[FMOVE], { o[0], hh + (q < 2 ? 2.45 : 0), o[1], 1, yw + (sd > 0 ? 3.14159 : 0) + (ih (sk, e, 1702) - .5) * .8, 1, h, 1, .35 + ih (sk, e, 1703) * .4, ih (sk, e, 1704), 0, q < 2 ? .12 : .3 }); if (q < 2) PUSH (TI.bpost, { o[0], hh, o[1], 1, 0, 1, 0, 0, 0, h1, 0, .8 });
+                    PUSH (TI.fspot, { o[0], hh, o[1], 1.6, 0, 1, h, 1, 0, 0, 0, 0 }); FL (o[0], hh + 1, o[1], 4.5, h, .7);
+                }
+            }
             if (u == 6)
             {
                 if (kd == 0)   // tubes of falling light hung overhead

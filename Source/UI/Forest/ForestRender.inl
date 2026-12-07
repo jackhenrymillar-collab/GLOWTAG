@@ -344,15 +344,15 @@ void draw (int w, int h)
         glDisable (GL_BLEND);
     }
     // mist, god rays, sky
-    const bool rays = (Q.shadow && V.shafts > 0) || V.wmist > 0;
+    const bool rays = (Q.shadow && V.shafts > 0) || V.wmist > 0 || E.fest > 0;
     if (rays)
     {
         target (R.fSA); use (PR.shaft); UT ("uSh", shTex.id); U ("uShM", shM); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground); U ("uShSteps", Q.shaftSteps); U ("uT", t); U ("uShOn", Q.shadow && V.shafts > 0 ? 1 : 0);
-        G (R.sA.w, R.sA.h); UA ("uWB", WBu); UA ("uWL", WLu); U ("uWMist", V.wmist * 1.6 * (1 - E.fest)); U ("uFest", E.fest); UT ("uWD", wdTex); fsq();
+        G (R.sA.w, R.sA.h); UA ("uWB", WBu); UA ("uWL", WLu); U ("uWMist", V.wmist * 1.6 * (1 - E.fest)); U ("uFest", E.fest * (1 + E.show * 1.8)); UT ("uWD", wdTex); fsq();
         target (R.fSB); use (PR.blur); UT ("uS", R.sA.id); U ("uDir", { 1.0 / R.sA.w, 0 }); fsq(); target (R.fSA); use (PR.blur); UT ("uS", R.sB.id); U ("uDir", { 0, 1.0 / R.sA.h }); fsq();
     }
     target (R.fScene); use (PR.atmo); UT ("uLit", R.lit.id); UT ("uShaftT", R.sA.id); UT ("uSoft", R.up[3].id); U ("uFogC", E.fogC); U ("uFogC2", E.fogC2); U ("uShaftC", E.shaftC); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground);
-    U ("uShaft", rays && Q.shadow ? V.shafts * 2 : 0); U ("uWMist", rays ? V.wmist * 1.6 * (1 - E.fest) : 0); U ("uFest", rays ? E.fest : 0); U ("uBack", V.back * 1.6); G (w, h); SK(); pal(); fsq();
+    U ("uShaft", rays && Q.shadow ? V.shafts * 2 : 0); U ("uWMist", rays ? V.wmist * 1.6 * (1 - E.fest) : 0); U ("uFest", rays ? E.fest * (1 + E.show * 1.8) : 0); U ("uBack", V.back * 1.6); G (w, h); SK(); pal(); fsq();
     // spores and fireflies
     glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); glBindVertexArray (emptyVAO);
     use (PR.part); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); U ("uPx", h / (2 * std::tan (fov / 2))); U ("uHi", M.hi); U ("uHiAmt", E.hiAmt); U ("uDrift", .3 + V.sporedrift * 3); U ("uSize", .5 + V.sporesz * 2.2); U ("uStartle", W.startle); pal();
