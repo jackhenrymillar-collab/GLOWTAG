@@ -565,7 +565,7 @@ ChunkP buildChunk (int cx, int cz)
         if (wn && (wn->fest || wn->flake) && dn < 1.6 && dk <= -1e8) { const D py = std::max (g + .06, wn->wl + .12 - std::max (0.0, dn) * .2), hu = std::fmod (zi * .083, 1.0); for (const D sd : { -1.0, 1.0 }) PUSH (TI.fstake, { x + sd * .5 * std::cos (yw), py - .08, z - sd * .5 * std::sin (yw), .9, 0, 1, hu, 1, 0, h1, 0, 0 }); if (zi % 2 == 0) LT ({ x, py + .3, z, 2.4, 8 + hu * .999, .5, 0, .2 }); }      // the festival's bridges: a row of small lights of every colour along both edges
         // strings of bulbs on slim posts over bridges and some boardwalks: a pair of posts every 6 m, strings along both sides and one across
         {
-            const D fh = wn && wn->fest ? ih (std::floor (wn->zc / SEG), 8, 1121) : 9; const bool onB = dk > -1e8, cov = ! onB && dn < 1.6 && fh < .3, rl = ! onB && dn < 1.6 && fh >= .3 && fh < .6, ovB = ih (wn ? std::floor (wn->zc) : std::floor (zi / 60.0), 9, 1101) < .45, onW = ! onB && ! cov && ! rl && wn && dn < 1.6 && (wn->pond || wn->big) && wn->big != 4 && (wn->fest ? fh < .85 : ih (std::floor (wn->zc), 7, 1101) < .45);
+            const D fh = wn && wn->fest ? ih (std::floor (wn->zc / SEG), 8, 1121) : 9; const bool onB = dk > -1e8, cov = ! onB && dn < 1.6 && fh < .3, rl = ! onB && dn < 1.6 && fh >= .3 && fh < .6, ovB = ih (wn ? std::floor (wn->zc) : std::floor (zi / 60.0), 9, 1101) < .45, onW = ! onB && ! cov && ! rl && wn && dn < 1.6 && (wn->pond || wn->big) && wn->big != 4 && ! wn->vil && (wn->fest ? fh < .85 : ih (std::floor (wn->zc), 7, 1101) < .45);
             const int st = isP (z, 14) ? (int) std::floor (ih (wn ? std::floor (wn->zc / SEG) : std::floor (zi / 36.0), 3, 1120) * 4) % 4 : 0;
             // covered bridge and handrail pieces run from path point to path point (yaw 200+ = sheared, not turned), so every piece meets the next on a bend
             auto pyq = [&] (D q) { const D xq = path (q); return std::max (height (xq, q) + .06, wn->wl + .12 - std::max (0.0, wn->dist (xq, q)) * .2); };
@@ -1164,7 +1164,7 @@ ChunkP buildChunk (int cx, int cz)
         }
         {
             const D lx = cb.px + cb.sd * .5, lz = cb.pz + 1.2;
-            if (inC (lx, lz) && std::fmod (cb.hue * 17, 1.0) < .3)
+            if (inC (lx, lz) && std::fmod (cb.hue * 17, 1.0) < .3 && (int) std::floor (ih ((int) std::floor (cb.pz / 36.0), 3, 1201) * 4) % 2 == 1)
             {
                 const D ly = hAt (lx, lz);
                 PUSH (TI.lamppost, { lx, ly, lz, 1, cb.sd > 0 ? 3.14159 : 0, 1, 0, 1, 0, cb.hue, 0, 1 }); LT ({ lx - cb.sd * .65, ly + 2.5, lz, 6.5, 3, .9, 0, .15 });
