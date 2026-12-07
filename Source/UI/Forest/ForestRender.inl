@@ -118,24 +118,113 @@ void mergeInstances (D camZ, bool moveOnly = false)
     std::vector<float> L; for (auto& kv : chunks) L.insert (L.end(), kv.second->lights.begin(), kv.second->lights.end());
     glBindBuffer (GL_ARRAY_BUFFER, lightBuf); glBufferData (GL_ARRAY_BUFFER, (GLsizeiptr) (L.size() * 4), L.data(), GL_DYNAMIC_DRAW); lightCount = (int) (L.size() / 8);
 }
+// ---- the world is built on other cores -------------------------------------------------------------------------------
+// Each builder thread has an Engine of its own that only ever runs the world and chunk code (no drawing), so nothing is
+// shared but the queue below. A chunk comes out the same whichever thread makes it: it depends only on its place and on
+// the world settings, which every builder copies when they change.
+struct BuildPool
+{
+    std::mutex m; std::condition_variable cv, done;
+    std::deque<std::pair<int, int>> jobs;                       // (cx, cz), nearest first
+    std::set<std::pair<int, int>> building;
+    std::map<std::pair<int, int>, ChunkP> ready;
+    int gen = 0; bool quit = false; WorldParams wp; MorePicks wq;
+    std::vector<pthread_t> th; std::vector<std::unique_ptr<Engine>> eng;
+};
+struct BuildArg { BuildPool* pool; Engine* e; };
+std::unique_ptr<BuildPool> pool; std::vector<std::unique_ptr<BuildArg>> poolArgs;
+static void* buildMain (void* a)
+{
+    BuildPool& P = *((BuildArg*) a)->pool; Engine& w = *((BuildArg*) a)->e; int mine = -1;
+    for (;;)
+    {
+        std::unique_lock<std::mutex> lk (P.m);
+        P.cv.wait (lk, [&] { return P.quit || ! P.jobs.empty(); });
+        if (P.quit) return nullptr;
+        const auto k = P.jobs.front(); P.jobs.pop_front(); P.building.insert (k); const int g = P.gen;
+        if (mine != g) { w.WP = P.wp; w.WQ = P.wq; }
+        lk.unlock();
+        if (mine != g) { w.worldReset(); mine = g; }
+        ChunkP c = w.buildChunk (k.first, k.second);
+        lk.lock();
+        if (g == P.gen) { P.building.erase (k); P.ready[k] = std::move (c); }
+        P.done.notify_all();
+    }
+}
+void startPool()
+{
+    if (pool != nullptr) return;
+    pool = std::make_unique<BuildPool>(); pool->wp = WP; pool->wq = WQ;
+    const int n = std::max (1, std::min (4, (int) std::thread::hardware_concurrency() - 2));
+    pthread_attr_t at; pthread_attr_init (&at); pthread_attr_setstacksize (&at, 16u << 20);      // the chunk code is one very large function
+    for (int i = 0; i < n; ++i)
+    {
+        auto e = std::make_unique<Engine>(); e->MESH = MESH; e->typeIx = typeIx; e->TI = TI; e->NT = NT; e->catField = catField; e->catK = catK; e->WP = WP; e->WQ = WQ;
+        poolArgs.push_back (std::make_unique<BuildArg> (BuildArg { pool.get(), e.get() })); pool->eng.push_back (std::move (e));
+        pthread_t t; if (pthread_create (&t, &at, &Engine::buildMain, poolArgs.back().get()) == 0) pool->th.push_back (t);
+    }
+    pthread_attr_destroy (&at);
+}
+void stopPool()
+{
+    if (pool == nullptr) return;
+    { std::lock_guard<std::mutex> lk (pool->m); pool->quit = true; pool->jobs.clear(); }
+    pool->cv.notify_all(); for (auto& t : pool->th) pthread_join (t, nullptr);
+    pool.reset(); poolArgs.clear();
+}
+~Engine() { stopPool(); }
+void poolNewWorld()          // the world's settings changed: what was asked for or made before no longer counts
+{
+    if (pool == nullptr) return;
+    std::lock_guard<std::mutex> lk (pool->m); ++pool->gen; pool->jobs.clear(); pool->building.clear(); pool->ready.clear(); pool->wp = WP; pool->wq = WQ;
+}
 void updateChunks (D camZ, bool all)
 {
     auto keys = chunkSet (camZ); std::map<std::pair<int, int>, bool> want; for (auto& k : keys) want[{ k.second, k.first }] = true;
     bool changed = false;
     for (auto it = chunks.begin(); it != chunks.end();) { if (! want.count (it->first)) { freeChunk (*it->second); it = chunks.erase (it); changed = true; } else ++it; }
     std::stable_sort (keys.begin(), keys.end(), [&] (auto& a, auto& b) { return std::abs (a.second * CS - camZ) < std::abs (b.second * CS - camZ); });
-    int built = 0; bool pending = false;
-    for (auto& k : keys)
+    startPool();
+    bool pending = false;
+    if (pool->th.empty())        // no builder thread could be started: build here, as before
     {
-        const std::pair<int, int> key { k.second, k.first };
-        if (! chunks.count (key)) { if (! all && built >= 1) { pending = true; break; } auto c = buildChunk (k.first, k.second); uploadChunk (*c); chunks[key] = c; ++built; changed = true; }
+        int built = 0;
+        for (auto& k : keys)
+        {
+            const std::pair<int, int> key { k.second, k.first };
+            if (! chunks.count (key)) { if (! all && built >= 1) { pending = true; break; } auto c = buildChunk (k.first, k.second); uploadChunk (*c); chunks[key] = c; ++built; changed = true; }
+        }
+    }
+    else
+    {
+        std::vector<ChunkP> take;
+        {
+            std::unique_lock<std::mutex> lk (pool->m);
+            pool->jobs.clear();          // asked again each frame, nearest first, so the queue follows the walk
+            for (auto& k : keys)
+            {
+                const std::pair<int, int> key { k.second, k.first }, ck { k.first, k.second };
+                if (! chunks.count (key) && ! pool->building.count (ck) && ! pool->ready.count (ck)) pool->jobs.push_back (ck);
+            }
+            pool->cv.notify_all();
+            if (all) pool->done.wait (lk, [&] { return pool->jobs.empty() && pool->building.empty(); });
+            for (auto it = pool->ready.begin(); it != pool->ready.end();)
+            {
+                const std::pair<int, int> key { it->first.second, it->first.first };
+                if (! want.count (key)) { it = pool->ready.erase (it); continue; }
+                if (! all && take.size() >= 2) { ++it; continue; }       // at most two are handed to the graphics card in one frame
+                take.push_back (it->second); it = pool->ready.erase (it);
+            }
+            pending = ! pool->jobs.empty() || ! pool->building.empty() || ! pool->ready.empty();
+        }
+        for (auto& c : take) { uploadChunk (*c); chunks[{ c->cz, c->cx }] = c; changed = true; }
     }
     if (changed) mergeDirty = true;
     if (mergeDirty && ! pending) { mergeDirty = false; mergeInstances (camZ); }
     else if (std::abs (camZ - mergeZ) > 3 || std::abs (GDENS - mergeG) > .04) mergeInstances (camZ, true);
 }
 void releaseWaters() { for (auto& kv : segCache) { auto& g = kv.second->gl; if (g.vao) glDeleteVertexArrays (1, &g.vao); if (g.buf) glDeleteBuffers (1, &g.buf); g = {}; } }
-void clearChunks() { for (auto& kv : chunks) freeChunk (*kv.second); chunks.clear(); worldReset(); wdKey.clear(); }
+void clearChunks() { for (auto& kv : chunks) freeChunk (*kv.second); chunks.clear(); worldReset(); wdKey.clear(); poolNewWorld(); }
 
 // ---- programs and targets
 struct { Prog obj, ter, sh, light, pl, water, atmo, part, taa, shaft, blur, down, up, post, ups, cas; } PR;

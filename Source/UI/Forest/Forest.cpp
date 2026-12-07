@@ -1,6 +1,14 @@
 #include "Forest.h"
 #include <juce_opengl/juce_opengl.h>
 #include <cstring>
+#include <mutex>
+#include <condition_variable>
+#include <deque>
+#include <set>
+#include <map>
+#include <pthread.h>
+#include <thread>
+#include <memory>
 #include "ForestMath.h"
 #include "ForestData.h"
 
