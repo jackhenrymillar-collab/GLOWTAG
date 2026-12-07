@@ -9,10 +9,18 @@ D path (D z)   { return (std::sin (z * .045) * 3.2 + std::sin (z * .019 + 1.3) *
 D fwig (D z)  { const D f = placeW (z, 14), b = placeW (z, 15); return (f > 0 ? f * ((std::sin (z * .17 + .6) * 2.3 + std::sin (z * .31) * .9) * .55 + 13 * std::sin (3.14159265 * z / SEG)) : 0) + (b > 0 ? b * (std::sin (z * .12 + 1.1) * 3.6 + std::sin (z * .27 + .4) * 1.4) : 0); }
 // the festival path swings from side to side, once round each pond
 D fweave (D z) { const D f = placeW (z, 14); return f > 0 ? f * 13 * std::sin (3.14159265 * z / SEG) : 0; }
-D fhill (D z) { const D f = placeW (z, 14); return f > 0 ? f * (std::sin (z * .085 + 2) * 1.5 + std::sin (z * .21 + .5) * .45) : 0; }
+D fhill (D z) { const D f = placeW (z, 14); return f > 0 ? f * (std::sin (z * .047 + 1.3) * 2.4 + std::sin (z * .085 + 2) * 1.3 + std::sin (z * .21 + .5) * .45) : 0; }
+// festival hills beside the path: mounds and high ground rise a few metres off the way, never on the pond's side, so the path runs in gullies and round hills
+D fmound (D x, D z)
+{
+    const D f = placeW (z, 14); if (f <= 0) return 0;
+    const int s = (int) std::floor (z / SEG); const D sdF = s % 2 ? -1 : 1, X = x - path (z), zl = z - s * SEG; const bool cross = ih (s, 38, 77) < .45;
+    const D one = cross ? sstep (26, 36, std::abs (X)) : std::max (sstep (4, 14, X * sdF), sstep (36, 46, -X * sdF)), a = mix (sstep (4, 14, std::abs (X)), one, sstep (2, 8, std::min (zl, SEG - zl))), n = vnoise (x * .04, z * .04, 61);
+    return f * a * n * std::sqrt (n) * 10 * (.5 + WP.hills);
+}
 D baseH (D x, D z)
 {
-    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * WP.hills * 1.6 - gdip (x, z) + fhill (z);
+    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * WP.hills * 1.6 - gdip (x, z) + fhill (z) + fmound (x, z);
 }
 // the gardens step down in terraces of 8 m: a flat, then a flight of 4 to 10 timber steps on the path and planted walls beside it; the ground keeps its lower level afterwards
 static constexpr D GTL = 8, GSR = .45, GSH = .18;
@@ -142,7 +150,7 @@ D placeW (D z, int id)
 struct Water
 {
     int s = 0, big = 0, kind = 0;
-    bool pool = false, spring = false, garden = false, tight = false, fest = false, bw = false, clear = false, on = false, pond = false, hasG = false;
+    bool pool = false, spring = false, garden = false, tight = false, fest = false, bw = false, cross = false, clear = false, on = false, pond = false, hasG = false;
     D shade = 0, murk = 0, zc = 0, glow = .25, cur = 0, p1 = 0, p2 = 0, depth = 0, bk0 = 0, bk1 = 0, xc = 0, rx = 0, rz = 0, wlFix = 0, wl = 0, g0 = 0, g1 = 0, cu = 0, side = 1;
     D box[4] = { 0, 0, 0, 0 };
     std::vector<V3> isl;
@@ -285,10 +293,11 @@ WaterP waterSeg (int s)
         {
             w.pond = true; w.kind = 0; w.depth = 1; w.glow = 0; const D zc = s * SEG + SEG / 2.0; w.zc = zc;
             // the path swings out round the pond and back, so the pond is seen from its end, along its side and from behind
-            const D sdF = s % 2 ? -1 : 1, rz = std::min (17 + r (5) * 4, (SEG / 2.0 - 2) / 1.3), rx = 11 + r (6) * 3.5, c0 = fweave (zc) - sdF * (rx + 3.9), bz = zc + (r (7) - .5) * rz * .9, iz = zc + rz * (r (34) < .5 ? -1 : 1) * (.35 + r (35) * .3);
+            const bool cross = r (38) < .45;   // 45% of ponds lie across the path, so the boardwalk runs over the middle
+            const D sdF = s % 2 ? -1 : 1, rz = std::min (17 + r (5) * 4, (SEG / 2.0 - 2) / 1.3), rx = (11 + r (6) * 3.5) * (1.2 + r (37) * .22), c0 = cross ? fweave (zc) + sdF * rx * .12 : fweave (zc) - sdF * (rx + 3.9), bz = zc + (r (7) - .5) * rz * .9, iz = zc + rz * (r (34) < .5 ? -1 : 1) * (.35 + r (35) * .3);
             std::vector<V3> isl { { c0 - fweave (iz) + sdF * rx * (r (33) - .4) * .5, iz, 1.8 + r (36) * 1.2 } };
             auto cx = [E, c0] (D z) { return E->path (z) - E->fweave (z) + c0; };
-            w.rx = rx; w.rz = rz; w.cu = c0 - fweave (zc); w.side = sdF; w.xc = cx (zc); w.cx = cx; w.isl = isl;
+            w.rx = rx; w.rz = rz; w.cross = cross; w.cu = c0 - fweave (zc); w.side = sdF; w.xc = cx (zc); w.cx = cx; w.isl = isl;
             w.dist = [=] (D x, D z)
             {
                 const D X = x - E->path (z); D d = std::min (ell (X + E->fweave (z) - c0, z, 0, zc, rx, rz), ell (X, z, -sdF * 2, bz, 6.5, 3.6));
