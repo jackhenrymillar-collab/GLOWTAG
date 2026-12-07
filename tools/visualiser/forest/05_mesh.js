@@ -394,8 +394,9 @@ function hedgeMesh(){const mb=new MB();boxM(mb,[0,.2,0],[.52,.21,.17],22,4);retu
 function rhodMesh(seed){const R=rng(seed*733+3),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),B=[[0,.75,0,.75]];for(let k=0;k<4;k++){const a=k*1.57+rr(0,.8);B.push([Math.cos(a)*rr(.4,.65),rr(.45,.8),Math.sin(a)*rr(.4,.65),rr(.42,.6)])}
  for(const b of B){tube(mb,[{p:[0,0,0],r:.03},{p:[b[0]*.5,b[1]*.6,b[2]*.5],r:.02},{p:[b[0],b[1],b[2]],r:.01}],4,0,1);const n=Math.floor(b[3]*b[3]*150);for(let k=0;k<n;k++){const d=v3.norm([rr(-1,1),rr(-.5,1),rr(-1,1)]),r=b[3]*rr(.7,1),p=[b[0]+d[0]*r,Math.max(.08,b[1]+d[1]*r*.8),b[2]+d[2]*r];
    if(R()<.16)gbloom(mb,R,[p[0]+d[0]*.05,p[1]+d[1]*.05,p[2]+d[2]*.05],d,rr(.14,.24));else gleaf(mb,R,p,d,rr(.17,.3),0)}}return mb.build()}
-function gstepMesh(){const mb=new MB();boxM(mb,[0,-.09,.32],[1.56,.09,.055],23,0);for(const sx of[-1.52,1.52])boxM(mb,[sx,-.1,0],[.05,.12,.4],23,0);boxM(mb,[0,-.13,-.03],[1.47,.12,.33],23,5);return mb.build()}
-function gwallMesh(){const mb=new MB();for(let j=0;j<3;j++)boxM(mb,[0,-.115-.235*j,(j%2)*.012],[.515,.11,.06],23,0);boxM(mb,[.44,-.3,.085],[.05,.42,.035],23,0);return mb.build()}
+function gstepMesh(){const mb=new MB();boxM(mb,[0,-.09,.19],[1.3,.09,.05],23,0);for(const sx of[-1.26,1.26])boxM(mb,[sx,-.1,0],[.05,.12,.25],23,0);boxM(mb,[0,-.13,-.03],[1.22,.12,.2],23,5);return mb.build()}
+function gwallMesh(){const mb=new MB();for(let j=0;j<4;j++)boxM(mb,[0,-.115-.235*j,(j%2)*.012],[.515,.11,.06],23,0);boxM(mb,[.44,-.42,.085],[.05,.54,.035],23,0);return mb.build()}
+function solarMesh(){const mb=new MB();boxM(mb,[0,.12,0],[.008,.13,.008],23,4);boxM(mb,[0,.3,0],[.035,.008,.035],23,4);bulbM(mb,[0,.265,0],.024,24,2,0);return mb.build()}
 function kerbMesh(){const mb=new MB();boxM(mb,[0,.02,0],[.54,.06,.055],23,1);return mb.build()}
 function gclumpMesh(seed){const R=rng(seed*521+9),rr=(a,b)=>a+(b-a)*R(),mb=new MB();for(let k=0;k<18;k++){const a=R()*6.283,r=rr(.03,.24),d=[Math.cos(a),.5,Math.sin(a)];gleaf(mb,R,[d[0]*r,rr(.03,.2),d[2]*r],d,rr(.1,.17),seed%2)}
  for(let k=0;k<20;k++){const a=R()*6.283,r=Math.sqrt(R())*.27,d=[Math.cos(a)*r*2,1,Math.sin(a)*r*2];gbloom(mb,R,[Math.cos(a)*r,.13+.24*(1-r*r*13)+rr(-.03,.05),Math.sin(a)*r],d,rr(.08,.13))}return mb.build()}

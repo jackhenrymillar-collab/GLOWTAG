@@ -4,23 +4,26 @@ let SEG=56;
 const path=z=>(Math.sin(z*.045)*3.2+Math.sin(z*.019+1.3)*5.5+Math.sin(z*.083+2.1)*1.5)*WP.wind*1.4;
 const baseH=(x,z)=>((vnoise(x*.035,z*.035,1)-.5)*4.2+(vnoise(x*.09,z*.09,2)-.5)*1.4+(vnoise(z*.0065,.5,3)-.5)*5.5)*WP.hills*1.6-gdip(x,z);
 // the gardens step down in terraces of 10 m: a flat, then a flight of four steps on the path and a timber wall beside it; the land rises again as they end
-const GTL=10;function gardT(z){const L=placeLen(),i=Math.floor(z/L);if(i<1||placeId(i)!==13)return null;const zl=z-i*L,k=Math.floor(zl/GTL);return{i,k,u:zl-k*GTL,z0:i*L+k*GTL,key:i*64+k,kmax:Math.floor(.8*L/GTL),e:zl/L}}
-let gcum=[0];function gdrop(i){const L=placeLen(),D=.64*Math.floor(.8*L/GTL);while(gcum.length<=i){const n=gcum.length;gcum.push(gcum[n-1]+(n-1>=1&&placeId(n-1)===13?D:0))}return gcum[Math.max(0,i)]}
-function gdip(x,z){const base=gdrop(Math.floor(z/placeLen())),t=gardT(z);if(!t)return base;const onp=1-sstep(1.5,2.1,Math.abs(x-path(z))),f=t.k>=t.kmax?0:mix(sstep(8.3,8.6,t.u),sat((t.u-7)/3),onp);return base+.64*(Math.min(t.k,t.kmax)+f)}
+const GTL=8,GSR=.45,GSH=.18;const gsteps=(i,k)=>4+Math.floor(ih(i*64+k,3,1305)*7);   // each terrace ends in a flight of 4 to 10 steps
+function gardT(z){const L=placeLen(),i=Math.floor(z/L);if(i<1||placeId(i)!==13)return null;const zl=z-i*L,k=Math.floor(zl/GTL),kmax=Math.floor(.8*L/GTL),n=gsteps(i,k);return{i,k,u:zl-k*GTL,z0:i*L+k*GTL,key:i*64+k,kmax,e:zl/L,n,fl:k<kmax?GTL-n*GSR:GTL,T:Math.ceil(n/4)}}
+let gcumC=new Map(),gcum=[0];function gcumT(i){let c=gcumC.get(i);if(c)return c;const kmax=Math.floor(.8*placeLen()/GTL);c=[0];for(let k=0;k<kmax;k++)c.push(c[k]+gsteps(i,k)*GSH);gcumC.set(i,c);return c}
+function gdrop(i){while(gcum.length<=i){const n=gcum.length,c=n-1>=1&&placeId(n-1)===13?gcumT(n-1):null;gcum.push(gcum[n-1]+(c?c[c.length-1]:0))}return gcum[Math.max(0,i)]}
+const gtierU=(t,j)=>t.fl+(j+.5)/t.T*t.n*GSR;   // where the j-th retaining wall of a flight stands
+function gdip(x,z){const base=gdrop(Math.floor(z/placeLen())),t=gardT(z);if(!t)return base;const c=gcumT(t.i);if(t.k>=t.kmax)return base+c[t.kmax];const onp=1-sstep(1.3,1.8,Math.abs(x-path(z))),fp=sat((t.u-t.fl)/(t.n*GSR));let ft=0;for(let j=0;j<t.T;j++){const uj=gtierU(t,j);ft+=sstep(uj-.15,uj+.15,t.u)}return base+c[t.k]+t.n*GSH*mix(ft/t.T,fp,onp)}
 // each terrace is one kind of garden, never the same twice running, with its own beds: {off from the path, z, half sizes, planting style, edging, squared-off}
-const gkind=t=>(Math.floor(ih(t.i,7,1301)*8)+t.k*3+(ih(t.key,1,1301)<.3?1:0))%8;let gbCache=new Map();
-function gbeds(t){let b=gbCache.get(t.key);if(b)return b;b=[];const r=n=>ih(t.key,n,1310),gk=gkind(t),add=(off,u,rx,rz,st,ed,sq)=>b.push({off,z:t.z0+u,rx,rz,st,ed,sq,id:b.length,hue:r(40+b.length)});
- if(gk===0){for(const sd of[-1,1]){const rx=1+r(sd+2)*.7;add(sd*(1.95+rx),3.5,rx,3.1,0,r(sd+5)<.5?0:1,1);add(sd*(7+r(sd+8)*2.5),2+r(sd+11)*3,1.3+r(sd+14)*.7,1.3+r(sd+17)*.6,r(sd+20)<.5?3:2,0,0)}}
- else if(gk===1){const sd=r(1)<.5?-1:1;add(sd*(8.5+r(2)*2),3.5,1.8,1.6,1,1,0)}
- else if(gk===2){for(const sd of[-1,1])add(sd*5.4,3.5,1.6,1.6,1,1,0)}
- else if(gk===3){for(const sd of[-1,1])add(sd*2.95,3.5,.75,3.2,1,0,1)}
+const gkind=t=>ih(t.key,2,1301)<.22?3:(Math.floor(ih(t.i,7,1301)*8)+t.k*3+(ih(t.key,1,1301)<.3?1:0))%8;let gbCache=new Map();
+function gbeds(t){let b=gbCache.get(t.key);if(b)return b;b=[];const r=n=>ih(t.key,n,1310),gk=gkind(t),fs=t.fl/7,add=(off,u,rx,rz0,st,ed,sq)=>{const rz=rz0*Math.max(.6,fs);b.push({off,z:t.z0+u*fs,rx,rz,st,ed,sq,id:b.length,hue:r(40+b.length)})};
+ if(gk===0){for(const sd of[-1,1]){const rx=1+r(sd+2)*.7;add(sd*(1.65+rx),3.5,rx,3.1,0,r(sd+5)<.5?0:1,1);add(sd*(7+r(sd+8)*2.5),2+r(sd+11)*3,1.3+r(sd+14)*.7,1.3+r(sd+17)*.6,r(sd+20)<.5?3:2,0,0)}}
+ else if(gk===1){const sd=r(1)<.5?-1:1;add(sd*(8.5+r(2)*2),3.5,1.8,1.6,1,1,0);add(-sd*(9+r(3)*2),3.5,1.5,1.5,Math.floor(r(4)*4),0,0)}
+ else if(gk===2){for(const sd of[-1,1]){add(sd*5.4,3.5,1.6,1.6,1,1,0);add(sd*(9.6+r(sd+2)),3.5,1.4,1.7,Math.floor(r(sd+5)*4),Math.floor(r(sd+8)*2),0)}}
+ else if(gk===3){for(const sd of[-1,1]){add(sd*2.6,3.5,.75,3.2,1,0,1);add(sd*(6.5+r(sd+2)*2.5),3.5,1.5,1.7,Math.floor(r(sd+5)*4),Math.floor(r(sd+8)*2),0)}}
  else if(gk===4){const sd=r(1)<.5?-1:1;add(sd*(7+r(2)*2),3.5,1.9,1.9,2,0,0);add(-sd*(5+r(3)*2),2+r(4)*3,1.6,1.3,0,1,0)}
  else if(gk===5){for(let q=0;q<6;q++){const sd=q%2?1:-1;add(sd*(3.7+((q*5+Math.floor(r(6)*3))%3)*2.7+r(q+7)*.5),1.5+(q>>1)*2.1+r(q+13)*.5,1+r(q+19)*.8,.9+r(q+25)*.6,Math.floor(r(q+31)*4),Math.floor(r(q+37)*3),0)}}
  else if(gk===6){const sd=r(1)<.5?-1:1;add(sd*6.2,3.5,3.6,3,9,0,0);add(-sd*(4.6+r(2)),3.5,1.9,2.6,3,0,0)}
  else{for(const sd of[-1,1])add(sd*(6.3+r(sd+2)),3.5,3.6,3.2,4,2,1)}
  gbCache.set(t.key,b);return b}
 // how much of a bed lies under a spot: [mulch, gravel]
-let GB_m=0,GB_g=0;function gbedAt(x,z){GB_m=0;GB_g=0;const t=gardT(z);if(!t)return;const dp=Math.abs(x-path(z));if(t.k<t.kmax&&dp>2.1&&dp<13)GB_m=sstep(7.2,7.4,t.u)*(1-sstep(8.2,8.4,t.u));
+let GB_m=0,GB_g=0;function gbedAt(x,z){GB_m=0;GB_g=0;const t=gardT(z);if(!t)return;const dp=Math.abs(x-path(z));if(t.k<t.kmax&&dp>1.75&&dp<13)GB_m=sstep(t.fl-.9,t.fl-.7,t.u)*(1-sstep(gtierU(t,t.T-1)-.3,gtierU(t,t.T-1)-.1,t.u));
  for(const b of gbeds(t)){const dx=(x-path(b.z)-b.off)/b.rx,dz=(z-b.z)/b.rz,e=b.sq?Math.sqrt(Math.sqrt(dx*dx*dx*dx+dz*dz*dz*dz)):Math.hypot(dx,dz),v=1-sstep(.92,1.06,e);if(b.st===9)GB_g=Math.max(GB_g,v);else GB_m=Math.max(GB_m,v)}}
 let segCache=new Map();
 // places: stretches of the walk that each have their own trees, floor, growth and air
@@ -139,4 +142,4 @@ function cabin(j){let c=cabCache.get(j);if(c!==undefined)return c;c=null;const z
   if(H_wd>6){for(const o of[[2.5,2.5],[-2.5,2.5],[2.5,-2.5],[-2.5,-2.5]])y=Math.max(y,height(x+o[0],z+o[1]));const yaw=(sd>0?3.14159:0)+(ih(j,4,871)-.5)*1.5,fx=Math.cos(yaw),fz=-Math.sin(yaw),zp=z+fz*dist*.9+(ih(j,5,871)-.5)*3;
    c={x,z,y,yaw,sd,type:Math.floor(ih(j,6,871)*3)%3,sc:.72+ih(j,7,871)*.4,hue:ih(j,8,871),dx:x+fx*3.6*(.72+ih(j,7,871)*.4),dz:z+fz*3.6*(.72+ih(j,7,871)*.4),px:path(zp)+sd*1.5,pz:zp}}}
  cabCache.set(j,c);return c}
-const worldReset=()=>{pudCache=new Map();gbCache=new Map();gcum=[0];cabCache=new Map();SEG=Math.round(56-14*Math.min(1,Math.max(0,(WP.wfreq-.6)/.4)));segCache=new Map();placeCache=new Map();lmCache=new Map()};
+const worldReset=()=>{pudCache=new Map();gbCache=new Map();gcum=[0];gcumC=new Map();cabCache=new Map();SEG=Math.round(56-14*Math.min(1,Math.max(0,(WP.wfreq-.6)/.4)));segCache=new Map();placeCache=new Map();lmCache=new Map()};
