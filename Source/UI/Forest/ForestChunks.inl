@@ -258,7 +258,7 @@ ChunkP buildChunk (int cx, int cz)
         bool ok = true; for (auto& t : trees) if (std::hypot (t.x - x, t.z - z) < 2.2 + rad) ok = false;
         if (! ok) { R(); R(); R(); continue; }
         const int var = (int) std::floor (R() * 4), tty = TI.t[kind][var]; const int vz = &PL == &PLACES[7] ? (std::abs (x - path (z)) < 10 || vilD (x, z) < 3.5 ? 1 : 2) : 0;      // few thin trees inside the village, very tall ones close round it
-        const D tsc = rr (.8, 1.2) * thAt (z) * (vz == 1 ? .6 : vz == 2 ? 1.75 : 1), tq = (.35 + rad * .5) * std::min (tsc, 1.6), tby = std::min ({ hAt (x, z), hAt (x - tq, z), hAt (x + tq, z), hAt (x, z - tq), hAt (x, z + tq) }) - .05, tyaw = rr (0, 6.28), trk0 = std::min (9.0, R() / PL.tree), trk = vz == 1 ? (kind == 0 ? 9.0 : std::min (9.0, trk0 * 5)) : vz == 2 ? trk0 * .5 : &PL == &PLACES[13] ? gthin (trk0, x, z) : &PL == &PLACES[14] ? (skyZ (z) ? std::min (9.0, fthin (trk0, x, z) * 4) : fthin (trk0, x, z)) : &PL == &PLACES[12] && sprD (x, z) < 3.5 ? 9.0 : trk0;
+        const D tsc = rr (.8, 1.2) * thAt (z) * (vz == 1 ? .6 : vz == 2 ? 1.75 : 1), tq = (.35 + rad * .5) * std::min (tsc, 1.6), tby = std::min ({ hAt (x, z), hAt (x - tq, z), hAt (x + tq, z), hAt (x, z - tq), hAt (x, z + tq) }) - .05, tyaw = rr (0, 6.28), trk0 = std::min (9.0, R() / PL.tree), trk = vz == 1 ? (kind == 0 ? 9.0 : std::min (9.0, trk0 * 5)) : vz == 2 ? trk0 * .5 : &PL == &PLACES[13] ? gthin (trk0, x, z) : &PL == &PLACES[14] ? drC (x, z) ? 9.0 : (skyZ (z) ? std::min (9.0, fthin (trk0, x, z) * 4) : fthin (trk0, x, z)) : &PL == &PLACES[12] && sprD (x, z) < 3.5 ? 9.0 : trk0;
         trees.push_back ({ x, z, rad, tty, kind, var, tsc, tyaw, tby, trk });
         put (tty, { x, tby, z, tsc, tyaw, 1, (D) kind, 0, 0, trk, rr (.8, 1.15) });
         if (PL.n == "light festival" && std::abs (x - path (z)) > 9 && trk < 1 && ih (std::floor (x * 7), std::floor (z * 7), 1790) < .3)   // festival: some trees further back are lit from a lamp at their foot
@@ -839,7 +839,7 @@ ChunkP buildChunk (int cx, int cz)
         }
         if (isP (z, 14))   // light festival: sections of 12 m, each one display in its own colours; rows of small lights and a rope rail along the path; placed trees lit from the ground
         {
-            const D cy = std::cos (yw), sy = std::sin (yw), th = WQ.th; const int sk = (int) std::floor (zi / 12.0), u = zi - sk * 12, kd0 = fkind (sk), kd = skyZ (z) && (kd0 == 8 || sk % 2) ? -1 : kd0; const D fs = ih (sk, 4, 1530) < .5 ? -1 : 1;
+            const D cy = std::cos (yw), sy = std::sin (yw), th = WQ.th; const int sk = (int) std::floor (zi / 12.0), u = zi - sk * 12, kd0 = fkind (sk), kd = drC (path (z), z) || (skyZ (z) && (kd0 == 8 || sk % 2)) ? -1 : kd0; const D fs = ih (sk, 4, 1530) < .5 ? -1 : 1;
             auto O = [&] (D sd, D d, D dz = 0) { const D zz = z + dz; return std::array<D, 2> { path (zz) + sd * d * cy, zz - sd * d * sy }; };
             auto FL = [&] (D px, D py, D pz, D r, D h, D g) { LT ({ px, py, pz, r, h < 0 ? 3.0 : 8 + std::fmod (std::fmod (h, 1.0) + 1, 1.0) * .999, g, 0, .2 }); };
             auto TREE = [&] (D px, D pz, int kind, D sc, int n) -> D { const D ty = height (px, pz); if (H_wd < 1.2 || lmHit (px, pz, 7.5)) return -1e9; const D wd0 = H_wd, rb = .42 * sc * th; D lo = ty; lo = std::min (lo, height (px + rb, pz)); lo = std::min (lo, height (px - rb, pz)); lo = std::min (lo, height (px, pz + rb)); lo = std::min (lo, height (px, pz - rb)); H_wd = wd0; PUSH (TI.t[kind][(int) std::floor (ih (zi, n, 1511) * 4) % 4], { px, lo - .05, pz, sc * th, ih (zi, n, 1512) * 6.28, 1, (D) kind, 0, 0, ih (zi, n, 1513), 0, .85 + ih (zi, n, 1514) * .25 }); return ty; };
@@ -854,12 +854,12 @@ ChunkP buildChunk (int cx, int cz)
                 const int sf = (int) std::floor (ih (std::floor (sk / 2.0), 2, 1690) * 3) % 3;
                 if (sf && dn > 1.8) for (int q = 0; q < (sf == 1 ? 9 : 3); ++q) { const D px = x + (ih (zi, q, 1691) - .5) * (sf == 1 ? 2 : 1.5), pz = z + (ih (zi, q, 1692) - .5) * 1.1; PUSH (TI.paver[q % 2 ? 0 : 1], { px, height (px, pz) + .025, pz, (sf == 1 ? .24 : .34) + ih (zi, q, 1693) * .2, ih (zi, q, 1694) * 6.28, 1, 0, 0, 0, ih (zi, q, 1695), 0, .75 + ih (zi, q, 1696) * .4 }); }
             }
-            if (u == 0 && dn > 1.2 && ih (sk, 7, 1670) < .55 && ! skyZ (z))   // pictures drawn in light, all along the way
+            if (u == 0 && dn > 1.2 && ih (sk, 7, 1670) < .55 && ! skyZ (z) && kd >= 0)   // pictures drawn in light, all along the way
             {
                 const D sd = ih (zi, 1, 1670) < .5 ? -1 : 1; const auto o = O (sd, 3.6 + ih (zi, 2, 1670) * 2.4); const D hh = height (o[0], o[1]);
                 if (H_wd > .6) { const int k = (int) std::floor (ih (zi, 3, 1670) * 7) % 7; const bool th2 = ih (zi, 4, 1670) < .5 || fimmK (sk); const D h = th2 ? fhue (sk, 0) : ih (zi, 5, 1670), sc = 1.9 + ih (zi, 6, 1670) * .9; PUSH (k < 3 ? TI.fpic[k] : TI.f2[FPIC3 + k - 3], { o[0], hh, o[1], sc, yw + 3.14159 + sd * .6, 1, h, 1, 0, h1, 0, th2 ? .2 : .8 }); FL (o[0] - sd * 1.2 * cy, hh + 1.5 * sc, o[1] + sd * 1.2 * sy, 6.5, h, .6); }
             }
-            if ((u == 2 || u == 8) && kd != 2 && kd != 7 && kd < 8) { static const int TK[5] = { 2, 3, 3, 4, 0 }; const D sd = ((zi / 6) % 2 ? 1 : -1) * (ih (zi, 1, 1520) < .25 ? -1 : 1); const auto q = O (sd, 3.6 + ih (zi, 2, 1520) * 2.9); const D ty = TREE (q[0], q[1], TK[(int) std::floor (ih (zi, 3, 1520) * 5) % 5], 1.2 + ih (zi, 4, 1520) * .4, 5); if (ty > -1e8) { UP (q[0], q[1], ty, fhue (sk, u == 2 ? 0 : 1), sd); if (ih (zi, 6, 1520) < .4) { const D bs = (1.2 + ih (zi, 4, 1520) * .4) * th; PUSH (TI.f2[FBIRD], { q[0], ty + 2.5, q[1] - .8 * bs, 1.3, yw + 3.14159, 1, fhue (sk, u == 2 ? 1 : 0), 1, 0, h1, 0, .5 }); FL (q[0], ty + 2.5, q[1] - .8 * bs - .5, 3, fhue (sk, u == 2 ? 1 : 0), .6); } } }
+            if ((u == 2 || u == 8) && kd >= 0 && kd != 2 && kd != 7 && kd < 8) { static const int TK[5] = { 2, 3, 3, 4, 0 }; const D sd = ((zi / 6) % 2 ? 1 : -1) * (ih (zi, 1, 1520) < .25 ? -1 : 1); const auto q = O (sd, 3.6 + ih (zi, 2, 1520) * 2.9); const D ty = TREE (q[0], q[1], TK[(int) std::floor (ih (zi, 3, 1520) * 5) % 5], 1.2 + ih (zi, 4, 1520) * .4, 5); if (ty > -1e8) { UP (q[0], q[1], ty, fhue (sk, u == 2 ? 0 : 1), sd); if (ih (zi, 6, 1520) < .4) { const D bs = (1.2 + ih (zi, 4, 1520) * .4) * th; PUSH (TI.f2[FBIRD], { q[0], ty + 2.5, q[1] - .8 * bs, 1.3, yw + 3.14159, 1, fhue (sk, u == 2 ? 1 : 0), 1, 0, h1, 0, .5 }); FL (q[0], ty + 2.5, q[1] - .8 * bs - .5, 3, fhue (sk, u == 2 ? 1 : 0), .6); } } }
             if (zi % 8 == 4) for (const D sd : { -1.0, 1.0 }) { const auto q = O (sd, 11 + ih (zi, sd + 2, 1525) * 4); const D hh = height (q[0], q[1]); if (H_wd > 0) FL (q[0], hh + 4.5, q[1], 10, fhue (sk, (zi >> 3) + (sd > 0 ? 1 : 0)), .5); }   // a wash of colour on the forest further back
             if (u == 6 && kd == 12)   // a great wide tree wound with warm lights, tubes of light and lanterns hanging from its boughs
             {
@@ -1255,6 +1255,16 @@ ChunkP buildChunk (int cx, int cz)
                 put (TI.boat, { x, w.wl - .07, z, .85 + ih (s, k, 905) * .3, yaw, 1, ih (s, k, 906), 0, 0, 0, .7 + ih (s, k, 907) * .4 });
                 const D bx = x + std::cos (yaw) * 1.04 * bs, bz = z - std::sin (yaw) * 1.04 * bs, by = w.wl - .07 + 1.2 * bs; put (TI.lantern, { bx, by, bz, .26, 0, 1, 0, 1, 0, 0, 0 }); LT ({ bx, by + .1, bz, 3.6, 3, .8, 0, .15 });
             }
+        }
+    }
+    // the drone clearing: open ground with a very large display flying overhead
+    {
+        const int sq = (int) std::floor (z0 / SEG);
+        for (int s = sq - 3; s <= sq + 2; ++s)
+        {
+            if (! fdrSeg (s)) continue; const D dz = s * SEG + SEG + 6, dx = path (dz); if (! inC (dx, dz)) continue; const D dy = height (dx, dz) + 20;
+            for (int i = 0; i < 1600; ++i) PUSH (TI.f2[FDRONE], { dx, dy, dz, .36, 0, 1, 0, 1, 1600, (i + .5) / 1600, 0, 1 });
+            for (int e = 0; e < 5; ++e) LT ({ dx + std::cos (e * 1.2566) * 9, dy - 17, dz - 16 + std::sin (e * 1.2566) * 9, 15, 5, .3, 0, .2 });
         }
     }
     // the festival lake: works of light afloat along the shore walk, many small lights and lilies on the water
