@@ -44,8 +44,16 @@ enum { cNone, cGrass, cMush, cFern, cShrub, cFlower, cRock, cLog };
 static D placeAmount (const Place& p, int f) { switch (f) { case cGrass: return p.grass; case cMush: return p.mush; case cFern: return p.fern; case cShrub: return p.shrub; case cFlower: return p.flower; case cRock: return p.rock; case cLog: return p.log; default: return 1; } }
 const int PLANTK[NP][9] = { { 2, 1, 0, 1, 2, 1, 2, 1, 1 }, { 0, 0, 0, 1, 3, 2, 1, 1, 0 }, { 1, 5, 0, 0, 3, 1, 2, 0, 0 }, { 3, 0, 0, 3, 2, 0, 0, 5, 3 }, { 2, 2, 0, 0, 2, 0, 1, 1, 3 },
                             { 0, 1, 0, 1, 4, 3, 2, 0, 0 }, { 1, 0, 3, 4, 1, 0, 0, 1, 3 }, { 2, 3, 0, 0, 2, 1, 2, 0, 1 }, { 3, 1, 2, 2, 2, 0, 1, 3, 3 }, { 3, 0, 0, 1, 3, 2, 0, 4, 2 },
-                            { 2, 3, 0, 0, 3, 2, 1, 1, 1 }, { 3, 0, 0, 1, 3, 1, 0, 4, 2 }, { 3, 1, 3, 3, 2, 0, 0, 3, 3 }, { 3, 3, 0, 0, 3, 0, 0, 1, 2 }, { 3, 1, 1, 1, 3, 0, 1, 3, 2 } };
+                            { 2, 3, 0, 0, 3, 2, 1, 1, 1 }, { 3, 0, 0, 1, 3, 1, 0, 4, 2 }, { 3, 1, 3, 3, 2, 0, 0, 3, 3 }, { 3, 3, 0, 0, 3, 0, 0, 1, 2 }, { 3, 1, 1, 1, 3, 0, 1, 3, 2 }, { 3, 1, 3, 2, 2, 0, 1, 3, 3 } };
 struct MorePicks { int tree = 0, cap = 0; D size = 1, sizevar = .5, mh = 1, th = 1, capw[8] = { 1, 1, 1, 1, 1, 1, 1, 1 }; } WQ;
+// how tall trees stand at z: with places geometry on, the tallest by the great lakes
+D thAt (D z)
+{
+    const D th = WQ.th; if (! WP.pgeo) return th;
+    const int s0 = (int) std::floor (z / SEG); D f = 0;
+    for (int s = s0 - 4; s <= s0 + 4; ++s) { const Water& w = *waterSeg (s); if (w.on && w.big == 4) f = std::max (f, 1 - sstep (w.rz + 4, w.rz + 24, std::abs (z - w.zc))); }
+    return mix (th, std::max (th, 1.8), f);
+}
 // which cap kind a random number picks, by the amounts set for each kind (all zero = all alike)
 int capK (D u) const
 {
@@ -242,7 +250,7 @@ ChunkP buildChunk (int cx, int cz)
         if (std::abs (x - path (z)) < 1.5 + rad || W[w + 2] < .7 + rad * .5 || lmHit (x, z, 7.5) || vilD (x, z) < 1 + rad) { R(); R(); R(); continue; }
         bool ok = true; for (auto& t : trees) if (std::hypot (t.x - x, t.z - z) < 2.2 + rad) ok = false;
         if (! ok) { R(); R(); R(); continue; }
-        const int var = (int) std::floor (R() * 4), tty = TI.t[kind][var]; const D tby = hAt (x, z) - .05, tsc = rr (.8, 1.2) * WQ.th, tyaw = rr (0, 6.28), trk0 = std::min (9.0, R() / PL.tree), trk = &PL == &PLACES[7] ? vthin (trk0, x, z) : &PL == &PLACES[13] ? gthin (trk0, x, z) : &PL == &PLACES[14] ? fthin (trk0, x, z) : &PL == &PLACES[12] && sprD (x, z) < 3.5 ? 9.0 : trk0;
+        const int var = (int) std::floor (R() * 4), tty = TI.t[kind][var]; const D tby = hAt (x, z) - .05, tsc = rr (.8, 1.2) * thAt (z), tyaw = rr (0, 6.28), trk0 = std::min (9.0, R() / PL.tree), trk = &PL == &PLACES[7] ? vthin (trk0, x, z) : &PL == &PLACES[13] ? gthin (trk0, x, z) : &PL == &PLACES[14] ? fthin (trk0, x, z) : &PL == &PLACES[12] && sprD (x, z) < 3.5 ? 9.0 : trk0;
         trees.push_back ({ x, z, rad, tty, kind, var, tsc, tyaw, tby, trk });
         put (tty, { x, tby, z, tsc, tyaw, 1, (D) kind, 0, 0, trk, rr (.8, 1.15) });
     }
@@ -254,15 +262,15 @@ ChunkP buildChunk (int cx, int cz)
         if (t.trk > WP.treeD || R2() > .8) continue;
         const D ih2 = R2(), ir = R2(), ia = R2() * 6.28, rd = t.rad * .55 + .5; const int q = R2() < .5 ? 0 : 1; const D s1 = R2(), s2 = R2();
         PUSH (TI.iv[t.kind][t.var][q], { t.x, t.by, t.z, t.sc, t.yaw, 1, ih2, 1, 0, s1, ir, s2 });
-        LT ({ t.x + std::cos (ia) * rd, t.by + 1.3 * WQ.th, t.z + std::sin (ia) * rd, 3.4, 7 + ih2 * .999, .38, ir, .5 });
-        LT ({ t.x - std::cos (ia) * rd, t.by + 3.8 * WQ.th, t.z - std::sin (ia) * rd, 3.6, 7 + ih2 * .999, .3, ir, .5 });
+        LT ({ t.x + std::cos (ia) * rd, t.by + 1.3 * thAt (t.z), t.z + std::sin (ia) * rd, 3.4, 7 + ih2 * .999, .38, ir, .5 });
+        LT ({ t.x - std::cos (ia) * rd, t.by + 3.8 * thAt (t.z), t.z - std::sin (ia) * rd, 3.6, 7 + ih2 * .999, .3, ir, .5 });
     }
     if (WP.tmush > 0) for (auto& t : trees)
     {
         if (t.trk > WP.treeD) continue;
         const Shape& m = MESH[(size_t) t.ty]; const D sc = t.sc, cy = std::cos (t.yaw), sy = std::sin (t.yaw);
         int nc = 0; if (R2() < WP.tmush * .8) nc = 1 + (int) std::floor (R2() * (.6 + WP.tmush * 2.6));
-        const D hmax = std::min (5.5 * WQ.th, m.H * sc * .55);
+        const D hmax = std::min (5.5 * thAt (t.z), m.H * sc * .55);
         for (int q = 0; q < nc; ++q)
         {
             const int kind = (int) std::floor (R2() * 4); const D hue = R2(), big = t.kind == 0 ? 1.5 : 1; D wa = r2 (0, 6.28); D h = r2 (.45, hmax * .75);
@@ -325,7 +333,7 @@ ChunkP buildChunk (int cx, int cz)
         if (R() < .04 + .6 * W[wAt (t.x, t.z) + 1] && t.trk <= WP.treeD)
         {
             const D a = rr (0, 6.28), d = rr (1.2, 3), x = t.x + std::cos (a) * d, z = t.z + std::sin (a) * d;
-            if (std::abs (x - path (z)) > .8) { const D top = hAt (x, z) + rr (6, 9) * WQ.th, low = hAt (x, z) + rr (1.6, 3.2), rk = .35 + R() * .65; vine (x, z, top, low, rk); }
+            if (std::abs (x - path (z)) > .8) { const D top = hAt (x, z) + rr (6, 9) * thAt (z), low = hAt (x, z) + rr (1.6, 3.2), rk = .35 + R() * .65; vine (x, z, top, low, rk); }
             else { R(); R(); R(); }
         }
     }
@@ -524,9 +532,9 @@ ChunkP buildChunk (int cx, int cz)
         else if (wn && dn < 1.6 && (wn->pond || wn->big))
         {
             const D py = std::max (g + .06, wn->wl + .12 - std::max (0.0, dn) * .2); put (TI.plank, { x, py, z, 1, yw, 1, 0, 0, 0, 0, .75 + h1 * .3 });
-            if (wn->big == 4 && dn < -1 && zi % 8 == 0)
+            if (wn->big == 4 && dn < (wn->bw ? 0 : -1) && zi % 8 == 0)
             {
-                const D sd = (zi / 8) % 2 ? 1 : -1, lx = x + sd * .44 * std::cos (yw), lz = z - sd * .44 * std::sin (yw);
+                const D sd = wn->bw ? wn->side : (zi / 8) % 2 ? 1 : -1, lx = x + sd * .44 * std::cos (yw), lz = z - sd * .44 * std::sin (yw);
                 put (TI.lantern, { lx, py + .03, lz, .3, 0, 1, 0, 1, 0, 0, 0 }); LT ({ lx, py + .25, lz, 3.4, 3, .75, 0, .15 });
             }
         }
@@ -539,7 +547,7 @@ ChunkP buildChunk (int cx, int cz)
         if (wn && wn->fest && dn < 1.6 && dk <= -1e8) { const D py = std::max (g + .06, wn->wl + .12 - std::max (0.0, dn) * .2), hu = std::fmod (zi * .083, 1.0); for (const D sd : { -1.0, 1.0 }) PUSH (TI.fstake, { x + sd * .5 * std::cos (yw), py - .08, z - sd * .5 * std::sin (yw), .9, 0, 1, hu, 1, 0, h1, 0, 0 }); if (zi % 2 == 0) LT ({ x, py + .3, z, 2.4, 8 + hu * .999, .5, 0, .2 }); }      // the festival's bridges: a row of small lights of every colour along both edges
         // strings of bulbs on slim posts over bridges and some boardwalks: a pair of posts every 6 m, strings along both sides and one across
         {
-            const bool onB = dk > -1e8, onW = ! onB && wn && dn < 1.6 && (wn->pond || wn->big) && (wn->fest || ih (std::floor (wn->zc), 7, 1101) < .6);
+            const bool onB = dk > -1e8, onW = ! onB && wn && dn < 1.6 && (wn->pond || wn->big) && wn->big != 4 && (wn->fest || ih (std::floor (wn->zc), 7, 1101) < .6);
             if ((onB || onW) && ((zi % 6) + 6) % 6 == 0)
             {
                 const D hw = onB ? .86 : .5, by = onB ? dk + .3 : std::max (g + .06, wn->wl + .12 - std::max (0.0, dn) * .2), cy = std::cos (yw), sy = std::sin (yw);
@@ -982,7 +990,7 @@ ChunkP buildChunk (int cx, int cz)
             const Water& w = *waterSeg (s); if (! w.on || w.big != 4) continue;
             for (int k = 0; k < 3; ++k)
             {
-                const bool moor = k < 1; const D z = w.zc + ((k + ih (s, k, 901)) / 3 - .5) * w.rz * 1.5, sd = ih (s, k, 902) < .5 ? -1 : 1, X = moor ? sd * 1.75 : sd * (3.5 + ih (s, k, 903) * (w.rx - 6)), x = path (z) + X;
+                const bool moor = k < 1; const D z = w.zc + ((k + ih (s, k, 901)) / 3 - .5) * w.rz * 1.5, sd = ih (s, k, 902) < .5 ? -1 : 1, X = w.bw ? w.side * (moor ? 1.75 : 3.5 + ih (s, k, 903) * 16) : moor ? sd * 1.75 : sd * (3.5 + ih (s, k, 903) * (w.rx - 6)), x = path (z) + X;
                 if (x < x0 || x >= x0 + CS || z < z0 || z >= z0 + CS || w.dist (x, z) > -1.6) continue;
                 const D yaw = moor ? std::atan2 (path (z + .5) - path (z - .5), 1) + 1.5708 + (ih (s, k, 904) - .5) * .3 : ih (s, k, 904) * 6.28, bs = .85 + ih (s, k, 905) * .3;
                 put (TI.boat, { x, w.wl - .07, z, .85 + ih (s, k, 905) * .3, yaw, 1, ih (s, k, 906), 0, 0, 0, .7 + ih (s, k, 907) * .4 });
@@ -1219,7 +1227,7 @@ std::vector<std::pair<int, int>> chunkSet (D camZ)
         const D px = path (cz * CS + CS / 2.0); D hw = 27 * wideK;
         {
             const D zm = cz * CS + CS / 2.0; const int s5 = (int) std::floor (zm / SEG);
-            for (int q = s5 - 3; q <= s5 + 3; ++q) { if (q < 1) continue; const Water& w = *waterSeg (q); if (w.on && (w.big == 4 || w.fest) && std::abs (zm - w.zc) < w.rz + 16) hw = (w.fest ? 42 : 38) * wideK; }
+            for (int q = s5 - 3; q <= s5 + 3; ++q) { if (q < 1) continue; const Water& w = *waterSeg (q); if (w.on && (w.big == 4 || w.fest) && std::abs (zm - w.zc) < w.rz + 16) hw = (w.fest ? 42 : 46) * wideK; }
         }
         for (int cx = (int) std::floor ((px - hw) / CS); cx <= (int) std::floor ((px + hw) / CS); ++cx) keys.push_back ({ cx, cz });
     }

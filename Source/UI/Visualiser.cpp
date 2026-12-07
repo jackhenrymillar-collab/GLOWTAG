@@ -3549,6 +3549,7 @@ struct Visualiser::Draw
             case 12: arc (0.0f, 9.0f, 11.0f, 17.0f, 3.1416f, 6.2832f, 16); arc (1.0f, 9.0f, 7.5f, 12.0f, 3.3f, 6.2832f, 12); arc (-1.5f, 9.0f, 9.0f, 14.5f, 3.1416f, 6.0f, 12); dome (0.0f, 6.0f, 3.5f, 3.0f); stem (0.0f, 6.0f, 0.7f); break;      // root tunnels: roots over the path, a little cap inside
             case 13: arc (0.0f, 5.0f, 12.0f, 4.5f, 0.0f, 6.2832f, 18); arc (0.0f, 5.5f, 6.0f, 2.0f, 0.0f, 6.2832f, 12); for (float d : { -5.0f, 0.5f, 6.0f }) { Line l; for (int j = 0; j <= 8; ++j) { const float t = (float) j / 8.0f; l.push_back ({ x + d + std::sin (t * 6.0f + d) * 1.6f, y - 1.0f - 10.0f * t }); } out.push_back (std::move (l)); } break;      // springs: a clear pool with steam rising
             case 15: round (0.0f, -3.0f, 6.5f); L ({ { 0.0f, 9.0f }, { 0.0f, 3.5f } }); for (float d : { -9.0f, -4.5f, 4.5f, 9.0f }) { L ({ { d, -9.0f }, { d, -9.0f + (d < 0.0f ? 5.0f : 7.0f) - std::abs (d) * 0.3f } }); arc (d, 6.0f, 1.2f, 1.2f, 0.0f, 6.2832f, 8); } break;      // light festival: a tree, lights hung beside it and set in the ground
+            case 16: L ({ { -12.0f, 3.0f }, { 12.0f, -3.0f } }); L ({ { -12.0f, -1.5f }, { 12.0f, -7.5f } }); for (int k = 0; k < 6; ++k) { const float d = -10.0f + (float) k * 4.0f; L ({ { d, 3.0f - (d + 12.0f) * 0.25f }, { d, -1.5f - (d + 12.0f) * 0.25f } }); } for (float d : { -6.0f, 6.0f }) arc (d, 0.2f - (d + 12.0f) * 0.25f, 1.1f, 1.1f, 0.0f, 6.2832f, 8); for (float d : { 6.0f, 9.0f }) { Line l; for (int j = 0; j <= 12; ++j) l.push_back ({ x - 10.0f + (float) j * 1.7f, y + d - (float) j * 0.3f + std::sin ((float) j * 1.0f) * 0.9f }); out.push_back (std::move (l)); } break;      // boardwalk: boards along the shore, lanterns on them, water beside
             default: arc (0.0f, 9.0f, 9.0f, 16.0f, 3.1416f, 6.2832f, 14); for (float d : { -6.0f, 0.0f, 6.0f }) { L ({ { d, 9.0f }, { d, 4.0f } }); arc (d, 2.5f, 1.6f, 1.6f, 0.0f, 6.2832f, 8); } L ({ { -12.0f, 9.0f }, { 12.0f, 9.0f } }); break;      // gardens: an arch over a row of flowers
         }
         else if (key == C::fshape)
@@ -3820,7 +3821,7 @@ struct Visualiser::Draw
                 y = fWords ("creeks", C::fwater, { "crossing", "back", "left", "right", "braided", "widening" }, x, y, w, c, { 7, 8, 9, 10, 11, 12 }) + 6.0f;
                 bigDrags ({ F::f_wfreq, F::f_wbig, F::f_lily, F::f_wmist }, x, y, w, c);
                 break;
-            case 4: y = fPics ("place", C::fplace, { "as they come", "grove", "pine hollow", "clearing", "fern gully", "giant grove", "boulders", "swamp", "village", "pools", "tree tunnel", "ruins", "root tunnels", "springs", "gardens", "light festival" }, x, y, w, 5) - 14.0f; fWords ("places geometry (a place may set its own water and such)", C::fpgeo, { "on", "off" }, x, y + 22.0f, w, c); break;
+            case 4: y = fPics ("place", C::fplace, { "as they come", "grove", "pine hollow", "clearing", "fern gully", "giant grove", "boulders", "swamp", "village", "pools", "tree tunnel", "ruins", "root tunnels", "springs", "gardens", "light festival", "boardwalk" }, x, y, w, 5) - 14.0f; fWords ("places geometry (a place may set its own water and such)", C::fpgeo, { "on", "off" }, x, y + 22.0f, w, c); break;
             case 5: stage ("in the air", x, y); y = bigDrags ({ F::f_spores, F::f_leaves, F::f_flies, F::f_fog }, x, y + 12.0f, w, c); break;
             case 6:
                 stage ("the night", x, y); y = bigDrags ({ F::f_moon, F::f_dark, F::f_stars, F::f_glow }, x, y + 12.0f, w, c);
@@ -4416,7 +4417,7 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     for (int k = F::whue; k <= F::wtshift; ++k) fader ("inkwell", k);
     for (int k = F::f_gill; k <= F::f_sharp; ++k) fader ("forest", k);
     choice ("forest", "look", C::flook, 5); choice ("forest", "form", C::fform, 6); choice ("forest", "caps", C::fcap, 9); choice ("forest", "trees", C::ftree, 8);
-    choice ("forest", "water", C::fwater, 17); choice ("forest", "place", C::fplace, 16); choice ("forest", "places geometry", C::fpgeo, 2); choice ("forest", "sharpness", C::fqual, 6); choice ("forest", "picture shape", C::fshape, 4);
+    choice ("forest", "water", C::fwater, 17); choice ("forest", "place", C::fplace, 17); choice ("forest", "places geometry", C::fpgeo, 2); choice ("forest", "sharpness", C::fqual, 6); choice ("forest", "picture shape", C::fshape, 4);
     choice ("forest", "mushrooms pulse", C::fpulse1, 4); choice ("forest", "small plants pulse", C::fpulse2, 4); choice ("forest", "ivy and roots pulse", C::fpulse3, 4);
     choice ("forest", "vines and lanterns pulse", C::fpulse4, 4); choice ("forest", "embers pulse", C::fpulse5, 4);
     choice ("forest", "rim with", C::fwith1, 5); choice ("forest", "spots with", C::fwith2, 5); choice ("forest", "cap with", C::fwith3, 5); choice ("forest", "gills with", C::fwith4, 5);

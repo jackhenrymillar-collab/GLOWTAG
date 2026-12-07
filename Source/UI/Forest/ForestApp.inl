@@ -137,7 +137,7 @@ Env ENV()
 std::vector<float> worldKey, appliedKey; D regenAt = -1; bool started = false;
 std::vector<float> keyNow() const
 {
-    return { V.ptheme, V.wbig, V.lm, V.plen, V.trees, V.logs, V.hills, V.mounds, V.wind, V.wfreq, V.wmix, V.size, V.sizevar, V.tmush, V.clog, V.mheight, V.theight, V.capw0, V.capw1, V.capw2, V.capw3, V.capw4, V.capw5, V.capw6, V.capw7, (float) form, (float) capKind, (float) treeKind, (float) wpick, (float) placeLock };
+    return { V.ptheme, V.wbig, V.lm, V.plen, V.trees, V.logs, V.hills, V.mounds, V.wind, V.wfreq, V.wmix, V.size, V.sizevar, V.tmush, V.clog, V.mheight, V.theight, V.capw0, V.capw1, V.capw2, V.capw3, V.capw4, V.capw5, V.capw6, V.capw7, (float) form, (float) capKind, (float) treeKind, (float) wpick, (float) placeLock, (float) WP.pgeo };
 }
 unsigned int step (const Params& p, D dt, int outW, int outH)
 {
