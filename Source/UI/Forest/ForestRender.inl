@@ -37,10 +37,34 @@ bool makeTextures()
 
 // ---- the shapes and the pieces of forest on the card
 GLuint lightBuf = 0, lightVAO = 0, terrainIB = 0, zeroInst = 0; int lightCount = 0;
+std::vector<ShapeGL> farGL;         // trees far ahead: the same shape without its small leaves
+const D FARZ = 44;
 std::vector<int> ORD, lodOf; std::vector<uint8_t> isG, isFlower, smallP, shadowSkip, flyCode, isMush, isLod;
 void makeMeshes()
 {
-    for (auto& s : MESH) makeMesh (s.gl, s.verts, s.nv, s.idx, s.ni, s.wide);
+    farGL.assign (MESH.size(), ShapeGL {});
+    for (size_t k = 0; k < MESH.size(); ++k)
+    {
+        auto& s = MESH[k]; makeMesh (s.gl, s.verts, s.nv, s.idx, s.ni, s.wide);
+        float r2 = 0, hy = 0; for (uint32_t q = 0; q < s.nv; ++q) { const float* v = s.verts + (size_t) q * 12; r2 = std::max (r2, v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); hy = std::max (hy, std::abs (v[1])); }
+        s.rad = std::sqrt (r2); s.hgt = hy;
+        // A far tree is drawn without its small leaves: from there the big leaf cards have already taken their place.
+        const std::string& nm = s.name;
+        if (nm.size() == 3 && nm[0] == 't' && nm[1] >= '0' && nm[1] <= '9')
+        {
+            std::vector<uint32_t> I; I.reserve (s.ni);
+            auto ix = [&] (uint32_t q) { if (s.wide) { uint32_t v; std::memcpy (&v, (const uint8_t*) s.idx + (size_t) q * 4, 4); return v; } uint16_t v; std::memcpy (&v, (const uint8_t*) s.idx + (size_t) q * 2, 2); return (uint32_t) v; };
+            auto small = [&] (uint32_t vi) { const float* v = s.verts + (size_t) vi * 12; const float lr = v[9] - std::floor (v[9]); return v[8] > .5f && v[8] < 1.5f && lr > .5f; };
+            for (uint32_t q = 0; q + 2 < s.ni; q += 3) { const uint32_t a = ix (q), b = ix (q + 1), c = ix (q + 2); if (small (a) && small (b) && small (c)) continue; I.push_back (a); I.push_back (b); I.push_back (c); }
+            if (I.size() < s.ni)
+            {
+                ShapeGL& m = farGL[k]; glGenVertexArrays (1, &m.vao); glBindVertexArray (m.vao); glBindBuffer (GL_ARRAY_BUFFER, s.gl.vb); meshAttribs();
+                glGenBuffers (1, &m.ib); glBindBuffer (GL_ELEMENT_ARRAY_BUFFER, m.ib); glBufferData (GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr) (I.size() * 4), I.data(), GL_STATIC_DRAW);
+                glGenBuffers (1, &m.inst); glBindBuffer (GL_ARRAY_BUFFER, m.inst); instAttribs();
+                glBindVertexArray (0); m.n = (int) I.size(); m.type = GL_UNSIGNED_INT; m.count = 0;          // m.vb stays 0: the corners belong to the near shape
+            }
+        }
+    }
     meshBytes.clear(); meshBytes.shrink_to_fit(); for (auto& s : MESH) { s.verts = nullptr; s.idx = nullptr; }
     glGenBuffers (1, &lightBuf); glGenVertexArrays (1, &lightVAO); glBindVertexArray (lightVAO); glBindBuffer (GL_ARRAY_BUFFER, lightBuf);
     for (int i = 0; i < 2; ++i) { glEnableVertexAttribArray ((GLuint) i); glVertexAttribPointer ((GLuint) i, 4, GL_FLOAT, GL_FALSE, 32, (const void*) (intptr_t) (i * 16)); glVertexAttribDivisor ((GLuint) i, 1); }
@@ -82,13 +106,13 @@ void freeChunk (Chunk& c) { if (c.gl.vao) glDeleteVertexArrays (1, &c.gl.vao); i
 void drawTerrain (const Chunk& c) { glBindVertexArray (c.gl.vao); glDrawElementsInstanced (GL_TRIANGLES, CR * CR * 6, GL_UNSIGNED_SHORT, nullptr, 1); }
 
 std::map<std::pair<int, int>, ChunkP> chunks;         // keyed (cz, cx)
-bool mergeDirty = false; D mergeG = 1, mergeZ = -1e9, GDENS = 1; std::vector<float> mergeBuf;
+bool mergeDirty = false; D mergeG = 1, mergeZ = -1e9, GDENS = 1; std::vector<float> mergeBuf, mergeFar;
 void mergeInstances (D camZ, bool moveOnly = false)
 {
     mergeZ = camZ; mergeG = GDENS; const D gB = mergeG + .06;
     for (int t = 0; t < NT; ++t)
     {
-        const size_t ti = (size_t) t; const bool grassy = isG[ti] || isFlower[ti], mush = isMush[ti]; if (moveOnly && ! grassy && ! mush) continue;
+        const size_t ti = (size_t) t; const bool grassy = isG[ti] || isFlower[ti], mush = isMush[ti], hasFar = farGL[ti].vao != 0; if (moveOnly && ! grassy && ! mush && ! hasFar) continue;
         const bool lod = isLod[ti]; const size_t src = (size_t) lodOf[ti]; auto& a = mergeBuf; a.clear();
         for (auto& kv : chunks)
         {
@@ -110,9 +134,14 @@ void mergeInstances (D camZ, bool moveOnly = false)
                     a.insert (a.end(), p.begin() + (long) i, p.begin() + (long) i + 12);
                 }
             }
+            else if (hasFar)
+            {
+                for (size_t i = 0; i < p.size(); i += 12) { auto& to = p[i + 2] - camZ > FARZ ? mergeFar : a; to.insert (to.end(), p.begin() + (long) i, p.begin() + (long) i + 12); }
+            }
             else a.insert (a.end(), p.begin(), p.end());
         }
         setInst (MESH[ti].gl, a.data(), a.size());
+        if (hasFar) { setInst (farGL[ti], mergeFar.data(), mergeFar.size()); mergeFar.clear(); }
     }
     if (moveOnly) return;
     std::vector<float> L; for (auto& kv : chunks) L.insert (L.end(), kv.second->lights.begin(), kv.second->lights.end());
@@ -331,7 +360,7 @@ void drawScene (const std::vector<float>& dens, bool shadow)
     {
         const size_t i = (size_t) t; if (shadow && shadowSkip[i]) continue;
         const D d = dens[(size_t) lodOf[i]]; if (d <= 0) continue;
-        U ("uDens", d); U ("uFar", isG[i] || isFlower[i] ? 56 : 0); drawMesh (MESH[i].gl);
+        U ("uDens", d); U ("uFar", isG[i] || isFlower[i] ? 56 : 0); drawMesh (MESH[i].gl); drawMesh (farGL[i]);
     }
 }
 
@@ -357,7 +386,7 @@ void draw (int w, int h)
         const M4 lv = m4::look (v3::add (c, v3::mul (moonD, 90)), c, { 0, 1, 0 }), lp = m4::ortho (-40, 40, -40, 40, 10, 190), lvp = m4::mul (lp, lv);
         shM = m4::mul (M4 { .5f, 0, 0, 0, 0, .5f, 0, 0, 0, 0, .5f, 0, .5f, .5f, .5f, 1 }, lvp);
         target (fSh); glEnable (GL_DEPTH_TEST); glDepthMask (GL_TRUE); glDisable (GL_BLEND); glClear (GL_DEPTH_BUFFER_BIT); glEnable (GL_POLYGON_OFFSET_FILL); glPolygonOffset (2, 4);
-        use (PR.sh); U ("uZMax", 74); U ("uVP", lvp); U ("uT", t); U ("uSway", E.sway); U ("uCam", CAM.pos); UT ("uC", texC); U ("uFar", 0);
+        use (PR.sh); U ("uCull", 0); U ("uZMax", 74); U ("uVP", lvp); U ("uT", t); U ("uSway", E.sway); U ("uCam", CAM.pos); UT ("uC", texC); U ("uFar", 0);
         drawScene (E.dens, true); glDisable (GL_POLYGON_OFFSET_FILL);
     }
     // surfaces
@@ -372,12 +401,21 @@ void draw (int w, int h)
     };
     use (PR.obj); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); U ("uSway", E.sway); UT ("uA", texA); UT ("uN", texN); UT ("uC", texC); U ("uCapDark", E.capDark); U ("uGill", V.gill * 3); U ("uRim", V.rim); U ("uSpots", V.spots * E.spotK);
     U ("uCapGlow", V.cap * 2.2 + E.capGlow); U ("uMoss", V.moss); U ("uFlowerGlow", E.flowerGlow); U ("uDew", V.dew * 1.4); pal(); wv();
-    U ("uTerrain", 0); U ("uDens", 1); U ("uFar", 0); U ("uFly", 0);
+    U ("uTerrain", 0); U ("uDens", 1); U ("uFar", 0); U ("uFly", 0); U ("uCull", 0);
     if (V.roots > 0) for (auto& kv : chunks) { const Chunk& c = *kv.second; if (c.gl.roots.vao && c.cz * CS + CS > CAM.pos[2] - 3) drawMesh (c.gl.roots); }
+    {
+        // what lies wholly outside the view to the left, to the right or behind is left out before any work is done on it
+        auto pl = [&] (const char* n, D sg, bool side)
+        {
+            D a[4]; for (size_t j = 0; j < 4; ++j) a[j] = VP[j * 4 + 3] + (side ? sg * VP[j * 4] : 0);
+            const D l = std::max (1e-9, std::sqrt (a[0] * a[0] + a[1] * a[1] + a[2] * a[2])); U (n, { a[0] / l, a[1] / l, a[2] / l, a[3] / l });
+        };
+        pl ("uPlA", 1, true); pl ("uPlB", -1, true); pl ("uPlC", 0, false); U ("uCull", 1);
+    }
     for (int tyi : ORD)
     {
         const size_t i = (size_t) tyi; const D d = E.dens[(size_t) lodOf[i]]; if (d <= 0) continue;
-        U ("uDens", d); U ("uFar", isG[i] || isFlower[i] ? 56 : smallP[i] ? 75 : 0); U ("uFly", flyCode[i]); drawMesh (MESH[i].gl);
+        U ("uDens", d); U ("uFar", isG[i] || isFlower[i] ? 56 : smallP[i] ? 75 : 0); U ("uFly", flyCode[i]); U ("uRad", MESH[i].rad); U ("uH", MESH[i].hgt); drawMesh (MESH[i].gl); drawMesh (farGL[i]);
     }
     use (PR.ter); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("uA", texA); UT ("uN", texN); U ("uRelief", V.relief); U ("uPom", Q.pom); U ("uMossAmt", V.moss); pal(); U ("uTerrain", 1);
     for (auto& kv : chunks) { const Chunk& c = *kv.second; if (c.cz * CS + CS < CAM.pos[2] - 3) continue; drawTerrain (c); }

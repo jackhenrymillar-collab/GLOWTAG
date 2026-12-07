@@ -14,6 +14,7 @@ struct Shape                       // one fixed shape from the baked file
     D R = 0, ys = 0, H = 0, FL[3] = { 0, 0, 0 };
     std::vector<std::array<D, 4>> TP;
     const float* verts = nullptr; const void* idx = nullptr; uint32_t nv = 0, ni = 0; bool wide = false;
+    float rad = 0, hgt = 0;         // how far its corners reach from its foot, and how high: for leaving out what is outside the view
     ShapeGL gl;
     std::array<D, 3> trunk (D y, D an) const
     {

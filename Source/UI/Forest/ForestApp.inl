@@ -142,8 +142,17 @@ std::vector<float> keyNow() const
 {
     return { V.ptheme, V.wbig, V.lm, V.plen, V.trees, V.logs, V.hills, V.mounds, V.wind, V.wfreq, V.wmix, V.size, V.sizevar, V.tmush, V.clog, V.mheight, V.theight, V.capw0, V.capw1, V.capw2, V.capw3, V.capw4, V.capw5, V.capw6, V.capw7, (float) form, (float) capKind, (float) treeKind, (float) wpick, (float) placeLock, (float) WP.pgeo };
 }
-unsigned int step (const Params& p, D dt, int outW, int outH)
+// On a screen that shows more than 75 pictures a second the forest is drawn for every second one and the picture
+// before is shown again in between: the walk is slow, and the card does half the work.
+D callRate = 60, heldDt = 0; float heldHit = 0; unsigned int lastPic = 0; int lastOutW = 0, lastOutH = 0; bool heldLast = false;
+unsigned int step (const Params& p0, D dt, int outW, int outH)
 {
+    callRate = callRate * .95 + (1 / std::max (dt, .001)) * .05;
+    if (lastPic != 0 && ! heldLast && callRate > 75 && outW == lastOutW && outH == lastOutH && started && ! chunks.empty())
+    {
+        heldLast = true; heldDt += dt; heldHit = std::max (heldHit, p0.hit); return lastPic;
+    }
+    Params p = p0; p.hit = std::max (p.hit, heldHit); dt += heldDt; heldDt = 0; heldHit = 0; heldLast = false; lastOutW = outW; lastOutH = outH;
     std::memcpy (&V, p.v, sizeof (V));
     look = std::min (std::max (p.look, 0), numLooks - 1); form = std::min (std::max (p.form, 0), numForms - 1); capKind = std::min (std::max (p.cap, 0), 8); treeKind = std::min (std::max (p.tree, 0), 7);
     const int oldPick = wpick; wpick = std::min (std::max (p.water, 0), 16); placeLock = std::min (std::max (p.place, 0), NP); WP.pgeo = p.placeGeometry ? 1 : 0;
@@ -171,6 +180,6 @@ unsigned int step (const Params& p, D dt, int outW, int outH)
     int h = std::max (64, (int) jsRound (base * k)), w = std::min (8192, std::max (64, (int) jsRound (h * aspect)));
     if (quality == 5 || (std::abs (h - oh) <= 2 && std::abs (w - ow) <= 2)) { w = ow; h = oh; }
     draw (w, h);
-    return present (ow, oh);
+    return lastPic = present (ow, oh);
 }
 int lastJumpPick = 0;

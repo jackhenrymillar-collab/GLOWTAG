@@ -100,6 +100,7 @@ void Scene::destroy()
     for (auto& kv : e.chunks) e.freeChunk (*kv.second);
     e.releaseWaters(); e.freeTargets(); e.freeOut();
     for (auto& s : e.MESH) e.freeMesh (s.gl);
+    for (auto& m : e.farGL) e.freeMesh (m);
     for (GLuint* t : { &e.texA, &e.texN, &e.texC, &e.wdTex, &e.shTex.id }) if (*t) glDeleteTextures (1, t);
     if (e.fSh.id) glDeleteFramebuffers (1, &e.fSh.id);
     for (GLuint* b : { &e.lightBuf, &e.terrainIB, &e.zeroInst }) if (*b) glDeleteBuffers (1, b);

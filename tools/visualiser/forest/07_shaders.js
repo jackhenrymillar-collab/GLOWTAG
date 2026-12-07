@@ -14,7 +14,7 @@ uniform mat4 uVP;
 #define UO
 uniform vec3 uO;
 #endif
-uniform float uT,uDens,uSway,uTerrain,uFly,uStartle;uniform vec3 uCam;uniform float uFar,uZMax;
+uniform float uT,uDens,uSway,uTerrain,uFly,uStartle;uniform vec3 uCam;uniform float uFar,uZMax,uCull,uRad,uH;uniform vec4 uPlA,uPlB,uPlC;
 out vec3 vW,vN;out vec2 vUV;out vec4 vE,vI;out float vH;
 float hq(float n){return fract(sin(n*127.1)*43758.5453);}
 vec3 dform(float m,float i,float N){float k=i*N,th=k*2.39996;const float R=9.;   // the shapes a drone display flies: a globe, a sunflower disc, three nested flowers, a double helix
@@ -33,6 +33,9 @@ vec3 dbig(float m,float i,float N,float t){float k=i*N,th=k*2.39996;const float 
 void main(){vec3 w,n;vI=vec4(iB.z,iB.w,iC.y,iC.w);vE=aE;vUV=aUV;vH=aP.y*iA.w;
  if(uTerrain>.5){w=aP;n=aN;}else{
   if(iC.z>uDens||(uZMax>0.&&!(aE.x>28.5&&aE.x<29.5&&aE.y>=8.&&iC.w>.5)&&(iA.z-uCam.z>uZMax||iA.z-uCam.z<-34.))){gl_Position=vec4(2.,2.,2.,1.);return;}
+  // wholly outside the view (left, right or behind): nothing more is worked out for it. The reach is taken generously: its size, its lean, its sway.
+  if(uCull>.5&&uFly<.5&&!(aE.x>28.5&&aE.x<29.5&&aE.y>=5.)){float yw=iB.x>50.?abs(iB.x-200.):0.,rr=iA.w*(uRad*(max(1.,iB.y)+abs(iC.x)+yw)+abs(iC.x)*uH*uH)*1.15+3.;vec4 q4=vec4(iA.xyz-uO,1.);
+   if(dot(uPlA,q4)<-rr||dot(uPlB,q4)<-rr||dot(uPlC,q4)<-rr){gl_Position=vec4(2.,2.,2.,1.);return;}}
   float sc=iA.w;if(uFar>0.){float dd=distance(iA.xz,uCam.xz);if(iC.z>uDens*(1.-smoothstep(uFar*.35,uFar,dd))){gl_Position=vec4(2.,2.,2.,1.);return;}}
   bool lf=aE.x>.5&&aE.x<1.5;float lr=fract(aE.y);
   if(lf&&lr>.4){float dl=distance(iA.xz,uCam.xz);if(uZMax>0.?lr>.66:lr>.5?dl>mix(16.,64.,(lr-.5)/.45):dl<mix(13.,46.,(lr-.4)*10.)){gl_Position=vec4(2.,2.,2.,1.);return;}}   // shadows are cast by the big cards and a third of the small leaves
