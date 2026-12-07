@@ -676,11 +676,12 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float d=texture(gD,uv).r;vec3 P=wpos(uv
  float k=.55,a=exp(-k*max(uCam.y-uMistY,-3.)),by=rd.y*k;float mi=uMistD*a*(abs(by)>1e-4?(1.-exp(-by*T))/by:T);float od=uFogD*T+mi;float tr=exp(-od);
  float m=max(dot(rd,uMoonD),0.);vec3 fc=mix(uFogC2,uFogC,exp(-T*.03))+uMoonC*pow(m,8.)*.05;
  col=col*tr+fc*(1.-tr);
- if(uWMist>0.||uFest>0.){vec4 sm=texture(uShaftT,uv);float mt=1.-exp(-sm.b*.5);vec3 mc=uFogC*1.7+uSkyB*.3+uMoonC*(.3+1.8*pow(m,4.)+.5*pow(m,1.5))*(sm.g/max(sm.b,1e-4));float sf=clamp(sm.a/max(sm.b,1e-4),0.,1.);if(sf>0.){vec3 nb=texture(uSoft,uv).rgb;mc+=sf*min(nb,vec3(1.5))*.9*(1.-.85*min(uFest,1.));}if(uFest>0.){vec3 bl=texture(uSoft,uv).rgb;mc+=min(bl,vec3(1.4))*min(uFest,1.)*.85;}col=mix(col,mc,mt);}
- if(uShaft>0.){float acc=texture(uShaftT,uv).r;col+=uShaftC*acc*uShaft*(.006+.05*pow(m,5.)+.02*pow(m,1.5))*(uFogD*14.+.25);}
+ // the far forest's outline is drawn before the mist, so mist lies over it as it does over real far trees
  if(d>=1.&&uBack>0.){float az=atan(rd.x,rd.z);float n1=bn(az*5.)+.5*bn(az*13.+3.),hill=.02+.085*n1;float m=smoothstep(hill+.012,hill-.004,rd.y)*.55;
   if(rd.y<.45){m=max(m,ftree(az,rd.y-hill+.02,37.,5.,.6)*.3);m=max(m,ftree(az,rd.y-hill+.025,21.,0.,1.)*.45);}
   col=mix(col,col*.3,m*uBack);vec2 gcell=vec2(floor(az*150.),floor(rd.y*150.));float gs=h21(gcell);if(gs>.93&&rd.y<hill+.07&&rd.y>-.02)col+=hsv(uHue+(h21(gcell+3.)-.5)*uSpread,uSat,1.)*.05*uBack*smoothstep(.5,.1,length(fract(vec2(az,rd.y)*150.)-.5));}
+ if(uWMist>0.||uFest>0.){vec4 sm=texture(uShaftT,uv);float mt=1.-exp(-sm.b*.5);vec3 mc=uFogC*1.7+uSkyB*.3+uMoonC*(.3+1.8*pow(m,4.)+.5*pow(m,1.5))*(sm.g/max(sm.b,1e-4));float sf=clamp(sm.a/max(sm.b,1e-4),0.,1.);if(sf>0.){vec3 nb=texture(uSoft,uv).rgb;mc+=sf*min(nb,vec3(1.5))*.9*(1.-.85*min(uFest,1.));}if(uFest>0.){vec3 bl=texture(uSoft,uv).rgb;mc+=min(bl,vec3(1.4))*min(uFest,1.)*.85;}col=mix(col,mc,mt);}
+ if(uShaft>0.){float acc=texture(uShaftT,uv).r;col+=uShaftC*acc*uShaft*(.006+.05*pow(m,5.)+.02*pow(m,1.5))*(uFogD*14.+.25);}
  o=vec4(col,1.);}
 )GLSL";
 
