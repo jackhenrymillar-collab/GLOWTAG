@@ -158,6 +158,8 @@ static void rootTube (std::vector<float>& v, std::vector<uint32_t>& ix, const st
     }
 }
 
+static D mLY (int k, const Shape& m) { return k == 4 ? .96 : k == 6 ? .5 : k == 7 ? .72 : m.ys * .9; }   // where a mushroom's light sits
+static D mLR (int k, const Shape& m) { return (k == 4 || k == 6 || k == 7) ? -m.R : m.R; }
 ChunkP buildChunk (int cx, int cz)
 {
     const D x0 = cx * CS, z0 = cz * CS, st = (D) CS / CR; const int N = CR + 1, G = N + 2;
@@ -311,6 +313,7 @@ ChunkP buildChunk (int cx, int cz)
                 }
                 const size_t b0 = c.rootV.size(); rootTube (c.rootV, c.rootI, pts, 5, 13, .6, 1);
                 for (size_t k = b0; k < c.rootV.size(); k += 12) c.rootV[k + 9] = (float) (q + t.x);
+                if (q % 2 == 0) { const D f = std::floor ((D) (float) (q + t.x)), hq = f * .618 + .31; LT ({ pts[6][0], pts[6][1] + .22, pts[6][2], 2.1, 9 + (hq - std::floor (hq)) * .999, .3, 0, .12 }); }
             }
         }
         // the festival's tree of light roots: lines of light that run out over the ground from its foot
@@ -381,8 +384,8 @@ ChunkP buildChunk (int cx, int cz)
         const D sd = put (TI.m[kind], { x, y, z, H, lyaw, wsc, hue, glow, lean, rank, rr (0, 1) }); const D er = LR;
         if (std::fmod (sd * 7.31, 1.0) < .4 && H > .3) LT ({ x, y + .1 * H, z, .5 + H * 1.2, 2, .5, er, .05 });
         if (R() < .3) put (TI.moth, { x, y + H * rr (.5, 1.1), z, rr (.03, .05), 0, 1, hue, 1, rr (.4, 1.1) * std::min (2.0, .6 + H), R(), 0 });
-        const Shape& m = MESH[(size_t) TI.m[kind]]; const D ly = m.ys * H, lx = lean * m.ys * m.ys * H;
-        LT ({ x + std::cos (lyaw) * lx, y + ly * .9, z - std::sin (lyaw) * lx, .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), er, H * m.R * wsc });
+        const Shape& m = MESH[(size_t) TI.m[kind]]; const D lx = lean * m.ys * m.ys * H;
+        LT ({ x + std::cos (lyaw) * lx, y + mLY (kind, m) * H, z - std::sin (lyaw) * lx, .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), er, H * mLR (kind, m) * wsc });
         return true;
     };
     for (int k = 0; k < 40; ++k)
@@ -428,9 +431,9 @@ ChunkP buildChunk (int cx, int cz)
                 const D wsc = r3 (.78, 1.25) / MH; const D glow = r3 (.55, 1); const D lean = r3 (0, .35); const D lyaw = a + r3 (-.5, .5); const D sd = R3(); const D tint = R3(); const D hu = hue + r3 (-.04, .04);
                 const D px = x + std::cos (a) * d, pz = z + std::sin (a) * d; const size_t w2 = wAt (px, pz);
                 if (! ok || W[w2 + 2] < .12 || std::abs (px - path (pz)) < .45 + H0 * .3 || nearTree (px, pz) < .15 || vilD (px, pz) < .3 || gard (px, pz) || fest (px, pz)) continue;
-                const D H = H0 * MH, y = hAt (px, pz); const Shape& m = MESH[(size_t) TI.m[kind]]; const D ly = m.ys * H, lx = lean * m.ys * m.ys * H;
+                const D H = H0 * MH, y = hAt (px, pz); const Shape& m = MESH[(size_t) TI.m[kind]]; const D lx = lean * m.ys * m.ys * H;
                 PUSH (TI.m[kind], { px, y, pz, H, lyaw, wsc, hu, glow, lean, sd, rank0, tint });
-                if (H > .3 || sd < .35) LT ({ px + std::cos (lyaw) * lx, y + ly * .9, pz - std::sin (lyaw) * lx, .55 + H * 3.5, hu, glow * std::min (1.6, .25 + H * .8), rank0, H * m.R * wsc });
+                if (H > .3 || sd < .35) LT ({ px + std::cos (lyaw) * lx, y + mLY (kind, m) * H, pz - std::sin (lyaw) * lx, .55 + H * 3.5, hu, glow * std::min (1.6, .25 + H * .8), rank0, H * mLR (kind, m) * wsc });
             }
         }
     }
@@ -498,11 +501,13 @@ ChunkP buildChunk (int cx, int cz)
     {
         const D x = x0 + rr (0, CS); const D z = z0 + rr (0, CS); const size_t w = wAt (x, z); const D hue = R(), rank = R();
         if (R() > .4 + W[w] * .7 + W[w + 1]) continue;
+        int fn = 0;
         for (int q = 0; q < 12; ++q)
         {
             const D px = x + rr (-.8, .8), pz = z + rr (-.8, .8); const size_t w2 = wAt (px, pz); if (W[w2 + 2] < .08 || W[w2 + 3] > .3) continue;
-            put (TI.flower, { px, hAt (px, pz), pz, rr (.14, .34), rr (0, 6.28), 1, hue, rr (.4, 1), 0, rank, R() });
+            put (TI.flower, { px, hAt (px, pz), pz, rr (.14, .34), rr (0, 6.28), 1, hue, rr (.4, 1), 0, rank, R() }); ++fn;
         }
+        if (fn > 3) LT ({ x, hAt (x, z) + .3, z, 2, 10 + hue * .999, .5, rank * 2, .3 });
         if (R() < .6) put (TI.bfly, { x, hAt (x, z) + rr (.35, 1.2), z, rr (.05, .08), 0, 1, R(), 1, rr (.8, 2.2), R(), 0 });
     }
     // rock outcrops well off the path
@@ -851,7 +856,7 @@ ChunkP buildChunk (int cx, int cz)
                     const D H = (.06 + ih (zi, g, 1804) * ih (zi, g, 1805) * .3) * MH; const int kind = capK (ih (zi, g, 1806));
                     const D hue = 8 + std::fmod (std::fmod (fhue (sk, q + e) + (ih (zi, g, 1807) - .5) * .14, 1.0) + 1, 1.0) * .999, wsc = (.8 + ih (zi, g, 1808) * .5) / MH, glow = .6 + ih (zi, g, 1809) * .4;
                     PUSH (TI.m[kind], { mx[0], my, mx[1], H, ih (zi, g, 1810) * 6.28, wsc, hue, glow, ih (zi, g, 1811) * .4, ih (zi, g, 1812), hq * .9, ih (zi, g, 1813) });
-                    if (hq < .2) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ mx[0], my + m.ys * H * .9, mx[1], .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), hq * .9, H * m.R * wsc }); }
+                    if (hq < .2) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ mx[0], my + mLY (kind, m) * H, mx[1], .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), hq * .9, -H * mLR (kind, m) * wsc }); }
                 }
                 const auto o = O (sd, .5 + ih (zi, e, 1766) * 5.6, ih (zi, e, 1767) - .5); const D hh = height (o[0], o[1]);
                 if (H_wd > .3) { const D y = hh + 4.3 + ih (zi, e, 1768) * 2.6, h = fhue (sk, zi + e); PUSH (TI.fmet[e ? 0 : 1], { o[0], y, o[1], 1 + ih (zi, e, 1769) * .5, ih (zi, e, 1770) * 6.28, 1, h, 1, 0, ih (zi, e, 1771), 0, .03 }); if (zi % 4 == e * 2) FL (o[0], y - 1.2, o[1], 6, h, .55); }
@@ -984,7 +989,7 @@ ChunkP buildChunk (int cx, int cz)
                 const int kind = capK (ih (zi, q, 986));
                 const D hue = std::fmod (ih (std::floor (zi / 6.0), sd + 2, 987) + ih (zi, q, 988) * .08, 1.0), y = height (px, pz), wsc = (.8 + ih (zi, q, 989) * .5) / MH, glow = .6 + ih (zi, q, 990) * .4, rank = hq * .9;
                 PUSH (TI.m[kind], { px, y, pz, H, ih (zi, q, 979) * 6.28, wsc, hue, glow, ih (zi, q, 978) * .4, ih (zi, q, 977), rank, ih (zi, q, 976) });
-                if (hq < .3) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + m.ys * H * .9, pz, .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), rank, H * m.R * wsc }); }
+                if (hq < .3) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + mLY (kind, m) * H, pz, .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), rank, H * mLR (kind, m) * wsc }); }
             }
             if (zi % 3 == 0) PUSH (TI.tvault[h1 < .5 ? 0 : 1], { x, g, z, .95 + h2 * .15, yw + (h1 - .5) * .2, 1, 0, 0, 0, h1, 0, .6 + h2 * .5 });
             if (zi % 9 == 0) { const D lx = x + (h1 < .5 ? -1 : 1) * (1.1 + h2 * .5), ly = g + 3.4 + h2 * .5; PUSH (TI.hlamp, { lx, ly, z, 1.5, h1 * 6.28, 1, 0, 1, 0, h1, 0, 1 }); LT ({ lx, ly + .3, z, 7.5, 3, .8, 0, .2 }); }
@@ -1000,7 +1005,7 @@ ChunkP buildChunk (int cx, int cz)
                 const D H = (tall ? .7 + ih (zi, q, 1004) * 1.1 : .1 + ih (zi, q, 1004) * ih (zi, q, 1005) * .7) * MH; const int kind = capK (ih (zi, q, 1006));
                 const D hue = std::fmod (ih (std::floor (zi / 5.0), sd + 2, 1007) + ih (zi, q, 1008) * .12, 1.0), wsc = (.8 + ih (zi, q, 1009) * .5) / MH, glow = .6 + ih (zi, q, 1010) * .4, rank = hq * .9;
                 PUSH (TI.m[kind], { px, y, pz, H, ih (zi, q, 1011) * 6.28, wsc, hue, glow, ih (zi, q, 1012) * .4, ih (zi, q, 1013), rank, ih (zi, q, 1014) });
-                if (tall || hq < .25) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + m.ys * H * .9, pz, .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), rank, H * m.R * wsc }); }
+                if (tall || hq < .25) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + mLY (kind, m) * H, pz, .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), rank, H * mLR (kind, m) * wsc }); }
             }
         }
         if (isP (z, 10) && dn > .6)   // ruins: worn flagstones, now and then a gate arch, a pair of columns or a piece of wall, and fallen stones in the woods
@@ -1047,7 +1052,7 @@ ChunkP buildChunk (int cx, int cz)
                     const D px = x + sd * (.85 + ih (zi, q, 1052) * .8), pz = z + ih (zi, q, 1053) - .5, y = height (px, pz), H = (.05 + ih (zi, q, 1054) * .22) * MH; const int kind = capK (ih (zi, q, 1055));
                     const D hue = std::fmod (th + ih (zi, q, 1057) * .1, 1.0), wsc = (.8 + ih (zi, q, 1058) * .5) / MH, rank = hq * .5;
                     PUSH (TI.m[kind], { px, y, pz, H, ih (zi, q, 1059) * 6.28, wsc, hue, 1, ih (zi, q, 1060) * .4, ih (zi, q, 1061), rank, ih (zi, q, 1062) });
-                    if (hq < .4) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + m.ys * H * .9, pz, 1.5 + H * 2.8, hue, .5, rank, H * m.R * wsc }); }
+                    if (hq < .4) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ px, y + mLY (kind, m) * H, pz, 1.5 + H * 2.8, hue, .5, rank, H * mLR (kind, m) * wsc }); }
                 }
                 if (std::abs (d - .5) < .1) LT ({ x, g + 1.9, z, 4.5, th, .35, 0, .3 });
                 if (std::abs (d) > 3.4) for (int sd : { -1, 1 })
@@ -1394,7 +1399,7 @@ ChunkP buildChunk (int cx, int cz)
         std::vector<int> themed; for (int k = 0; k < 8; ++k) themed.push_back (TI.m[k]); for (int k = 0; k < 4; ++k) themed.push_back (TI.b[k]);
         for (int t : { TI.flower, TI.moth, TI.bfly, TI.lily, TI.plants[1] }) themed.push_back (t);
         for (int t : themed) { auto& a = c.inst[(size_t) t]; for (size_t i = 0; i < a.size(); i += 12) if (a[i + 6] < 7.5f) a[i + 6] = (float) TH (a[i + 6], a[i], a[i + 2]); }
-        auto& L = c.lights; for (size_t i = 0; i < L.size(); i += 8) if (L[i + 4] < 1.5f) L[i + 4] = (float) std::min (1.49, TH (L[i + 4], L[i], L[i + 2]));
+        auto& L = c.lights; for (size_t i = 0; i < L.size(); i += 8) { if (L[i + 4] < 1.5f) L[i + 4] = (float) std::min (1.49, TH (L[i + 4], L[i], L[i + 2])); else if (L[i + 4] >= 10.f) { const D h = TH (L[i + 4] - 10, L[i], L[i + 2]); L[i + 4] = (float) (10 + (h - std::floor (h)) * .999); } }
     }
     return cp;
 }
