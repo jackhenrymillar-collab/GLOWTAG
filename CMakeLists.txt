@@ -54,6 +54,7 @@ target_sources(Glowtag PRIVATE
     Source/UI/GlowLookAndFeel.cpp
     Source/UI/Icons.cpp
     Source/UI/TopBar.cpp
+    Source/UI/SystemLoad.cpp
     Source/UI/BrowserPanel.cpp
     Source/UI/TrackList.cpp
     Source/UI/ArrangerView.cpp
@@ -80,7 +81,7 @@ target_sources(Glowtag PRIVATE
 if(APPLE)
     target_sources(Glowtag PRIVATE Source/UI/VisualiserMac.mm)   # keeps the picture's window under the app's
     target_sources(Glowtag PRIVATE Source/UI/VisualiserVideoMac.mm)   # plays the tv's video channel
-    target_link_libraries(Glowtag PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo" "-framework QuartzCore")
+    target_link_libraries(Glowtag PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo" "-framework QuartzCore" "-framework IOKit" "-framework CoreFoundation")
 endif()
 
 # Lettering for the device wall (SIL Open Font License, see Source/Fonts)
