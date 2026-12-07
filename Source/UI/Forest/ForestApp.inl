@@ -114,7 +114,7 @@ Env ENV()
     set (TI.canopy[0], V.canopy * 1.3); set (TI.canopy[1], V.canopy * 1.3);
     for (int k : { 0, 8, 7, 3, 2, 4 }) set (TI.plants[k], fern); set (TI.plants[5], shrub); set (TI.plants[6], shrub); set (TI.plants[1], flower); set (TI.hollow, V.logs * 1.5);
     for (int ty : { TI.bpost, TI.strs[0], TI.strs[1], TI.lamppost, TI.string[0], TI.string[1], TI.hlamp, TI.tubel, TI.fmet[0], TI.fmet[1], TI.fneon[0], TI.fneon[1], TI.fwrap, TI.ffib, TI.fstake, TI.fflwr, TI.fspot, TI.fpic[0], TI.fpic[1], TI.fpic[2], TI.ffount, TI.flaser }) set (ty, V.lantern * 3);
-    for (int k = 0; k < NF2; ++k) if (k != BIVY && k != BIVY2 && k != FPAV && k != FCOVER && k != FPERG && k != VFENCE && k != VBARREL && k != VWOOD && k != VWELL) set (TI.f2[k], V.lantern * 3);
+    for (int k = 0; k < NF2; ++k) if (k != BIVY && k != BIVY2 && k != FPAV && k != FCOVER && k != FPERG && k != VFENCE && k != VBARREL && k != VWOOD && k != VWELL && k != VFIRE) set (TI.f2[k], V.lantern * 3);
     for (int ty : { TI.tarch[0], TI.tarch[1], TI.tvault[0], TI.tvault[1] }) set (ty, V.boughs * 2.5);
     for (int ty : { TI.twig, TI.cone, TI.leafpile, TI.proot }) set (ty, V.litter * 1.5);
     for (int k = 0; k < 6; ++k) set (TI.grass[k], V.grass * V.grass * pl); GDENS = V.grass * V.grass * pl;

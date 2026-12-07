@@ -508,14 +508,20 @@ D height (D x, D z)
     D h = baseH (x, z);
     const D dp = std::abs (x - path (z)), trail = 1 - sstep (.5, 2.4, dp);
     { const D fl = std::max (placeW (z, 14), placeW (z, 7)) * (1 - sstep (1.5, 5.5, dp)); if (fl > 0) h = mix (h, baseH (path (z), z), fl); }
-    D cw = 0, cyy = 0;      // every house of the village stands on a levelled yard
+    D cw = 0, cyy = 0, cmT = 0, cmW = 0;      // every house of the village stands on a levelled yard
     if (! noCab && placeW (z, 7) > 0)
     {
-        const int j0 = (int) jsRound (z / 10.0);
+        const int j0 = (int) jsRound (z / CBP);
         for (int j = j0 - 2; j <= j0 + 2; ++j)
         {
             const Cabin cb = cabin (j); if (! cb.ok) continue;
-            const D dx = x - cb.x, dz = z - cb.z, d = std::hypot (dx, dz), r0 = 3.5 * cb.sc; if (d >= r0 + 4.5) continue;
+            const D dx = x - cb.x, dz = z - cb.z, d = std::hypot (dx, dz), r0 = 3.5 * cb.sc;
+            if (cb.type == 3)       // the hill a house is dug into is made of the ground itself
+            {
+                const D lx = (dx * cb.fx + dz * cb.fz) / cb.sc, lz = (-dx * cb.fz + dz * cb.fx) / cb.sc, rr = std::hypot (lx + 2.4, lz) / 7.5;
+                if (rr < 1) { const D wm = (1 - sstep (.72, 1, rr)) * sstep (1.8, 3.5, dp); if (wm > cmW) { cmW = wm; cmT = cb.y + 3.5 * cb.sc * (1 - rr * rr) * (1 - rr * rr) * (1 - sstep (.2, 2.4, lx) * (1 - sstep (2.6, 4.6, std::abs (lz)))); } }
+            }
+            if (d >= r0 + 4.5) continue;
             D wg = 1 - sstep (r0, r0 + 4.5, d); if (cb.type == 3) wg *= sstep (-.5, 2, dx * cb.fx + dz * cb.fz);
             if (wg > cw) { cw = wg; cyy = cb.y; }
         }
@@ -527,7 +533,7 @@ D height (D x, D z)
     const D gw = std::max ({ placeW (z, 13), placeW (z, 14) * .7, placeW (z, 7) * .6 });
     D m = fbm (x * .3, z * .3, 5, 3); m = std::pow (sstep (.36, .72, m), 1.3);
     const D b = (fbm (x * 1.25, z * 1.25, 9, 2) - .5) * .18;
-    H_m = m * (1 - trail * .85) * (1 - gw * .85); h += (m * moundsAt (z) * 1.25 + b) * (1 - trail * .85) * (1 - gw * .85) - trail * .05; if (cw > 0) h = mix (h, cyy, cw);
+    H_m = m * (1 - trail * .85) * (1 - gw * .85); h += (m * moundsAt (z) * 1.25 + b) * (1 - trail * .85) * (1 - gw * .85) - trail * .05; if (cw > 0) h = mix (h, cyy, cw); if (cmW > 0) h = std::max (h, mix (h, cmT, cmW));
     { const D tw = placeW (z, 9); if (tw > 0) h += tw * 2.2 * sstep (1.7, 4.8, dp) * (.8 + .4 * vnoise (x * .15, z * .15, 12)); }
     H_pd = 0;
     H_wd = 9; H_wl = -99;
@@ -572,11 +578,11 @@ Landmark landmark (int i)
 
 // cabins of the village: set back in the woods, each with its own side path
 struct Cabin { bool ok = false; D x = 0, z = 0, y = 0, yaw = 0, sd = 0; int type = 0; D sc = 0, hue = 0, dx = 0, dz = 0, px = 0, pz = 0, fx = 0, fz = 0; bool far = false; };
-std::unordered_map<int, Cabin> cabCache; bool noCab = false;
+std::unordered_map<int, Cabin> cabCache; bool noCab = false; static constexpr D CBP = 7;
 Cabin cabin (int j)
 {
     if (auto f = cabCache.find (j); f != cabCache.end()) return f->second;
-    Cabin c; const D z = j * 10 + (ih (j, 1, 871) - .5) * 4, L = placeLen();
+    Cabin c; const D z = j * CBP + (ih (j, 1, 871) - .5) * 3, L = placeLen();
     if (j > 0 && placeId (std::floor ((z - 4) / L)) == 7 && placeId (std::floor ((z + 4) / L)) == 7)
     {
         const D sd = (j % 2 ? 1 : -1) * (ih (j, 2, 871) < .25 ? -1 : 1); D dist = 7 + ih (j, 3, 871) * 10, x = path (z) + sd * dist; bool far = false;
@@ -586,8 +592,8 @@ Cabin cabin (int j)
         if (H_wd > 5.5)
         {
             const D yaw = (sd > 0 ? 3.14159 : 0) + (ih (j, 4, 871) - .5) * (far ? .6 : 1.5), fx = std::cos (yaw), fz = -std::sin (yaw), yb = height (x - fx * 4.5, z - fz * 4.5), yf = height (x + fx * 4, z + fz * 4);
-            const bool hill = (yb - yf > 1.3 && ih (j, 9, 871) < .75) || ih (j, 9, 871) < .1; static const int TY[7] = { 0, 1, 2, 4, 5, 1, 4 };
-            const int type = hill ? 3 : TY[(int) std::floor (ih (j, 6, 871) * 7) % 7];
+            const bool hill = (yb - yf > .8 && ih (j, 9, 871) < .62) || ih (j, 9, 871) < .2; static const int TY[10] = { 0, 1, 2, 4, 5, 6, 5, 6, 1, 4 };
+            const int type = hill ? 3 : TY[(int) std::floor (ih (j, 6, 871) * 10) % 10];
             const D sc = type == 4 ? .6 + ih (j, 7, 871) * .2 : type == 3 ? .82 + ih (j, 7, 871) * .28 : .72 + ih (j, 7, 871) * .4, zp = z + fz * dist * .9 + (ih (j, 5, 871) - .5) * 3;
             y = hill ? std::min (y, yf + .15) : (y + yb + yf) / 3;
             c.ok = true; c.x = x; c.z = z; c.y = y; c.yaw = yaw; c.sd = sd; c.type = type; c.sc = sc; c.hue = ih (j, 8, 871);
