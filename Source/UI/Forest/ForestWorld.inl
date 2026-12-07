@@ -14,7 +14,7 @@ D fhill (D z) { const D f = placeW (z, 14); return f > 0 ? f * (std::sin (z * .0
 D fmound (D x, D z)
 {
     const D f = placeW (z, 14); if (f <= 0) return 0;
-    const int s = (int) std::floor (z / SEG); const D sdF = s % 2 ? -1 : 1, X = x - path (z), zl = z - s * SEG; const bool cross = ih (s, 38, 77) < .45;
+    const int s = (int) std::floor (z / SEG), sL = flakeSeg (s) ? s : flakeSeg (s - 1) ? s - 1 : -1; const D sdF = sL >= 0 ? (ih (sL + 7000, 3, 1701) < .5 ? 1 : -1) : s % 2 ? -1 : 1, X = x - path (z), zl = z - s * SEG; const bool cross = sL < 0 && ih (s, 38, 77) < .45;
     const D one = cross ? sstep (26, 36, std::abs (X)) : std::max (sstep (4, 14, X * sdF), sstep (36, 46, -X * sdF)), a = mix (sstep (4, 14, std::abs (X)), one, sstep (2, 8, std::min (zl, SEG - zl))), n = vnoise (x * .04, z * .04, 61);
     return f * a * n * std::sqrt (n) * 10 * (.5 + WP.hills);
 }
@@ -159,7 +159,7 @@ D placeW (D z, int id)
 struct Water
 {
     int s = 0, big = 0, kind = 0;
-    bool pool = false, spring = false, garden = false, tight = false, fest = false, bw = false, cross = false, clear = false, on = false, pond = false, hasG = false;
+    bool pool = false, spring = false, garden = false, tight = false, fest = false, bw = false, cross = false, flake = false, clear = false, on = false, pond = false, hasG = false;
     D shade = 0, murk = 0, zc = 0, glow = .25, cur = 0, p1 = 0, p2 = 0, depth = 0, bk0 = 0, bk1 = 0, xc = 0, rx = 0, rz = 0, wlFix = 0, wl = 0, g0 = 0, g1 = 0, cu = 0, side = 1;
     D box[4] = { 0, 0, 0, 0 };
     std::vector<V3> isl;
@@ -193,6 +193,8 @@ bool gardenSeg (int s) { return s >= 1 && placeId (std::floor ((s + .5) * SEG / 
 bool springSeg (int s) { return s >= 1 && placeId (std::floor ((s + .5) * SEG / placeLen())) == 12; }
 bool festSeg (int s) { return s >= 1 && placeId (std::floor ((s + .5) * SEG / placeLen())) == 14; }
 // the boardwalk place has one lake, kept by the stretch at the middle of the place
+// one stretch in four of the festival is a long lake: it takes two stretches of path, and the walk follows its shore on boards
+bool flakeSeg (int s) { return s >= 3 && s % 4 == 2 && festSeg (s) && festSeg (s + 1); }
 bool bwPlace (int s) { return s >= 1 && placeId (std::floor ((s + .5) * SEG / placeLen())) == 15; }
 bool bwSeg (int s) { if (s < 1) return false; const D L = placeLen(); const int i = (int) std::floor ((s + .5) * SEG / L); return i >= 1 && placeId (i) == 15 && (int) std::floor ((i + .5) * L / SEG) == s; }
 bool segSwamp (int s) { return placeId (std::floor ((s * SEG + 28) / placeLen())) == 6; }
@@ -223,10 +225,10 @@ WaterP waterSeg (int s)
 {
     if (auto f = segCache.find (s); f != segCache.end()) return f->second;
     auto r = [s] (int n) { return ih (s, n, 77); };
-    const bool bw = bwSeg (s); const int pick = WP.wpick, big = bw ? 4 : bigAt (s);
+    const bool fl = flakeSeg (s), fl2 = flakeSeg (s - 1), bw = bwSeg (s) || fl; const int pick = WP.wpick, big = bw ? 4 : bigAt (s);
     auto wp = std::make_shared<Water>(); Water& w = *wp;
-    w.s = s; w.big = big; w.pool = poolSeg (s); w.spring = springSeg (s); w.garden = gardenSeg (s); w.fest = festSeg (s); w.bw = bw; w.murk = segSwamp (s) ? 1 : big == 2 ? .6 : 0;
-    w.on = (bwPlace (s) && ! bw) ? false : (w.pool || w.spring || w.garden || w.fest || big == 4) ? true
+    w.s = s; w.big = big; w.pool = poolSeg (s); w.spring = springSeg (s); w.garden = gardenSeg (s); w.fest = festSeg (s) && ! fl && ! fl2; w.bw = bw; w.flake = fl; w.murk = segSwamp (s) ? 1 : big == 2 ? .6 : 0;
+    w.on = fl2 ? false : fl ? true : (bwPlace (s) && ! bw) ? false : (w.pool || w.spring || w.garden || w.fest || big == 4) ? true
          : (! big && (bigAt (s - 1) || bigAt (s + 1) || nearGreat (s) || segTun (s) || pick > 12)) ? false
          : pick ? s >= 0
          : (s == 0 || (s > 0 && (r (1) < WP.wfreq * 1.05 || (WP.wfreq > 0 && placeId (std::floor ((s * SEG + 28) / placeLen())) == 6))));
@@ -319,7 +321,7 @@ WaterP waterSeg (int s)
         }
         else if (w.bw)      // one long lake beside the walk: coves cut into the forest side, which the boards cross; headlands out in the water
         {
-            const D L = placeLen(); const int i = (int) std::floor ((s + .5) * SEG / L); const D zc = (i + .5) * L, rz = L / 2 - 12, sdB = ih (i, 3, 1701) < .5 ? -1 : 1, Wd = 22 + ih (i, 4, 1701) * 8, p3 = ih (i, 5, 1701) * 6.28;
+            const D L = placeLen(); const int i = w.flake ? s + 7000 : (int) std::floor ((s + .5) * SEG / L); const D zc = w.flake ? (s + 1.0) * SEG : (i + .5) * L, rz = w.flake ? SEG - 8.0 : L / 2 - 12, sdB = ih (i, 3, 1701) < .5 ? -1 : 1, Wd = 22 + ih (i, 4, 1701) * 8, p3 = ih (i, 5, 1701) * 6.28;
             const int nc = std::max (2, (int) std::floor (rz / 11 + .5));
             std::vector<std::array<D, 4>> cv; std::vector<V3> hl;
             w.zc = zc; w.depth = 1.3; w.rx = 14; w.rz = rz; w.side = sdB; w.xc = path (zc) + sdB * Wd * .5;

@@ -339,7 +339,7 @@ void draw (int w, int h)
                 const float q[12] = { (float) B[0], y, (float) B[1], (float) B[2], y, (float) B[1], (float) B[0], y, (float) B[3], (float) B[2], y, (float) B[3] };
                 glBufferData (GL_ARRAY_BUFFER, sizeof (q), q, GL_STATIC_DRAW); glEnableVertexAttribArray (0); glVertexAttribPointer (0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
             }
-            U ("uCur", ws.cur); U ("uGlowK", ws.glow); U ("uMurk", ws.clear ? -1.0 - ws.shade * .99 : ws.murk); U ("uFish", V.fish * (ws.big == 4 ? 1.6 : ws.big ? 1.2 : 0)); U ("uFlat", ws.fest && WP.pgeo ? 1.0 : 0.0); U ("uRefl", ws.big == 4 && WP.pgeo ? 1.0 : (D) V.refl); glBindVertexArray (ws.gl.vao); glDrawArrays (GL_TRIANGLE_STRIP, 0, 4);
+            U ("uCur", ws.cur); U ("uGlowK", ws.glow); U ("uMurk", ws.clear ? -1.0 - ws.shade * .99 : ws.murk); U ("uFish", ws.flake ? std::max ((D) V.fish, .7) * 2.2 : V.fish * (ws.big == 4 ? 1.6 : ws.big ? 1.2 : 0)); U ("uFlat", (ws.fest || ws.flake) && WP.pgeo ? 1.0 : 0.0); U ("uRefl", ws.big == 4 && WP.pgeo ? 1.0 : (D) V.refl); glBindVertexArray (ws.gl.vao); glDrawArrays (GL_TRIANGLE_STRIP, 0, 4);
         }
         glDisable (GL_BLEND);
     }
