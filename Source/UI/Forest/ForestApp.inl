@@ -94,7 +94,7 @@ void tick (D dt, D lo, D mi, D hi, D hit)
 struct Env
 {
     V3 moonD, moonC, skyA, skyB, ambSky, ambGnd, fogC, fogC2, shaftC;
-    D fogD, mistD, capDark, capGlow, exposure, neon, spotK, hue, spread, sat, sway, waveAmt, hiAmt, glowAmt, lightDens, flowerGlow, bloomK;
+    D fest = 0, fogD, mistD, capDark, capGlow, exposure, neon, spotK, hue, spread, sat, sway, waveAmt, hiAmt, glowAmt, lightDens, flowerGlow, bloomK;
     float mus[4]; std::vector<float> dens;
 };
 Env ENV()
@@ -113,6 +113,7 @@ Env ENV()
     set (TI.canopy[0], V.canopy * 1.3); set (TI.canopy[1], V.canopy * 1.3);
     for (int k : { 0, 8, 7, 3, 2, 4 }) set (TI.plants[k], fern); set (TI.plants[5], shrub); set (TI.plants[6], shrub); set (TI.plants[1], flower); set (TI.hollow, V.logs * 1.5);
     for (int ty : { TI.bpost, TI.strs[0], TI.strs[1], TI.lamppost, TI.string[0], TI.string[1], TI.hlamp, TI.tubel, TI.fmet[0], TI.fmet[1], TI.fneon[0], TI.fneon[1], TI.fwrap, TI.ffib, TI.fstake, TI.fflwr, TI.fspot, TI.fpic[0], TI.fpic[1], TI.fpic[2], TI.ffount, TI.flaser }) set (ty, V.lantern * 3);
+    for (int k = 0; k < NF2; ++k) if (k != BIVY && k != BIVY2 && k != FPAV && k != FCOVER && k != FPERG) set (TI.f2[k], V.lantern * 3);
     for (int ty : { TI.tarch[0], TI.tarch[1], TI.tvault[0], TI.tvault[1] }) set (ty, V.boughs * 2.5);
     for (int ty : { TI.twig, TI.cone, TI.leafpile, TI.proot }) set (ty, V.litter * 1.5);
     for (int k = 0; k < 6; ++k) set (TI.grass[k], V.grass * V.grass * pl); GDENS = V.grass * V.grass * pl;
@@ -120,12 +121,13 @@ Env ENV()
     // the master density: .75 leaves every amount as set, above adds a little, below takes most of it away; built things stay whole
     const D md = V.dens <= .75 ? .03 + .97 * std::pow (V.dens / .75, 1.8) : 1 + (V.dens - .75) * 1.6;
     for (int ty : { TI.plank, TI.stone, TI.bpost, TI.strs[0], TI.strs[1], TI.lamppost, TI.string[0], TI.string[1], TI.hlamp, TI.tubel, TI.tarch[0], TI.tarch[1], TI.tvault[0], TI.tvault[1], TI.fmet[0], TI.fmet[1], TI.fneon[0], TI.fneon[1], TI.fwrap, TI.ffib, TI.fstake, TI.fflwr, TI.fspot, TI.fpic[0], TI.fpic[1], TI.fpic[2], TI.frope, TI.ffount, TI.flaser, TI.kerb }) scaled[(size_t) ty] = 0;
+    for (int k = 0; k < NF2; ++k) scaled[(size_t) TI.f2[k]] = 0;
     for (int ty = 0; ty < NT; ++ty) if (scaled[(size_t) ty]) E.dens[(size_t) ty] *= (float) md;
     GDENS *= md;
     E.moonC = sc (L.moon, mk * .5 * (.35 + .65 * amb)); E.skyA = sc (L.skyA, amb * 1.6); E.skyB = sc (L.skyB, amb * 1.4); E.ambSky = sc (L.ambS, amb * 3.2); E.ambGnd = sc (L.ambG, amb * 3.2);
     E.fogC = sc (L.fog, amb * 1.3 * pe.haze); E.fogC2 = sc (L.fog2, amb * 1.3 * pe.haze); for (size_t i = 0; i < 3; ++i) { E.fogC[i] *= pe.ft[i]; E.fogC2[i] *= pe.ft[i]; }
     E.shaftC = sc (L.shaft, mk * .5 * pe.haze);
-    E.fogD = (.0035 + V.fog * V.fog * .075) * pe.fog; E.mistD = V.gmist * V.gmist * .22 * pe.mist; E.capDark = L.capDark; E.capGlow = (1 - L.capDark) * .5; E.exposure = L.exp; E.neon = L.neon; E.spotK = L.spotK;
+    E.fogD = (.0035 + V.fog * V.fog * .075) * pe.fog; E.fest = placeW (W.cz + 8, 14); E.mistD = V.gmist * V.gmist * .22 * pe.mist * (1 - E.fest); E.capDark = L.capDark; E.capGlow = (1 - L.capDark) * .5; E.exposure = L.exp; E.neon = L.neon; E.spotK = L.spotK;
     E.hue = (L.hue + V.hue - .5) + W.hueK + W.drift; E.spread = V.spread; E.sat = V.sat; E.sway = V.sway * 1.6 * (1 + mu * V.mmid * M.mi * 2.5); E.waveAmt = mu * V.mhit * .12;
     for (int k = 0; k < 4; ++k) { const int src = MG[k]; const D e = src == 1 ? M.eLo : src == 2 ? M.mi : src == 3 ? M.eHi : src == 4 ? M.swell : 0; E.mus[k] = (float) (1 + (src == 0 ? 0 : mu * V.mglow * 2.4 * e)); }
     E.hiAmt = mu * V.mhigh; E.glowAmt = .55 + V.gill * .9; E.lightDens = dm * md; E.flowerGlow = V.gflower * 2.2; E.bloomK = 1;

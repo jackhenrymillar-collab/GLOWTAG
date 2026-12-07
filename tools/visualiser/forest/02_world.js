@@ -3,7 +3,7 @@ const WP={pud:0,wbig:.5,theme:.7,hills:.45,mounds:.6,wind:.5,wfreq:.6,wmix:.5,tm
 let SEG=56;
 const path=z=>(Math.sin(z*.045)*3.2+Math.sin(z*.019+1.3)*5.5+Math.sin(z*.083+2.1)*1.5)*WP.wind*1.4+fwig(z);
 // the light festival: its path winds more and rolls over low hills
-const fwig=z=>{const f=placeW(z,14),b=placeW(z,15);return(f>0?f*(Math.sin(z*.17+.6)*2.3+Math.sin(z*.31)*.9):0)+(b>0?b*(Math.sin(z*.12+1.1)*3.6+Math.sin(z*.27+.4)*1.4):0)},fhill=z=>{const f=placeW(z,14);return f>0?f*(Math.sin(z*.085+2)*1.5+Math.sin(z*.21+.5)*.45):0};
+const fwig=z=>{const f=placeW(z,14),b=placeW(z,15);return(f>0?f*((Math.sin(z*.17+.6)*2.3+Math.sin(z*.31)*.9)*.55+13*Math.sin(3.14159265*z/SEG)):0)+(b>0?b*(Math.sin(z*.12+1.1)*3.6+Math.sin(z*.27+.4)*1.4):0)},fweave=z=>{const f=placeW(z,14);return f>0?f*13*Math.sin(3.14159265*z/SEG):0},fhill=z=>{const f=placeW(z,14);return f>0?f*(Math.sin(z*.085+2)*1.5+Math.sin(z*.21+.5)*.45):0};
 const baseH=(x,z)=>((vnoise(x*.035,z*.035,1)-.5)*4.2+(vnoise(x*.09,z*.09,2)-.5)*1.4+(vnoise(z*.0065,.5,3)-.5)*5.5)*WP.hills*1.6-gdip(x,z)+fhill(z);
 // the gardens step down in terraces of 10 m: a flat, then a flight of four steps on the path and a timber wall beside it; the land rises again as they end
 const GTL=8,GSR=.45,GSH=.18;const gsteps=(i,k)=>4+Math.floor(ih(i*64+k,3,1305)*7);   // each terrace ends in a flight of 4 to 10 steps
@@ -52,7 +52,7 @@ const PLACES=[
  {n:'boardwalk',th:[.45,.35],ft:[.85,1.1,.95],bk:.6,haze:.6,tree:1.3,mush:.9,fern:1.5,shrub:1,grass:1.3,flower:.8,rock:.7,log:.8,ms:.9,rs:1,tk:[.15,.1,.25,.35,.1,.03,.02],fog:.8,mist:1.2,moon:1,moss:.7}];const NP=10,NPA=PLACES.length;
 // the festival is set out in sections of 12 m, each one kind of display with its own pair of colours
 const FHP=[[.62,.78],[.36,.47],[.9,.97],[.08,0],[.78,.36],[.6,.07],[.5,.85],[.12,.55]];
-const fkind=k=>(k*3+Math.floor(ih(Math.floor(k/16),1,1500)*8))%8;   // every eight sections in a row show all eight displays
+const fkind=k=>(k*3+Math.floor(ih(Math.floor(k/22),1,1500)*11))%11;   // every eleven sections in a row show all eleven displays
 const fhue=(k,n)=>ih(k,n+10,1502)<WP.theme*1.3?FHP[Math.floor(ih(k,1,1501)*8)%8][n&1]:ih(k,n,1503);
 // which cap kind a random number picks, by the amounts set for each kind (all zero = all alike)
 function capK(u){if(WP.cap)return WP.cap-1;const w=WP.capw;let t=0;if(w)for(let k=0;k<8;k++)t+=w[k];if(!(t>0))return Math.min(7,Math.floor(u*8));let a=u*t;for(let k=0;k<8;k++){a-=w[k];if(a<0)return k}return 7}
@@ -101,9 +101,9 @@ function waterSeg(s){let w=segCache.get(s);if(w)return w;
     for(let k=0;k<nc;k++){cv.push([-(2.5+ih(i,k,1703)*4),zc+((k+.2+ih(i,k,1702)*.6)/nc-.5)*2*(rz-6),4.5+ih(i,k,1704)*3.5,3.5+ih(i,k,1705)*3]);hl.push([7+ih(i,k,1707)*9,zc+((k+.7+ih(i,k,1706)*.5)/nc-.5)*2*(rz-6),2.5+ih(i,k,1708)*3.5])}   // coves cut into the forest side, which the boardwalk crosses; wooded islands and headlands out in the lake
     w.dist=(x,z)=>{const X=(x-path(z))*sdB,far=Wd+5*Math.sin(z*.06+p3)+2.5*Math.sin(z*.17+p3*2);let d=-Math.min(X+.35+.25*Math.sin(z*.4+p3),far-X,(rz-Math.abs(z-zc))*.8);for(const q of cv)d=Math.min(d,ell(X,z,q[0],q[1],q[2],q[3]));for(const q of hl)d=Math.max(d,q[2]-Math.hypot(X-q[0],z-q[1])*(1+.15*Math.sin(Math.atan2(z-q[1],X-q[0])*3+w.p2)));return d};
     {let a=1e9,b=-1e9;for(let z=zc-rz-1;z<=zc+rz+1.01;z+=4){const p=path(z);a=Math.min(a,p);b=Math.max(b,p)}w.box=[a-(sdB<0?Wd+10:10)-3,zc-rz-1,b+(sdB>0?Wd+10:10)+3,zc+rz+1]}}
-  else if(w.fest){w.pond=true;w.kind=0;w.depth=1;w.glow=0;const zc=s*SEG+SEG/2;w.zc=zc;const rz=Math.min(17+r(5)*4,(SEG/2-2)/1.3),rx=11+r(6)*3.5,cu=side*(rx*1.12+1.5),bz=zc+(r(7)-.5)*rz*.9,isl=[[cu+side*rx*(r(33)-.4)*.5,zc+rz*(r(34)<.5?-1:1)*(.35+r(35)*.3),1.8+r(36)*1.2]];w.rx=rx;w.rz=rz;w.cu=cu;w.side=side;w.xc=path(zc)+cu;   // a large still pond along the path, an arm of it crossed by a bridge, built up with brick
-    w.dist=(x,z)=>{const X=x-path(z);let d=Math.min(ell(X,z,cu,zc,rx,rz),ell(X,z,cu-side*rx*.8,bz,rx*.75,3.6));for(const q of isl)d=Math.max(d,q[2]-Math.hypot(X-q[0],z-q[1])*(1+.15*Math.sin(Math.atan2(z-q[1],X-q[0])*3+w.p2)));return d};
-    {let a=1e9,b=-1e9;for(let z=zc-rz*1.3;z<=zc+rz*1.3+.01;z+=4){const p=path(z);a=Math.min(a,p);b=Math.max(b,p)}const mx=Math.abs(cu)+rx*1.3+1;w.box=[a-mx-1.5,zc-rz*1.3,b+mx+1.5,zc+rz*1.3]}}
+  else if(w.fest){w.pond=true;w.kind=0;w.depth=1;w.glow=0;const zc=s*SEG+SEG/2;w.zc=zc;const sdF=s%2?-1:1,rz=Math.min(17+r(5)*4,(SEG/2-2)/1.3),rx=11+r(6)*3.5,c0=fweave(zc)-sdF*(rx+3.9),bz=zc+(r(7)-.5)*rz*.9,iz=zc+rz*(r(34)<.5?-1:1)*(.35+r(35)*.3),isl=[[c0-fweave(iz)+sdF*rx*(r(33)-.4)*.5,iz,1.8+r(36)*1.2]],cx=z=>path(z)-fweave(z)+c0;w.rx=rx;w.rz=rz;w.cu=c0-fweave(zc);w.side=sdF;w.xc=cx(zc);w.cx=cx;   // the path swings out round the pond and back, so the pond is seen from its end, along its side and from behind   // a large still pond along the path, an arm of it crossed by a bridge, built up with brick
+    w.dist=(x,z)=>{const X=x-path(z);let d=Math.min(ell(X+fweave(z)-c0,z,0,zc,rx,rz),ell(X,z,-sdF*2,bz,6.5,3.6));for(const q of isl)d=Math.max(d,q[2]-Math.hypot(X-q[0],z-q[1])*(1+.15*Math.sin(Math.atan2(z-q[1],X-q[0])*3+w.p2)));return d};
+    {let a=1e9,b=-1e9;for(let z=zc-rz*1.3;z<=zc+rz*1.3+.01;z+=4){const p=cx(z);a=Math.min(a,p);b=Math.max(b,p)}w.box=[a-(sdF<0?rx+9.5:rx*1.3+2.5),zc-rz*1.3,b+(sdF>0?rx+9.5:rx*1.3+2.5),zc+rz*1.3]}}
   else if(big===4){const br=false,PLn=placeLen();if(br){w.bridge=true;w.zc=(Math.floor((s+.5)*SEG/PLn)+.5)*PLn}const rz=br?Math.min(46,PLn*.36):52+r(5)*10,rx=br?19+r(6)*4:15.5+r(6)*3.5,zc=w.zc;w.depth=1.3;w.rx=rx;w.rz=rz;w.xc=path(zc);const isl=[];for(let k=0;k<5;k++)isl.push([(k%2?1:-1)*((br?9:6.5)+ih(s,k,811)*6),zc+(ih(s,k,812)-.5)*rz*1.5,2.2+ih(s,k,813)*2.4]);w.isl=isl;const cv=[],hd=[];for(let k=0;k<7;k++)cv.push([(k%2?1:-1)*rx*(.95+ih(s,k,821)*.35),zc+((k+ih(s,k,822))/7-.5)*rz*1.7,5+ih(s,k,823)*5,5+ih(s,k,824)*6]);for(let k=0;k<5;k++)hd.push([(k%2?-1:1)*rx*(.85+ih(s,k,825)*.3),zc+((k+ih(s,k,826))/5-.5)*rz*1.6,4+ih(s,k,827)*4.5]);   // coves that open off the shore, headlands that reach into the lake, and a shore that wanders
     w.dist=(x,z)=>{const X=x-path(z);let d=ell(X,z,0,zc,rx,rz)+(vnoise(x*.09,z*.09,44)-.5)*5*sstep(3,9,Math.abs(X));for(const q of cv)d=Math.min(d,ell(X,z,q[0],q[1],q[2],q[3]));for(const q of hd)d=Math.max(d,q[2]-Math.hypot(X-q[0],z-q[1])*(1+.15*Math.sin(Math.atan2(z-q[1],X-q[0])*3+w.p1)));for(const q of isl)d=Math.max(d,q[2]-Math.hypot(X-q[0],z-q[1])*(1+.15*Math.sin(Math.atan2(z-q[1],X-q[0])*3+w.p2)));return d};
     let a=1e9,b=-1e9;for(let z=zc-rz*1.3;z<=zc+rz*1.3;z+=4){const p=path(z);a=Math.min(a,p);b=Math.max(b,p)}w.box=[a-rx*1.35-12,zc-rz*1.3,b+rx*1.35+12,zc+rz*1.3]}
@@ -140,6 +140,7 @@ let pudCache=new Map();
 function puddle(k){let p=pudCache.get(k);if(p!==undefined)return p;p=null;if(k>1&&ih(k,1,633)<WP.pud*.6){const z=k*7+(ih(k,2,633)-.5)*5,x=path(z)+(ih(k,3,633)-.5)*3.2,r=.5+ih(k,4,633)*.6;const id=placeId(Math.floor(z/placeLen()));
   if(id!==7){pudCache.set(k,null);const sv=noPud;noPud=true;const h=height(x,z),ok=H_wd>3;noPud=sv;if(ok&&deckY(z)<-1e8)p={x,z,r,wl:h-.03,p1:ih(k,5,633)*6.28}}}pudCache.set(k,p);return p}
 function height(x,z){let h=baseH(x,z);const dp=Math.abs(x-path(z)),trail=1-sstep(.5,2.4,dp);
+ {const fl=placeW(z,14)*(1-sstep(1.5,5.5,dp));if(fl>0)h=mix(h,baseH(path(z),z),fl)}   // the festival path is level from side to side: it cuts into the slope it crosses
  {const sd=x>path(z)?1:-1,pb=placeAt(x,z,.5).bk;h+=((vnoise(z*.02,sd*3.7+10,11)-.42)*4.2*pb+(pb>1.5?.5:0))*sstep(2.2,10,dp)*(.4+WP.hills*1.3)}
  const gw=Math.max(placeW(z,13),placeW(z,14)*.7);
  let m=fbm(x*.3,z*.3,5,3);m=Math.pow(sstep(.36,.72,m),1.3);const b=(fbm(x*1.25,z*1.25,9,2)-.5)*.18;

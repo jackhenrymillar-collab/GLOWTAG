@@ -420,4 +420,78 @@ function fpicMesh(kind){const mb=new MB(),C=1.35,line=(f,n,e1,r)=>{const pts=[];
 function fropeMesh(){const mb=new MB();boxM(mb,[0,.42,0],[.028,.44,.028],23,0);const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push({p:[0,.76-.1*Math.sin(t*3.14159),t*3],r:.014})}tube(mb,pts,4,23,1);return mb.build()}
 function ffountMesh(){const mb=new MB();ftube(mb,[{p:[0,0,0],r:.07},{p:[0,2.5,0],r:.05},{p:[0,5,0],r:.02}],6,1,1/5);for(let k=0;k<16;k++){const a=k/16*6.28318,d=1.2+(k%3)*.5,pts=[];for(let i=0;i<=10;i++){const t=i/10;pts.push({p:[Math.cos(a)*d*t,4.8+.5*Math.sin(t*1.2)-4.9*t*t,Math.sin(a)*d*t],r:.02})}ftube(mb,pts,3,1+((k*.37)%1)*.99,1/5)}
  for(let k=0;k<12;k++){const a=k/12*6.28318+.2,pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push({p:[Math.cos(a)*(.4+1.5*t),.1+2.2*t-2.3*t*t,Math.sin(a)*(.4+1.5*t)],r:.016})}ftube(mb,pts,3,1+((k*.61)%1)*.99,1/2.5)}return mb.build()}
-function flaserMesh(){const R=rng(53),mb=new MB();for(let k=0;k<7;k++){const yw=(k/6-.5)*1.1+(R()-.5)*.1,pt=.12+R()*.5,L=24+R()*8,d=[Math.cos(yw)*Math.cos(pt),Math.sin(pt),Math.sin(yw)*Math.cos(pt)];ftube(mb,[{p:[0,0,0],r:.012},{p:[d[0]*L*.5,d[1]*L*.5,d[2]*L*.5],r:.012},{p:[d[0]*L,d[1]*L,d[2]*L],r:.012}],3,(k/7)*.99,1)}return mb.build()}
+function flaserMesh(){const R=rng(53),mb=new MB();for(let k=0;k<7;k++){const yw=(k/6-.5)*1.1+(R()-.5)*.1,pt=.02+R()*.26,L=30+R()*14,d=[Math.cos(yw)*Math.cos(pt),Math.sin(pt),Math.sin(yw)*Math.cos(pt)];ftube(mb,[{p:[0,0,0],r:.012},{p:[d[0]*L*.5,d[1]*L*.5,d[2]*L*.5],r:.012},{p:[d[0]*L,d[1]*L,d[2]*L],r:.016}],3,5+(k/7)*.99,1)}return mb.build()}
+// ---- light festival, second round
+// a small lantern that hangs from (x,y,z) on a cord: round, square or tear shaped
+function flant(mb,x,y,z,s,k,cord){const P=[[[.02,0],[.4,-.1],[.5,-.5],[.4,-.9],[.02,-1]],[[.02,0],[.36,-.06],[.36,-1],[.02,-1.02]],[[.02,0],[.2,-.15],[.5,-.72],[.32,-1],[.02,-1]]][k%3];
+ if(cord>0)tube(mb,[{p:[x,y+cord,z],r:.005},{p:[x,y,z],r:.005}],3,25,1);ringP(mb,P.map(q=>[q[0]*s,y-.04*s+q[1]*s,.5]),k%3===1?4:7,11,.5,1,x,z);boxM(mb,[x,y-.02*s,z],[.3*s,.035*s,.3*s],23,4);boxM(mb,[x,y-1.07*s,z],[.26*s,.03*s,.26*s],23,4)}
+// 6 m of sagging rope hung with lanterns of mixed shapes and drops
+function flropeMesh(seed){const R=rng(seed*71+9),mb=new MB(),sag=t=>-.5*Math.sin(t*3.14159),pts=[];for(let i=0;i<=12;i++){const t=i/12;pts.push({p:[t*6,sag(t),0],r:.016})}tube(mb,pts,4,23,1);
+ const n=7+seed;for(let k=0;k<n;k++){const t=(k+.3+R()*.4)/n,d=.08+R()*R()*.75,s=.2+R()*.16;flant(mb,t*6,sag(t)-d,(R()-.5)*.06,s,Math.floor(R()*3),d)}return mb.build()}
+// leaves and a foot of moss on a slim post
+function bivyMesh(seed){const R=rng(seed*57+11),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),top=rr(1.5,2.35),tw=rr(1.5,3.2),a0=rr(0,6.28);
+ for(let k=0;k<64;k++){const t=R(),a=a0+t*6.28*tw+rr(-.5,.5),y=.05+t*top;gleaf(mb,R,[Math.cos(a)*.06,y,Math.sin(a)*.06],[Math.cos(a),.3,Math.sin(a)],rr(.07,.13),seed%2)}
+ for(let k=0;k<46;k++){const a=rr(0,6.28),y=rr(0,.5)*rr(.3,1);gleaf(mb,R,[Math.cos(a)*.055,y,Math.sin(a)*.055],[Math.cos(a),.6,Math.sin(a)],rr(.03,.055),1)}return mb.build()}
+// a timber frame over the path, 3 m of rail to the next one: lanterns on cords, small lights wound up the posts, leaves climbing them
+function fpergMesh(){const R=rng(77),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);
+ for(const s of[-1,1]){B([s*1.3,1.2,0],[.06,1.35,.06],4);B([s*1.3,2.5,1.5],[.04,.045,1.5],0);B([s*1.12,2.3,0],[.14,.03,.04],0);
+  for(let i=0;i<46;i++){const t=i/46,a=t*6.28*6+s;bulbM(mb,[s*1.3+Math.cos(a)*.1,.2+t*2.3,Math.sin(a)*.1],.02,29,2+((i*.618)%1)*.99,0)}
+  for(let i=0;i<22;i++){const t=(i+.5)/22;bulbM(mb,[s*1.3,2.42-.12*Math.sin(t*3.14159),t*3],.02,29,2+((i*.37)%1)*.99,0)}
+  for(let k=0;k<44;k++){const t=R(),a=t*9+rr(-.5,.5)+s,y=.05+t*2.4;gleaf(mb,R,[s*1.3+Math.cos(a)*.09,y,Math.sin(a)*.09],[Math.cos(a),.3,Math.sin(a)],rr(.08,.14),0)}
+  for(let k=0;k<26;k++){const a=rr(0,6.28),y=rr(0,.45)*rr(.3,1);gleaf(mb,R,[s*1.3+Math.cos(a)*.08,y,Math.sin(a)*.08],[Math.cos(a),.6,Math.sin(a)],rr(.03,.055),1)}}
+ B([0,2.58,0],[1.55,.05,.07],0);B([0,2.58,.5],[1.5,.035,.04],0);let k=0;for(const x of[-.8,-.25,.35,.9]){const d=.25+R()*.55;flant(mb,x,2.53-d,k%2?.5:0,.24+R()*.1,k,d);k++}flant(mb,-1.12,2.27,0,.2,1,0);return mb.build()}
+// a bare tree dressed in tubes of light: 0 lines that climb the trunk and run out along every branch, 1 and 2 a fan of lines from the head of the trunk
+function fntreeMesh(kind){const R=rng(kind*131+23),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),H=kind?3.1:5.6,tr=y=>.3-.14*sat(y/H),nb=kind?8:7,tp=[];
+ for(let i=0;i<=8;i++){const y=-.4+(H+.4)*i/8;tp.push({p:[Math.sin(y*.8+kind)*.06,y,Math.cos(y*.6+kind)*.05],r:tr(y)})}tube(mb,tp,7,0,.5);
+ for(let b=0;b<nb;b++){const a=b/nb*6.28+rr(-.25,.25),h0=kind?H-rr(.1,.5):1.9+(b/nb)*3.3+rr(-.2,.2),L=kind?rr(2.3,3.4):rr(2.6,4.6),rise=kind?rr(2.2,3.6):rr(.8,2.6),wob=rr(0,6.28),pts=[],ns=9;
+  for(let i=0;i<=ns;i++){const t=i/ns,r=L*(kind?Math.pow(t,1.25):t),aa=a+.22*Math.sin(t*4+wob)*t;pts.push([Math.cos(aa)*r,h0+rise*(kind?t:t*t*.7+t*.3)+.12*Math.sin(t*7+wob),Math.sin(aa)*r])}
+  tube(mb,pts.map((p,i)=>({p,r:.1*(1-i/ns*.75)+.012})),5,0,1);
+  const lp=[];if(!kind){const r0=tr(0)+.03;for(let i=0;i<=5;i++){const y=.03+(h0-.2)*i/5,rq=tr(y)+.03,aq=a+(1-i/5)*.9*(b%2?1:-1);lp.push({p:[Math.cos(aq)*rq,y,Math.sin(aq)*rq],r:.042})}}
+  else lp.push({p:[Math.cos(a)*(tr(h0)+.03),h0-.5,Math.sin(a)*(tr(h0)+.03)],r:.05});
+  for(let i=1;i<=ns;i++){const q=pts[i],rd=.1*(1-i/ns*.75)+.03;lp.push({p:[q[0],q[1]+rd,q[2]],r:kind?.05:.042})}ftube(mb,lp,5,(b/nb)*.99,1);
+  if(!kind&&R()<.55){const i0=4+Math.floor(R()*3),o=pts[i0],a2=a+rr(.5,1)*(R()<.5?-1:1),l2=rr(.9,1.8),fp=[],fl=[];for(let i=0;i<=5;i++){const t=i/5,p=[o[0]+Math.cos(a2)*l2*t,o[1]+l2*(kind?1:.6)*t,o[2]+Math.sin(a2)*l2*t];fp.push({p,r:.045*(1-t*.7)+.01});fl.push({p:[p[0],p[1]+.045*(1-t*.7)+.03,p[2]],r:.036})}tube(mb,fp,4,0,1);ftube(mb,fl,5,(b/nb)*.99,1)}}
+ return mb.build()}
+// art for the pond: a half ring of light that its mirror completes, a glowing ball afloat, a lotus of light
+function fringMesh(){const mb=new MB(),pts=[];for(let i=0;i<=28;i++){const a=i/28*3.4-.13;pts.push({p:[Math.cos(a)*1.6,Math.sin(a)*1.6,0],r:.05})}ftube(mb,pts,6,0,1);return mb.build()}
+function forbMesh(){const mb=new MB(),pr=[];for(let j=0;j<=8;j++){const ph=j/8*3.14159;pr.push([Math.sin(ph)*.5,.42-Math.cos(ph)*.5,j/8])}const b0=mb.v.length;lathe(mb,pr,12,29,1,()=>1);for(let k=b0;k<mb.v.length;k+=12)mb.v[k+9]=0;return mb.build()}
+function flotusMesh(){const mb=new MB();for(let L=0;L<3;L++){const n=[9,7,5][L],tilt=[1.15,.7,.3][L],len=[1.25,1.05,.8][L];for(let k=0;k<n;k++){const a=k/n*6.28318+L*.35,ct=Math.cos(tilt),st=Math.sin(tilt),pts=[];
+   for(let i=0;i<=16;i++){const t=i/16,u=Math.sin(t*3.14159),w=(t<.5?1:-1)*.3*len*Math.pow(Math.sin(t*6.28318)*(t<.5?1:-1),.8),d=.12+len*u*st,y=.05+len*u*ct+.25*u*u*st;pts.push({p:[Math.cos(a)*d-Math.sin(a)*w,y,Math.sin(a)*d+Math.cos(a)*w],r:.022})}ftube(mb,pts,4,L*.33,1)}}
+ const c=[];for(let i=0;i<=12;i++){const a=i/12*6.28318;c.push({p:[Math.cos(a)*.14,.3,Math.sin(a)*.14],r:.03})}ftube(mb,c,4,.9,1);return mb.build()}
+// more pictures drawn in light: a moon with a star, a spiral, a mushroom, a heart
+function fpic2Mesh(kind){const mb=new MB(),C=1.35,line=(f,n,e1,r)=>{const pts=[];for(let i=0;i<=n;i++){const q=f(i/n);pts.push({p:[q[0],C+q[1],0],r:r||.022})}ftube(mb,pts,5,e1,1)};
+ for(const sx of[-.45,.45])boxM(mb,[sx,.45,-.04],[.015,.45,.015],23,4);
+ if(kind===0){line(t=>{const a=.9+t*4.5;return[Math.cos(a)*.6-.1,Math.sin(a)*.6+.05]},40,0);line(t=>{const a=1.25+t*3.8;return[Math.cos(a)*.47+.1,Math.sin(a)*.5+.05]},32,0);
+  line(t=>{const k=Math.min(9.999,t*10),i=Math.floor(k),f=k-i,P=j=>{const a=j*.6283+1.5708,r=j%2?.07:.18;return[Math.cos(a)*r+.42,Math.sin(a)*r+.4]},A=P(i),B=P(i+1);return[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]},40,.5,.016)}
+ else if(kind===1){line(t=>{const a=t*6.28318*3.5,r=.05+t*.62;return[Math.cos(a)*r,Math.sin(a)*r+.05]},110,0);line(t=>{const a=t*6.28318*3.5+3.14159,r=.05+t*.62;return[Math.cos(a)*r,Math.sin(a)*r+.05]},110,.5)}
+ else if(kind===2){line(t=>{const a=t*3.14159;return[Math.cos(a)*.62,Math.sin(a)*.5+.1]},30,0);line(t=>[-.62+t*1.24,.1+.05*Math.sin(t*3.14159*4)],24,0);line(t=>[-.12-.04*Math.sin(t*3),.1-t*.75],10,.4);line(t=>[.12+.04*Math.sin(t*3),.1-t*.75],10,.4);line(t=>[-.16+t*.32,-.65],4,.4);
+  for(const q of[[-.3,.32,.07],[.05,.42,.09],[.33,.28,.06]])line(t=>{const a=t*6.28318;return[q[0]+Math.cos(a)*q[2],q[1]+Math.sin(a)*q[2]]},12,.75,.016)}
+ else{line(t=>{const a=t*6.28318,s=Math.sin(a);return[.6*s*s*s,.045*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))+.1]},70,0);line(t=>{const a=t*6.28318,s=Math.sin(a);return[.36*s*s*s,.027*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))+.1]},50,.4,.016)}
+ return mb.build()}
+// a bird drawn in light, to mount on a trunk
+function fbirdMesh(){const mb=new MB(),line=(f,n,e1,r)=>{const pts=[];for(let i=0;i<=n;i++){const q=f(i/n);pts.push({p:[q[0],q[1],0],r:r||.02})}ftube(mb,pts,5,e1,1)};
+ line(t=>{const a=t*6.28318;return[Math.cos(a)*.34*(1+.25*Math.cos(a)),Math.sin(a)*.2-.05*Math.cos(a)]},36,0);line(t=>{const a=t*6.28318;return[.4+Math.cos(a)*.12,.22+Math.sin(a)*.12]},16,0);
+ line(t=>[.5+t*.16,.24-t*.05],2,.3,.016);line(t=>[.66-t*.16,.19+t*.01],2,.3,.016);line(t=>[-.12+t*.3-.1*Math.sin(t*3.14159),.02+.3*Math.sin(t*3.14159)],14,.6);line(t=>[-.05+t*.2-.1*Math.sin(t*3.14159),.0+.18*Math.sin(t*3.14159)],10,.6,.015);
+ for(const k of[-1,0,1])line(t=>[-.36-t*.42,-.02+k*.09*t-.05*t],4,.8,.016);for(const s of[-.04,.08])line(t=>[s+.02*t,-.2-t*.16],2,.3,.012);
+ boxM(mb,[0,-.38,.0],[.3,.018,.018],23,0);boxM(mb,[0,-.38,-.5],[.02,.02,.5],23,4);return mb.build()}
+// a flower of light thrown on the ground
+function fprojMesh(){const mb=new MB(),line=(f,n,e1,r)=>{const pts=[];for(let i=0;i<=n;i++){const q=f(i/n);pts.push({p:[q[0],.02,q[1]],r:r||.02})}ftube(mb,pts,3,e1,1)};
+ line(t=>{const a=t*6.28318,r=.3+.62*Math.abs(Math.cos(a*3));return[Math.cos(a)*r,Math.sin(a)*r]},120,0);line(t=>{const a=t*6.28318+.5236,r=.2+.36*Math.abs(Math.cos(a*3));return[Math.cos(a)*r,Math.sin(a)*r]},90,.33);
+ line(t=>{const a=t*6.28318;return[Math.cos(a)*.13,Math.sin(a)*.13]},16,.66);line(t=>{const a=t*6.28318;return[Math.cos(a)*1.05,Math.sin(a)*1.05]},48,.66,.012);
+ for(let k=0;k<12;k++){const a=k/12*6.28318+.26;line(t=>[Math.cos(a)*(1.12+t*.14),Math.sin(a)*(1.12+t*.14)],1,.5,.014)}return mb.build()}
+// beams of light that stand up into the sky
+function fbeamMesh(){const R=rng(97),mb=new MB();for(let k=0;k<5;k++){const a=k/5*6.28+R(),pt=1.05+R()*.4,L=85,d=[Math.cos(a)*Math.cos(pt),Math.sin(pt),Math.sin(a)*Math.cos(pt)];ftube(mb,[{p:[0,.3,0],r:.03},{p:[d[0]*L*.5,d[1]*L*.5,d[2]*L*.5],r:.07},{p:[d[0]*L,d[1]*L,d[2]*L],r:.11}],4,(k/5)*.99,1)}boxM(mb,[0,.15,0],[.25,.15,.25],23,4);return mb.build()}
+// a timber pavilion with eight posts, open towards +x, strung with bulbs
+function fpavMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k),se=(b0,e)=>{for(let k=b0;k<mb.v.length;k+=12)mb.v[k+9]=e};let b0=mb.v.length;
+ lathe(mb,[[0,.32,0],[2.9,.32,.5],[2.9,.2,.6],[2.7,-.7,1]],8,23,6,()=>1);se(b0,0);b0=mb.v.length;lathe(mb,[[3.25,2.72,0],[3.2,2.8,.1],[1.3,3.75,.6],[.25,4.25,.9],[0,4.6,1]],8,23,8,()=>1);se(b0,2);b0=mb.v.length;lathe(mb,[[3.2,2.7,0],[0,2.95,1]],8,23,8,()=>1);se(b0,0);
+ const P=k=>{const a=(k+.5)/8*6.28318;return[Math.cos(a)*2.65,Math.sin(a)*2.65]};
+ for(let k=0;k<8;k++){const p=P(k),q=P(k+1);B([p[0],1.5,p[1]],[.075,1.25,.075],4);if(k!==7){for(const y of[.75,1.2])tube(mb,[{p:[p[0],y,p[1]],r:.035},{p:[q[0],y,q[1]],r:.035}],4,23,1)}
+  for(let i=0;i<9;i++){const t=(i+.5)/9,e=1.17;bulbM(mb,[(p[0]+(q[0]-p[0])*t)*e,2.66-.22*Math.sin(t*3.14159),(p[1]+(q[1]-p[1])*t)*e],.045,29,((k*9+i)*.618%1)*.99,0)}
+  for(let i=0;i<7;i++){const t=(i+.5)/7;bulbM(mb,[p[0]*(1-t)*.95,2.6-.35*Math.sin(t*3.14159)+.1*t,p[1]*(1-t)*.95],.035,29,((k*7+i)*.37%1)*.99,0)}}
+ flant(mb,0,2.55,0,.4,0,.35);B([3.3,.1,0],[.4,.1,.7],0);return mb.build()}
+// 2 m of handrail for a boardwalk, with a curtain of small lights hanging from it
+function frailMesh(){const R=rng(41),mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);B([0,.5,0],[.035,.52,.035],4);B([0,1,1],[.03,.03,1],0);B([0,.55,1],[.018,.02,1],0);
+ for(let i=0;i<17;i++){const z=.06+i/17*1.9,n=3+Math.floor(R()*4),ph=R();for(let k=0;k<n;k++)bulbM(mb,[(R()-.5)*.02,.93-k*.13-R()*.03,z],.017,29,2+((ph+k*.31)%1)*.99,0)}return mb.build()}
+// 2 m of covered bridge: posts, rails and a pitched timber roof, a lantern under the ridge
+function fcoverMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);for(const s of[-1,1]){B([s*.78,1.05,0],[.05,1.15,.05],4);B([s*.78,2.2,1],[.045,.05,1],0);B([s*.78,.85,1],[.025,.035,1],0);B([s*.78,.45,1],[.02,.025,1],0);
+  quadP(mb,[s*1.05,2.12,0],[s*1.05,2.12,2],[0,2.9,2],[0,2.9,0],23,2,2,1.3,[s*.6,1,0]);quadP(mb,[s*1.05,2.1,0],[s*1.05,2.1,2],[0,2.88,2],[0,2.88,0],23,0,2,1.3,[-s*.6,-1,0])}
+ B([0,2.2,0],[.8,.04,.04],0);B([0,2.88,1],[.04,.04,1],0);flant(mb,0,2.05,1,.22,1,.12);return mb.build()}

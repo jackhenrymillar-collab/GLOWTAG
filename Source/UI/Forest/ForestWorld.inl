@@ -6,7 +6,9 @@ int SEG = 56;
 
 D path (D z)   { return (std::sin (z * .045) * 3.2 + std::sin (z * .019 + 1.3) * 5.5 + std::sin (z * .083 + 2.1) * 1.5) * WP.wind * 1.4 + fwig (z); }
 // the light festival: its path winds more and rolls over low hills
-D fwig (D z)  { const D f = placeW (z, 14), b = placeW (z, 15); return (f > 0 ? f * (std::sin (z * .17 + .6) * 2.3 + std::sin (z * .31) * .9) : 0) + (b > 0 ? b * (std::sin (z * .12 + 1.1) * 3.6 + std::sin (z * .27 + .4) * 1.4) : 0); }
+D fwig (D z)  { const D f = placeW (z, 14), b = placeW (z, 15); return (f > 0 ? f * ((std::sin (z * .17 + .6) * 2.3 + std::sin (z * .31) * .9) * .55 + 13 * std::sin (3.14159265 * z / SEG)) : 0) + (b > 0 ? b * (std::sin (z * .12 + 1.1) * 3.6 + std::sin (z * .27 + .4) * 1.4) : 0); }
+// the festival path swings from side to side, once round each pond
+D fweave (D z) { const D f = placeW (z, 14); return f > 0 ? f * 13 * std::sin (3.14159265 * z / SEG) : 0; }
 D fhill (D z) { const D f = placeW (z, 14); return f > 0 ? f * (std::sin (z * .085 + 2) * 1.5 + std::sin (z * .21 + .5) * .45) : 0; }
 D baseH (D x, D z)
 {
@@ -100,7 +102,7 @@ const Place PLACES[NP] = {
     // boardwalk: one long lake of coves and headlands, the walk on boards along its shore between the forest and the water
     { "boardwalk", { .45, .35 },  { .85, 1.1, .95 },   .6,  .6,  1.3, .9, 1.5, 1, 1.3,  .8,  .7,  .8,  .9,   1,  { .15, .1, .25, .35, .1, .03, .02 },         .8,  1.2, 1,  .7 } };
 // the festival is set out in sections of 12 m, each one kind of display with its own pair of colours
-int fkind (int k) { return (k * 3 + (int) std::floor (ih (std::floor (k / 16.0), 1, 1500) * 8)) % 8; }      // every eight sections in a row show all eight displays
+int fkind (int k) { return (k * 3 + (int) std::floor (ih (std::floor (k / 22.0), 1, 1500) * 11)) % 11; }      // every eleven sections in a row show all eleven displays
 D fhue (int k, int n) { static const D FHP[8][2] = { { .62, .78 }, { .36, .47 }, { .9, .97 }, { .08, 0 }, { .78, .36 }, { .6, .07 }, { .5, .85 }, { .12, .55 } }; return ih (k, n + 10, 1502) < WP.theme * 1.3 ? FHP[(int) std::floor (ih (k, 1, 1501) * 8) % 8][n & 1] : ih (k, n, 1503); }
 
 std::unordered_map<int, int> placeCache;
@@ -143,6 +145,7 @@ struct Water
     D box[4] = { 0, 0, 0, 0 };
     std::vector<V3> isl;
     std::function<D (D, D)> dist;
+    std::function<D (D)> cx;      // the festival pond: the x of its middle at z
     WaterGL gl;                 // what the drawing side keeps for it
 };
 using WaterP = std::shared_ptr<Water>;
@@ -279,19 +282,20 @@ WaterP waterSeg (int s)
         else if (w.fest)      // a large still pond along the path, an arm of it crossed by a bridge, built up with brick
         {
             w.pond = true; w.kind = 0; w.depth = 1; w.glow = 0; const D zc = s * SEG + SEG / 2.0; w.zc = zc;
-            const D rz = std::min (17 + r (5) * 4, (SEG / 2.0 - 2) / 1.3), rx = 11 + r (6) * 3.5, cu = side * (rx * 1.12 + 1.5), bz = zc + (r (7) - .5) * rz * .9;
-            std::vector<V3> isl { { cu + side * rx * (r (33) - .4) * .5, zc + rz * (r (34) < .5 ? -1 : 1) * (.35 + r (35) * .3), 1.8 + r (36) * 1.2 } };
-            w.rx = rx; w.rz = rz; w.cu = cu; w.side = side; w.xc = path (zc) + cu; w.isl = isl;
+            // the path swings out round the pond and back, so the pond is seen from its end, along its side and from behind
+            const D sdF = s % 2 ? -1 : 1, rz = std::min (17 + r (5) * 4, (SEG / 2.0 - 2) / 1.3), rx = 11 + r (6) * 3.5, c0 = fweave (zc) - sdF * (rx + 3.9), bz = zc + (r (7) - .5) * rz * .9, iz = zc + rz * (r (34) < .5 ? -1 : 1) * (.35 + r (35) * .3);
+            std::vector<V3> isl { { c0 - fweave (iz) + sdF * rx * (r (33) - .4) * .5, iz, 1.8 + r (36) * 1.2 } };
+            auto cx = [E, c0] (D z) { return E->path (z) - E->fweave (z) + c0; };
+            w.rx = rx; w.rz = rz; w.cu = c0 - fweave (zc); w.side = sdF; w.xc = cx (zc); w.cx = cx; w.isl = isl;
             w.dist = [=] (D x, D z)
             {
-                const D X = x - E->path (z); D d = std::min (ell (X, z, cu, zc, rx, rz), ell (X, z, cu - side * rx * .8, bz, rx * .75, 3.6));
+                const D X = x - E->path (z); D d = std::min (ell (X + E->fweave (z) - c0, z, 0, zc, rx, rz), ell (X, z, -sdF * 2, bz, 6.5, 3.6));
                 for (auto& q : isl) d = std::max (d, q[2] - std::hypot (X - q[0], z - q[1]) * (1 + .15 * std::sin (std::atan2 (z - q[1], X - q[0]) * 3 + p2)));
                 return d;
             };
             D a = 1e9, b = -1e9;
-            for (D z = zc - rz * 1.3; z <= zc + rz * 1.3 + .01; z += 4) { const D p = path (z); a = std::min (a, p); b = std::max (b, p); }
-            const D mx = std::abs (cu) + rx * 1.3 + 1;
-            w.box[0] = a - mx - 1.5; w.box[1] = zc - rz * 1.3; w.box[2] = b + mx + 1.5; w.box[3] = zc + rz * 1.3;
+            for (D z = zc - rz * 1.3; z <= zc + rz * 1.3 + .01; z += 4) { const D p = cx (z); a = std::min (a, p); b = std::max (b, p); }
+            w.box[0] = a - (sdF < 0 ? rx + 9.5 : rx * 1.3 + 2.5); w.box[1] = zc - rz * 1.3; w.box[2] = b + (sdF > 0 ? rx + 9.5 : rx * 1.3 + 2.5); w.box[3] = zc + rz * 1.3;
         }
         else if (w.bw)      // one long lake beside the walk: coves cut into the forest side, which the boards cross; headlands out in the water
         {
@@ -442,6 +446,7 @@ D height (D x, D z)
 {
     D h = baseH (x, z);
     const D dp = std::abs (x - path (z)), trail = 1 - sstep (.5, 2.4, dp);
+    { const D fl = placeW (z, 14) * (1 - sstep (1.5, 5.5, dp)); if (fl > 0) h = mix (h, baseH (path (z), z), fl); }   // the festival path is level from side to side: it cuts into the slope it crosses
     {
         const D sd = x > path (z) ? 1 : -1, pb = placeAt (x, z, .5).bk;
         h += ((vnoise (z * .02, sd * 3.7 + 10, 11) - .42) * 4.2 * pb + (pb > 1.5 ? .5 : 0)) * sstep (2.2, 10, dp) * (.4 + WP.hills * 1.3);
