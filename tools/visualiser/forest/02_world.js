@@ -10,7 +10,9 @@ const fmound=(x,z)=>{const f=placeW(z,14);if(f<=0)return 0;const s=Math.floor(z/
 const vweave=z=>{const f=placeW(z,7);return f>0?f*9*Math.sin(3.14159265*z/SEG):0},vhill=z=>{const f=placeW(z,7);return f>0?f*(Math.sin(z*.052+.4)*2.1+Math.sin(z*.097+1.7)*1.1+Math.sin(z*.19+.8)*.4):0},vmound=(x,z)=>{const f=placeW(z,7);if(f<=0)return 0;return f*sstep(4.5,15,Math.abs(x-path(z)))*(vnoise(x*.045,z*.045,71)-.4)*9};
 // places that shape their own ground (village, gardens, light festival) keep to their own hills: the Hills and Mounds faders do not act there
 const ownW=z=>{const L=placeLen(),f=z/L,i=Math.floor(f),u=(f-i)*L,B=11,o=q=>{const p=placeId(q);return p===7||p===13||p===14?1:0},c=o(i);if(u<B)return mix(o(i-1),c,sstep(-B,B,u));if(u>L-B)return mix(c,o(i+1),sstep(-B,B,u-L));return c},hillsAt=z=>{const o=ownW(z);return o>0?mix(WP.hills,.45,o):WP.hills},moundsAt=z=>{const o=ownW(z);return o>0?mix(WP.mounds,.5,o):WP.mounds};
-const baseH=(x,z)=>((vnoise(x*.035,z*.035,1)-.5)*4.2+(vnoise(x*.09,z*.09,2)-.5)*1.4+(vnoise(z*.0065,.5,3)-.5)*5.5)*hillsAt(z)*1.6-gdip(x,z)+fhill(z)+fmound(x,z)+vhill(z)+vmound(x,z);
+// the leafy trail: how far into it z is (0 outside, 1 well inside), and the banks that roll gently up from both sides of its path
+const flfW=z=>{const s=Math.floor(z/SEG);if(!fleafSeg(s))return 0;const zl=z-s*SEG;return sstep(0,6,zl)*(1-sstep(SEG-6,SEG,zl))},fbank=(x,z)=>{const w=flfW(z);return w>0?w*1.25*sstep(.9,4.8,Math.abs(x-path(z))):0};
+const baseH=(x,z)=>((vnoise(x*.035,z*.035,1)-.5)*4.2+(vnoise(x*.09,z*.09,2)-.5)*1.4+(vnoise(z*.0065,.5,3)-.5)*5.5)*hillsAt(z)*1.6-gdip(x,z)+fhill(z)+fmound(x,z)+fbank(x,z)+vhill(z)+vmound(x,z);
 // the gardens step down in terraces of 10 m: a flat, then a flight of four steps on the path and a timber wall beside it; the land rises again as they end
 const GTL=8,GSR=.45,GSH=.18;const gsteps=(i,k)=>4+Math.floor(ih(i*64+k,3,1305)*7);   // each terrace ends in a flight of 4 to 10 steps
 function gardT(z){const L=placeLen(),i=Math.floor(z/L);if(i<1||placeId(i)!==13)return null;const zl=z-i*L,k=Math.floor(zl/GTL),kmax=Math.floor(.8*L/GTL),n=gsteps(i,k);return{i,k,u:zl-k*GTL,z0:i*L+k*GTL,key:i*64+k,kmax,e:zl/L,n,fl:k<kmax?GTL-n*GSR:GTL,T:Math.ceil(n/4)}}
@@ -58,7 +60,8 @@ const PLACES=[
  {n:'boardwalk',th:[.45,.35],ft:[.85,1.1,.95],bk:.6,haze:.6,tree:1.3,mush:.9,fern:1.5,shrub:1,grass:1.3,flower:.8,rock:.7,log:.8,ms:.9,rs:1,tk:[.15,.1,.25,.35,.1,.03,.02],fog:.8,mist:1.2,moon:1,moss:.7}];const NP=10,NPA=PLACES.length;
 // the festival is set out in sections of 12 m, each one kind of display with its own pair of colours
 const FHP=[[.62,.78],[.36,.47],[.9,.97],[.08,0],[.78,.36],[.6,.07],[.5,.85],[.12,.55]];
-const fimmSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)<.5,fimmK=k=>fimmSeg(Math.floor((k*12+6)/SEG)),fleafSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)>=.5&&ih(s,5,1750)<.75,fleafK=k=>fleafSeg(Math.floor((k*12+6)/SEG)),FLH=[.06,.8,.33,.92,.12,.5];
+const fimmSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)<.5,fimmK=k=>fimmSeg(Math.floor((k*12+6)/SEG)),fleafSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)>=.5&&ih(s,5,1750)<.75,fleafK=k=>fleafSeg(Math.floor((k*12+6)/SEG)),FLH=[0,.8,.33,.04,.88,.62],fpn=z=>{const s=Math.floor(z/SEG);if(!fleafSeg(s))return 1;const zl=z-s*SEG;return 1-.36*sstep(0,5,zl)*(1-sstep(SEG-5,SEG,zl))};   // the leafy trail's path is narrower
+
 const fkind=k=>fleafK(k)?14:fimmK(k)?(k%2?13:0):(k*5+Math.floor(ih(Math.floor(k/28),1,1500)*14))%14;   // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
 // runs of three sections share a theme when Place colours is up: one colour only, or two; the hanging lights walk is always two
 const FH1=[.33,.6,0,.1,.78,.5,.9],FH2=[[0,.62],[.33,.85],[.1,.6]];
@@ -187,4 +190,4 @@ function cabin(j){let c=cabCache.get(j);if(c!==undefined)return c;c=null;const z
 const worldReset=()=>{pudCache=new Map();gbCache=new Map();gcum=[0];gcumC=new Map();cabCache=new Map();SEG=Math.round(56-14*Math.min(1,Math.max(0,(WP.wfreq-.6)/.4)));segCache=new Map();placeCache=new Map();lmCache=new Map()};
 
 // how much of the festival's mist show is around z (0 to 1): thickens the cloud mist there
-function fshow(z){let a=0;for(let k=-2;k<=4;k++){const q=z+k*3;if(placeW(q,14)>.5){const kq=fkind(Math.floor(q/12));a+=kq===11?1:kq===14?.4:0}}return a/7}
+function fshow(z){let a=0;for(let k=-2;k<=4;k++){const q=z+k*3;if(placeW(q,14)>.5){const kq=fkind(Math.floor(q/12));a+=kq===11?1:kq===14?.1:0}}return a/7}

@@ -11,6 +11,9 @@ D fwig (D z)  { const D f = placeW (z, 14), b = placeW (z, 15), v = placeW (z, 7
 D fweave (D z) { const D f = placeW (z, 14); return f > 0 ? f * 13 * std::sin (3.14159265 * z / SEG) : 0; }
 D fhill (D z) { const D f = placeW (z, 14); return f > 0 ? f * (std::sin (z * .047 + 1.3) * 2.4 + std::sin (z * .085 + 2) * 1.3 + std::sin (z * .21 + .5) * .45) : 0; }
 // festival hills beside the path: mounds and high ground rise a few metres off the way, never on the pond's side, so the path runs in gullies and round hills
+// the leafy trail: how far into it z is (0 outside, 1 well inside), and the banks that roll gently up from both sides of its path
+D flfW (D z) { const int s = (int) std::floor (z / SEG); if (! fleafSeg (s)) return 0; const D zl = z - s * SEG; return sstep (0, 6, zl) * (1 - sstep (SEG - 6, SEG, zl)); }
+D fbank (D x, D z) { const D w = flfW (z); return w > 0 ? w * 1.25 * sstep (.9, 4.8, std::abs (x - path (z))) : 0; }
 D fmound (D x, D z)
 {
     const D f = placeW (z, 14); if (f <= 0) return 0;
@@ -35,7 +38,7 @@ D hillsAt (D z) { const D o = ownW (z); return o > 0 ? mix (WP.hills, .45, o) : 
 D moundsAt (D z) { const D o = ownW (z); return o > 0 ? mix (WP.mounds, .5, o) : WP.mounds; }
 D baseH (D x, D z)
 {
-    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * hillsAt (z) * 1.6 - gdip (x, z) + fhill (z) + fmound (x, z) + vhill (z) + vmound (x, z);
+    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * hillsAt (z) * 1.6 - gdip (x, z) + fhill (z) + fmound (x, z) + fbank (x, z) + vhill (z) + vmound (x, z);
 }
 // the gardens step down in terraces of 8 m: a flat, then a flight of 4 to 10 timber steps on the path and planted walls beside it; the ground keeps its lower level afterwards
 static constexpr D GTL = 8, GSR = .45, GSH = .18;
@@ -129,16 +132,17 @@ const Place PLACES[NP] = {
 bool fimmSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ih (s, 5, 1750) < .5; }
 // and some are a misty trail through short leafy trees lit from the ground
 bool fleafSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ih (s, 5, 1750) >= .5 && ih (s, 5, 1750) < .75; }
+D fpn (D z) { const int s = (int) std::floor (z / SEG); if (! fleafSeg (s)) return 1; const D zl = z - s * SEG; return 1 - .36 * sstep (0, 5, zl) * (1 - sstep (SEG - 5, SEG, zl)); }     // the leafy trail's path is narrower
 bool fleafK (int k) { return fleafSeg ((int) std::floor ((k * 12 + 6) / (D) SEG)); }
 bool fimmK (int k) { return fimmSeg ((int) std::floor ((k * 12 + 6) / (D) SEG)); }
 int fkind (int k) { return fleafK (k) ? 14 : fimmK (k) ? (k % 2 ? 13 : 0) : (k * 5 + (int) std::floor (ih (std::floor (k / 28.0), 1, 1500) * 14)) % 14; }      // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
 // how much of the festival's mist show is around z (0 to 1): thickens the cloud mist there
-D fshow (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 ) { const int kq = fkind ((int) std::floor (q / 12.0)); a += kq == 11 ? 1 : kq == 14 ? .4 : 0; } } return a / 7.0; }
+D fshow (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 ) { const int kq = fkind ((int) std::floor (q / 12.0)); a += kq == 11 ? 1 : kq == 14 ? .1 : 0; } } return a / 7.0; }
 // runs of three sections share a theme when Place colours is up: one colour only, or two; the hanging lights walk is always two
 D fhue (int k, int n)
 {
     static const D FH1[7] = { .33, .6, 0, .1, .78, .5, .9 }, FH2[3][2] = { { 0, .62 }, { .33, .85 }, { .1, .6 } };
-    if (fleafK (k)) { static const D FLH[6] = { .06, .8, .33, .92, .12, .5 }; return FLH[(int) std::floor (ih (k, n, 1821) * 6) % 6]; }
+    if (fleafK (k)) { static const D FLH[6] = { 0, .8, .33, .04, .88, .62 }; return FLH[(int) std::floor (ih (k, n, 1821) * 6) % 6]; }
     if (fimmK (k)) { const int s = (int) std::floor ((k * 12 + 6) / (D) SEG); return ih (s, 6, 1750) < .6 ? FH1[(int) std::floor (ih (s, 7, 1750) * 7) % 7] : FH2[(int) std::floor (ih (s, 8, 1750) * 3) % 3][n & 1]; }
     const int g = (int) std::floor (k / 3.0); const D h = ih (g, 3, 1505); const int m = fkind (k) == 13 ? 2 : WP.theme > .25 ? (h < .3 ? 1 : h < .45 ? 2 : 0) : 0;
     if (m == 1) return FH1[(int) std::floor (ih (g, 4, 1505) * 7) % 7];
