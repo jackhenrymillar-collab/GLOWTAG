@@ -482,7 +482,7 @@ function fntreeMesh(kind){const R=rng(kind*131+23),rr=(a,b)=>a+(b-a)*R(),mb=new 
  return mb.build()}
 // art for the pond: a half ring of light that its mirror completes, a glowing ball afloat, a lotus of light
 function fringMesh(){const mb=new MB(),pts=[];for(let i=0;i<=28;i++){const a=i/28*3.4-.13;pts.push({p:[Math.cos(a)*1.6,Math.sin(a)*1.6,0],r:.05})}ftube(mb,pts,6,0,1);return mb.build()}
-function forbMesh(){const mb=new MB(),pr=[];for(let j=0;j<=8;j++){const ph=j/8*3.14159;pr.push([Math.sin(ph)*.5,.42-Math.cos(ph)*.5,j/8])}const b0=mb.v.length;lathe(mb,pr,12,29,1,()=>1);for(let k=b0;k<mb.v.length;k+=12)mb.v[k+9]=0;return mb.build()}
+function forbMesh(){const mb=new MB(),pr=[];for(let j=0;j<=8;j++){const ph=j/8*3.14159;pr.push([Math.sin(ph)*.5,.42-Math.cos(ph)*.5,j/8])}const b0=mb.v.length;lathe(mb,pr,16,29,6,()=>1);for(let k=b0;k<mb.v.length;k+=12)mb.v[k+9]=0;return mb.build()}
 function flotusMesh(){const mb=new MB();for(let L=0;L<3;L++){const n=[9,7,5][L],tilt=[1.15,.7,.3][L],len=[1.25,1.05,.8][L];for(let k=0;k<n;k++){const a=k/n*6.28318+L*.35,ct=Math.cos(tilt),st=Math.sin(tilt),pts=[];
    for(let i=0;i<=16;i++){const t=i/16,u=Math.sin(t*3.14159),w=(t<.5?1:-1)*.3*len*Math.pow(Math.sin(t*6.28318)*(t<.5?1:-1),.8),d=.12+len*u*st,y=.05+len*u*ct+.25*u*u*st;pts.push({p:[Math.cos(a)*d-Math.sin(a)*w,y,Math.sin(a)*d+Math.cos(a)*w],r:.022})}ftube(mb,pts,4,L*.33,1)}}
  const c=[];for(let i=0;i<=12;i++){const a=i/12*6.28318;c.push({p:[Math.cos(a)*.14,.3,Math.sin(a)*.14],r:.03})}ftube(mb,c,4,.9,1);return mb.build()}

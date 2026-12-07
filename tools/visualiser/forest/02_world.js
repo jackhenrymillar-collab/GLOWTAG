@@ -54,11 +54,11 @@ const PLACES=[
  {n:'boardwalk',th:[.45,.35],ft:[.85,1.1,.95],bk:.6,haze:.6,tree:1.3,mush:.9,fern:1.5,shrub:1,grass:1.3,flower:.8,rock:.7,log:.8,ms:.9,rs:1,tk:[.15,.1,.25,.35,.1,.03,.02],fog:.8,mist:1.2,moon:1,moss:.7}];const NP=10,NPA=PLACES.length;
 // the festival is set out in sections of 12 m, each one kind of display with its own pair of colours
 const FHP=[[.62,.78],[.36,.47],[.9,.97],[.08,0],[.78,.36],[.6,.07],[.5,.85],[.12,.55]];
-const fimmSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)<.75,fimmK=k=>fimmSeg(Math.floor((k*12+6)/SEG));
-const fkind=k=>fimmK(k)?(k%2?13:0):(k*5+Math.floor(ih(Math.floor(k/28),1,1500)*14))%14;   // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
+const fimmSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)<.5,fimmK=k=>fimmSeg(Math.floor((k*12+6)/SEG)),fleafSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)>=.5&&ih(s,5,1750)<.75,fleafK=k=>fleafSeg(Math.floor((k*12+6)/SEG)),FLH=[.06,.8,.33,.92,.12,.5];
+const fkind=k=>fleafK(k)?14:fimmK(k)?(k%2?13:0):(k*5+Math.floor(ih(Math.floor(k/28),1,1500)*14))%14;   // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
 // runs of three sections share a theme when Place colours is up: one colour only, or two; the hanging lights walk is always two
 const FH1=[.33,.6,0,.1,.78,.5,.9],FH2=[[0,.62],[.33,.85],[.1,.6]];
-const fhue=(k,n)=>{if(fimmK(k)){const s=Math.floor((k*12+6)/SEG);return ih(s,6,1750)<.6?FH1[Math.floor(ih(s,7,1750)*7)%7]:FH2[Math.floor(ih(s,8,1750)*3)%3][n&1]}const g=Math.floor(k/3),h=ih(g,3,1505),m=fkind(k)===13?2:WP.theme>.25?(h<.3?1:h<.45?2:0):0;if(m===1)return FH1[Math.floor(ih(g,4,1505)*7)%7];if(m===2)return FH2[fkind(k)===13?0:Math.floor(ih(g,5,1505)*3)%3][n&1];return fhue0(k,n)},fhue0=(k,n)=>ih(k,n+10,1502)<WP.theme*1.3?FHP[Math.floor(ih(k,1,1501)*8)%8][n&1]:ih(k,n,1503);
+const fhue=(k,n)=>{if(fleafK(k))return FLH[Math.floor(ih(k,n,1821)*6)%6];if(fimmK(k)){const s=Math.floor((k*12+6)/SEG);return ih(s,6,1750)<.6?FH1[Math.floor(ih(s,7,1750)*7)%7]:FH2[Math.floor(ih(s,8,1750)*3)%3][n&1]}const g=Math.floor(k/3),h=ih(g,3,1505),m=fkind(k)===13?2:WP.theme>.25?(h<.3?1:h<.45?2:0):0;if(m===1)return FH1[Math.floor(ih(g,4,1505)*7)%7];if(m===2)return FH2[fkind(k)===13?0:Math.floor(ih(g,5,1505)*3)%3][n&1];return fhue0(k,n)},fhue0=(k,n)=>ih(k,n+10,1502)<WP.theme*1.3?FHP[Math.floor(ih(k,1,1501)*8)%8][n&1]:ih(k,n,1503);
 // which cap kind a random number picks, by the amounts set for each kind (all zero = all alike)
 function capK(u){if(WP.cap)return WP.cap-1;const w=WP.capw;let t=0;if(w)for(let k=0;k<8;k++)t+=w[k];if(!(t>0))return Math.min(7,Math.floor(u*8));let a=u*t;for(let k=0;k<8;k++){a-=w[k];if(a<0)return k}return 7}
 let placeCache=new Map();const placeLen=()=>70+WP.plen*130;
@@ -88,7 +88,7 @@ const nearGreat=s=>{const c=Math.round(s/5)*5;return c!==s&&great(c)};
 function bigAt(s){if(poolSeg(s)||segTun(s)||springSeg(s)||gardenSeg(s)||festSeg(s)||bwPlace(s))return 0;if(great(s))return 4;if(nearGreat(s))return 0;if(s<2||!segOn(s))return 0;const pick=WP.wpick||0;if(pick)return pick>12&&pick<16&&s%2===0?pick-12:0;if(WP.wbig<=.01)return 0;const f=q=>q>=2&&segOn(q)&&ih(q,31,77)<WP.wbig*(segSwamp(q)?.8:.36);
  if(!f(s)||(s%2===1&&(f(s-1)||f(s+1))))return 0;return segSwamp(s)?(ih(s,32,77)<.65?2:1):1+Math.floor(ih(s,32,77)*3)%3}
 function waterSeg(s){let w=segCache.get(s);if(w)return w;
- const r=n=>ih(s,n,77),pick=WP.wpick||0,fl=flakeSeg(s),fl2=flakeSeg(s-1),bw=bwSeg(s)||fl,big=bw?4:bigAt(s);w={big,bw,flake:fl,pool:poolSeg(s),spring:springSeg(s),garden:gardenSeg(s),fest:festSeg(s)&&!fl&&!fl2,murk:segSwamp(s)?1:big===2?.6:0,on:fl2||fimmSeg(s)?false:fl?true:bwPlace(s)&&!bw?false:poolSeg(s)||springSeg(s)||gardenSeg(s)||festSeg(s)||big===4?true:!big&&(bigAt(s-1)||bigAt(s+1)||nearGreat(s)||segTun(s)||(pick>12))?false:pick?s>=0:(s===0||(s>0&&(r(1)<WP.wfreq*1.05||(WP.wfreq>0&&placeId(Math.floor((s*SEG+28)/placeLen()))===6))))};
+ const r=n=>ih(s,n,77),pick=WP.wpick||0,fl=flakeSeg(s),fl2=flakeSeg(s-1),bw=bwSeg(s)||fl,big=bw?4:bigAt(s);w={big,bw,flake:fl,pool:poolSeg(s),spring:springSeg(s),garden:gardenSeg(s),fest:festSeg(s)&&!fl&&!fl2,murk:segSwamp(s)?1:big===2?.6:0,on:fl2||fimmSeg(s)||fleafSeg(s)?false:fl?true:bwPlace(s)&&!bw?false:poolSeg(s)||springSeg(s)||gardenSeg(s)||festSeg(s)||big===4?true:!big&&(bigAt(s-1)||bigAt(s+1)||nearGreat(s)||segTun(s)||(pick>12))?false:pick?s>=0:(s===0||(s>0&&(r(1)<WP.wfreq*1.05||(WP.wfreq>0&&placeId(Math.floor((s*SEG+28)/placeLen()))===6))))};
  if(w.on){let pond,kind;if(big){pond=big!==3;kind=0}else if(pick){pond=pick<=6;kind=(pick-1)%6}else{pond=s===0||r(2)>WP.wmix*.9;kind=Math.floor(r(12)*6)%6;if(s===0)kind=0}
   const side=r(3)<.5?-1:1;w.zc=s*SEG+(s===0?30:16+r(4)*(SEG-32));w.pond=pond;w.kind=kind;w.glow=.25;w.cur=0;w.p1=r(8)*6.28;w.p2=r(9)*6.28;
   const ell=(x,z,cx,cz,rx,rz)=>{const dx=(x-cx)/rx,dz=(z-cz)/rz,a=Math.atan2(dz,dx),l=Math.hypot(dx,dz);const k=1+.17*Math.sin(3*a+w.p1)+.09*Math.sin(5*a+w.p2);return l>k?(1-k/l)*Math.hypot(x-cx,z-cz):(l/k-1)*Math.min(rx,rz)};
@@ -176,4 +176,4 @@ function cabin(j){let c=cabCache.get(j);if(c!==undefined)return c;c=null;const z
 const worldReset=()=>{pudCache=new Map();gbCache=new Map();gcum=[0];gcumC=new Map();cabCache=new Map();SEG=Math.round(56-14*Math.min(1,Math.max(0,(WP.wfreq-.6)/.4)));segCache=new Map();placeCache=new Map();lmCache=new Map()};
 
 // how much of the festival's mist show is around z (0 to 1): thickens the cloud mist there
-function fshow(z){let a=0;for(let k=-2;k<=4;k++){const q=z+k*3;if(placeW(q,14)>.5&&fkind(Math.floor(q/12))===11)a++}return a/7}
+function fshow(z){let a=0;for(let k=-2;k<=4;k++){const q=z+k*3;if(placeW(q,14)>.5){const kq=fkind(Math.floor(q/12));a+=kq===11?1:kq===14?.4:0}}return a/7}

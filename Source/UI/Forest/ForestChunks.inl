@@ -200,7 +200,7 @@ ChunkP buildChunk (int cx, int cz)
     // put: x y z scale yaw width hue glow lean rank tint. A thing's rank says how soon it goes when its kind is thinned.
     auto sprD = [&] (D x, D z) { D d = 99; const int q = (int) std::floor (z / SEG); for (int s = q - 1; s <= q + 1; ++s) { const Water& w = *waterSeg (s); if (w.on && w.spring) d = std::min (d, w.dist (x, z)); } return d; };
     auto gthin = [&] (D rk, D x, D z) { const D t = sat ((std::abs (x - path (z)) - 13) / 9), f = t * t * (3 - 2 * t) * 1.3; return f < .03 ? 9.0 : std::min (9.0, rk / f); };
-    auto fthin = [&] (D rk, D x, D z) { const D t = sat ((std::abs (x - path (z)) - 5) / 9), f = t * t * (3 - 2 * t); return f < .03 ? 9.0 : std::min (9.0, rk / f); };      // the festival keeps the ground by its path clear
+    auto fthin = [&] (D rk, D x, D z, D d0 = 5) { const D t = sat ((std::abs (x - path (z)) - d0) / 9), f = t * t * (3 - 2 * t); return f < .03 ? 9.0 : std::min (9.0, rk / f); };      // the festival keeps the ground by its path clear
     auto fest = [&] (D x, D z) { return &placeAt (x, z, .5) == &PLACES[14]; };
     auto gard = [&] (D x, D z) { return std::abs (x - path (z)) < 16 && &placeAt (x, z, .5) == &PLACES[13]; };
     std::function<D (D, D, D)> vthin;      // the village's open ground; set once the cabins of this chunk are known
@@ -213,7 +213,7 @@ ChunkP buildChunk (int cx, int cz)
             rank = std::min (9.0, rank / (placeAmount (pa, cf) * catK[(size_t) t]));
             if (&pa == &PLACES[12]) { const D d = sprD (a[0], a[2]); if (d < 5.5) { const D f = cf == cGrass ? std::max (.3, sstep (.2, 5.5, d)) : sstep (.2, 5.5, d); rank = f < .03 ? 9.0 : std::min (9.0, rank / f); } }      // growth keeps back from a spring's rim
             if (&pa == &PLACES[13]) { if (cf == cGrass) sc *= .3; else rank = gthin (rank, a[0], a[2]); }
-            if (&pa == &PLACES[14]) { if (cf == cGrass) { if (std::abs (a[0] - path (a[2])) < 5) sc *= .45; } else rank = fthin (rank, a[0], a[2]); }      // the gardens: a short lawn, wild growth only well back
+            if (&pa == &PLACES[14]) { if (cf == cGrass) { if (std::abs (a[0] - path (a[2])) < 1.9) sc *= .45; else { rank *= .45; sc *= 1.12; } } else rank = cf == cMush ? fthin (rank, a[0], a[2], 5) : fthin (rank * .7, a[0], a[2], 2.6); }      // the gardens: a short lawn, wild growth only well back
             if (&pa == &PLACES[7])
             {
                 if (cf == cGrass) rank = std::min (9.0, rank / std::max (.3, std::min (1.0, .3 + .07 * std::abs (a[0] - path (a[2])))));      // shorter, thinner grass near the way
@@ -255,6 +255,11 @@ ChunkP buildChunk (int cx, int cz)
         const int var = (int) std::floor (R() * 4), tty = TI.t[kind][var]; const D tsc = rr (.8, 1.2) * thAt (z), tq = (.35 + rad * .5) * std::min (tsc, 1.6), tby = std::min ({ hAt (x, z), hAt (x - tq, z), hAt (x + tq, z), hAt (x, z - tq), hAt (x, z + tq) }) - .05, tyaw = rr (0, 6.28), trk0 = std::min (9.0, R() / PL.tree), trk = &PL == &PLACES[7] ? vthin (trk0, x, z) : &PL == &PLACES[13] ? gthin (trk0, x, z) : &PL == &PLACES[14] ? fthin (trk0, x, z) : &PL == &PLACES[12] && sprD (x, z) < 3.5 ? 9.0 : trk0;
         trees.push_back ({ x, z, rad, tty, kind, var, tsc, tyaw, tby, trk });
         put (tty, { x, tby, z, tsc, tyaw, 1, (D) kind, 0, 0, trk, rr (.8, 1.15) });
+        if (PL.n == "light festival" && std::abs (x - path (z)) > 9 && trk < 1 && ih (std::floor (x * 7), std::floor (z * 7), 1790) < .3)   // festival: some trees further back are lit from a lamp at their foot
+        {
+            const D hu = 8 + std::fmod (std::fmod (fhue ((int) std::floor (z / 12), ((int) std::floor (x)) & 3) + (ih (std::floor (x * 7), 3, 1791) - .5) * .1, 1.0) + 1, 1.0) * .999;
+            PUSH (TI.fspot, { x + .8, tby + .05, z, 1.2, 0, 1, hu - 8, 1, 0, 0, 0, 0 }); LT ({ x + .6, tby + 1.4, z, 5, hu, .9, 0, .2 }); LT ({ x, tby + 5.5 * tsc, z, 7.5, hu, .7, 0, .2 });
+        }
     }
     // mushrooms that grow out of the bark, in clusters that climb the trunk
     Rng R2 (std::floor (ih (cx, cz, 777) * 4e9) + 3); auto r2 = [&] (D a, D b) { const D q = R2(); return a + (b - a) * q; };
@@ -839,8 +844,35 @@ ChunkP buildChunk (int cx, int cz)
                 const int e = sd > 0 ? 1 : 0; static const int TK[5] = { 3, 2, 3, 4, 0 };
                 if (zi % 2 == e) { const auto o = O (sd, 2.5 + ih (zi, e, 1761) * 1.7); TREE (o[0], o[1], TK[(int) std::floor (ih (zi, e, 1762) * 5) % 5], .8 + ih (zi, e, 1763) * .3, 70 + e); }
                 else { const auto o = O (sd, 5 + ih (zi, e, 1764) * 7, ih (zi, e, 1765) - .5); TREE (o[0], o[1], TK[(int) std::floor (ih (zi, e + 2, 1762) * 5) % 5], .85 + ih (zi, e + 2, 1763) * .4, 72 + e); }
+                for (int q = 0; q < 3; ++q)   // small mushrooms of every kind beside the path, glowing in the stretch's own colours
+                {
+                    const int g = q * 2 + e; const D hq = ih (zi, g, 1801); if (hq > .8) continue;
+                    const D far = ih (zi, g, 1802); const auto mx = O (sd, 1.5 + far * far * 2.2, ih (zi, g, 1803) - .5); const D my = height (mx[0], mx[1]); if (H_wd < .3) continue;
+                    const D H = (.06 + ih (zi, g, 1804) * ih (zi, g, 1805) * .3) * MH; const int kind = capK (ih (zi, g, 1806));
+                    const D hue = 8 + std::fmod (std::fmod (fhue (sk, q + e) + (ih (zi, g, 1807) - .5) * .14, 1.0) + 1, 1.0) * .999, wsc = (.8 + ih (zi, g, 1808) * .5) / MH, glow = .6 + ih (zi, g, 1809) * .4;
+                    PUSH (TI.m[kind], { mx[0], my, mx[1], H, ih (zi, g, 1810) * 6.28, wsc, hue, glow, ih (zi, g, 1811) * .4, ih (zi, g, 1812), hq * .9, ih (zi, g, 1813) });
+                    if (hq < .2) { const Shape& m = MESH[(size_t) TI.m[kind]]; LT ({ mx[0], my + m.ys * H * .9, mx[1], .55 + H * 3.5, hue, glow * std::min (1.6, .25 + H * .8), hq * .9, H * m.R * wsc }); }
+                }
                 const auto o = O (sd, .5 + ih (zi, e, 1766) * 5.6, ih (zi, e, 1767) - .5); const D hh = height (o[0], o[1]);
                 if (H_wd > .3) { const D y = hh + 4.3 + ih (zi, e, 1768) * 2.6, h = fhue (sk, zi + e); PUSH (TI.fmet[e ? 0 : 1], { o[0], y, o[1], 1 + ih (zi, e, 1769) * .5, ih (zi, e, 1770) * 6.28, 1, h, 1, 0, ih (zi, e, 1771), 0, .03 }); if (zi % 4 == e * 2) FL (o[0], y - 1.2, o[1], 6, h, .55); }
+            }
+            if (dn > 1.2 && fleafSeg ((int) std::floor (z / SEG))) for (const D sd : { -1.0, 1.0 })   // a misty trail through short leafy trees of many kinds, lit from lamps at their feet
+            {
+                const int e = sd > 0 ? 1 : 0; static const int TK[6] = { 5, 6, 5, 1, 4, 6 }; const bool near = zi % 2 == e;
+                const auto o = near ? O (sd, 2.3 + ih (zi, e, 1831) * 1.8) : O (sd, 4.6 + ih (zi, e, 1832) * 6, ih (zi, e, 1833) - .5);
+                const D ty = TREE (o[0], o[1], TK[(int) std::floor (ih (zi, e, 1834) * 6) % 6], .42 + ih (zi, e, 1835) * .3, 80 + e);
+                if (ty > -1e8 && (near ? zi % 4 < 2 : ih (zi, e, 1836) < .3)) { const D h = fhue (sk, zi + e), sx = o[0] - sd * .8 * cy, sz = o[1] + sd * .8 * sy; PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, h, 1, 0, 0, 0, 0 }); FL (sx, ty + 1.1, sz, 4.5, h, .95); FL (o[0], ty + 3.2, o[1], 6.5, h, .8); }
+                for (int q = 0; q < 2; ++q)
+                {
+                    const int g = q * 2 + e; const D pk = ih (zi, g, 1841); if (pk > .85) continue;
+                    const auto po = O (sd, 1.6 + ih (zi, g, 1842) * 2.6, ih (zi, g, 1843) - .5); const D py = height (po[0], po[1]); if (H_wd < .4) continue;
+                    PUSH (pk < .3 ? TI.plants[8] : pk < .55 ? TI.fern : pk < .7 ? TI.plants[7] : TI.shrub, { po[0], py, po[1], (pk < .3 ? 1 : pk < .55 ? 1.2 : pk < .7 ? 1 : .9) * (.9 + ih (zi, g, 1844) * .7), ih (zi, g, 1845) * 6.28, 1, 0, 0, 0, ih (zi, g, 1846), 0, .75 + ih (zi, g, 1847) * .35 });
+                }
+            }
+            else if (dn > 1.6) for (const D sd : { -1.0, 1.0 })   // shrubs and leafy plants set along the sides of every festival path
+            {
+                const int e = sd > 0 ? 1 : 0; const D pk = ih (zi, e, 1851);
+                if (pk < .5) { const auto po = O (sd, 2.2 + ih (zi, e, 1852) * 2.4, ih (zi, e, 1853) - .5); const D py = height (po[0], po[1]); if (H_wd > .6) PUSH (pk < .26 ? TI.shrub : pk < .38 ? TI.fern : pk < .45 ? TI.plants[8] : TI.plants[7], { po[0], py, po[1], (pk < .26 ? .75 : 1) * (.8 + ih (zi, e, 1854) * .6), ih (zi, e, 1855) * 6.28, 1, 0, 0, 0, ih (zi, e, 1856), 0, .75 + ih (zi, e, 1857) * .35 }); }
             }
             if (u == 6 && kd == 13)   // a walk under hanging lights of only two colours
                 for (int q = 0; q < 14; ++q)
@@ -1111,7 +1143,7 @@ ChunkP buildChunk (int cx, int cz)
                 const D fz = w.zc + ((k + .5) / 9 - .5) * 2 * (w.rz - 9), fx = path (fz) + w.side * (8 + ih (s, k, 1741) * 9), h = ih (s, k, 1742); const int a = (k + (int) std::floor (ih (s, 0, 1743) * 4)) % 4; if (w.dist (fx, fz) > -2.5) continue;
                 if (a == 0) { P (TI.ffount, fx, fz, 1.2, 0, .55, .12, .8); L (fx, wl + 1.5, fz, 8, .55, 1); L (fx, wl + 4.5, fz, 6, .6, .7); }
                 else if (a == 1) { for (int q = 0; q < 7; ++q) { const D z2 = fz + (q - 3) * 1.7; P (TI.f2[FRING], fx, z2, .5 + .13 * q, 0, h + q * .07, 0, .8); if (q % 2 == 0) L (fx, wl + 1, z2, 4.5, h + q * .07, .7); } }
-                else if (a == 2) { for (int q = 0; q < 10; ++q) { const D ox = fx + (ih (s, k * 16 + q, 1744) - .5) * 8, oz = fz + (ih (s, k * 16 + q, 1745) - .5) * 8, sc = .45 + ih (s, k * 16 + q, 1746) * 1.4; P (TI.f2[FORB], ox, oz, sc, 0, h, 0, .28); if (q % 2 == 0) L (ox, wl + .5 * sc + .2, oz, 2.5 + 2.5 * sc, h, .45); } }
+                else if (a == 2) { for (int q = 0; q < 10; ++q) { const D ox = fx + (ih (s, k * 16 + q, 1744) - .5) * 8, oz = fz + (ih (s, k * 16 + q, 1745) - .5) * 8, sc = .45 + ih (s, k * 16 + q, 1746) * 1.4; P (TI.f2[FORB], ox, oz, sc, 0, h, 0, .2); if (q % 2 == 0) L (ox, wl + .5 * sc + .2, oz, 2.5 + 2.5 * sc, h, .45); } }
                 else { P (TI.f2[FLOTUS], fx, fz, 1.9, h * 6, h, .3, .8); L (fx, wl + 1.3, fz, 7.5, h, 1); for (int q = 0; q < 5; ++q) { const D an = q * 1.2566 + h * 6, ox = fx + std::cos (an) * 3.6, oz = fz + std::sin (an) * 3.6; P (TI.f2[FLOTUS], ox, oz, .75, an, h + .12, .2, .8); L (ox, wl + .5, oz, 3, h + .12, .6); } }
             }
             for (int k = 0; k < 6; ++k)   // large works of light on the far bank, mirrored in the lake
@@ -1159,7 +1191,7 @@ ChunkP buildChunk (int cx, int cz)
             }
             {   // two works of light art in each pond; a pavilion on the far bank, and beams of light into the sky behind it
                 const D wl = w.wl;
-                auto P = [&] (int t, D px, D pz, D sc, D ya, D hu, D sp, D y) { if (inC (px, pz) && w.dist (px, pz) < -.5 && std::abs (px - path (pz)) > 2.2) PUSH (t, { px, y, pz, sc, ya, 1, hu, t == TI.f2[FORB] ? .28 : .8, 0, .5, 0, sp }); };
+                auto P = [&] (int t, D px, D pz, D sc, D ya, D hu, D sp, D y) { if (inC (px, pz) && w.dist (px, pz) < -.5 && std::abs (px - path (pz)) > 2.2) PUSH (t, { px, y, pz, sc, ya, 1, hu, t == TI.f2[FORB] ? .2 : .8, 0, .5, 0, sp }); };
                 auto L = [&] (D px, D py, D pz, D r, D hu, D g) { if (inC (px, pz)) FL (px, py, pz, r, hu, g); };
                 int A[2]; A[0] = (int) std::floor (ih (s, 1, 1630) * 5) % 5; A[1] = (A[0] + 1 + (int) std::floor (ih (s, 2, 1630) * 4) % 4) % 5;
                 for (int e = 0; e < 2; ++e)
@@ -1361,7 +1393,7 @@ ChunkP buildChunk (int cx, int cz)
         auto TH = [&] (D h, D x, D z) { const D* p = placeAt (x, z, .5).th; return h + WP.theme * (p[0] + (h - .5) * p[1] - h); };
         std::vector<int> themed; for (int k = 0; k < 8; ++k) themed.push_back (TI.m[k]); for (int k = 0; k < 4; ++k) themed.push_back (TI.b[k]);
         for (int t : { TI.flower, TI.moth, TI.bfly, TI.lily, TI.plants[1] }) themed.push_back (t);
-        for (int t : themed) { auto& a = c.inst[(size_t) t]; for (size_t i = 0; i < a.size(); i += 12) a[i + 6] = (float) TH (a[i + 6], a[i], a[i + 2]); }
+        for (int t : themed) { auto& a = c.inst[(size_t) t]; for (size_t i = 0; i < a.size(); i += 12) if (a[i + 6] < 7.5f) a[i + 6] = (float) TH (a[i + 6], a[i], a[i + 2]); }
         auto& L = c.lights; for (size_t i = 0; i < L.size(); i += 8) if (L[i + 4] < 1.5f) L[i + 4] = (float) std::min (1.49, TH (L[i + 4], L[i], L[i + 2]));
     }
     return cp;

@@ -111,15 +111,19 @@ const Place PLACES[NP] = {
     { "boardwalk", { .45, .35 },  { .85, 1.1, .95 },   .6,  .6,  1.3, .9, 1.5, 1, 1.3,  .8,  .7,  .8,  .9,   1,  { .15, .1, .25, .35, .1, .03, .02 },         .8,  1.2, 1,  .7 } };
 // the festival is set out in sections of 12 m, each one kind of display with its own pair of colours
 // some festival stretches are deep forest lit in one colour or two: no pond, hills close on both sides
-bool fimmSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ih (s, 5, 1750) < .75; }
+bool fimmSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ih (s, 5, 1750) < .5; }
+// and some are a misty trail through short leafy trees lit from the ground
+bool fleafSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ih (s, 5, 1750) >= .5 && ih (s, 5, 1750) < .75; }
+bool fleafK (int k) { return fleafSeg ((int) std::floor ((k * 12 + 6) / (D) SEG)); }
 bool fimmK (int k) { return fimmSeg ((int) std::floor ((k * 12 + 6) / (D) SEG)); }
-int fkind (int k) { return fimmK (k) ? (k % 2 ? 13 : 0) : (k * 5 + (int) std::floor (ih (std::floor (k / 28.0), 1, 1500) * 14)) % 14; }      // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
+int fkind (int k) { return fleafK (k) ? 14 : fimmK (k) ? (k % 2 ? 13 : 0) : (k * 5 + (int) std::floor (ih (std::floor (k / 28.0), 1, 1500) * 14)) % 14; }      // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
 // how much of the festival's mist show is around z (0 to 1): thickens the cloud mist there
-D fshow (D z) { int a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 && fkind ((int) std::floor (q / 12.0)) == 11) ++a; } return a / 7.0; }
+D fshow (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 ) { const int kq = fkind ((int) std::floor (q / 12.0)); a += kq == 11 ? 1 : kq == 14 ? .4 : 0; } } return a / 7.0; }
 // runs of three sections share a theme when Place colours is up: one colour only, or two; the hanging lights walk is always two
 D fhue (int k, int n)
 {
     static const D FH1[7] = { .33, .6, 0, .1, .78, .5, .9 }, FH2[3][2] = { { 0, .62 }, { .33, .85 }, { .1, .6 } };
+    if (fleafK (k)) { static const D FLH[6] = { .06, .8, .33, .92, .12, .5 }; return FLH[(int) std::floor (ih (k, n, 1821) * 6) % 6]; }
     if (fimmK (k)) { const int s = (int) std::floor ((k * 12 + 6) / (D) SEG); return ih (s, 6, 1750) < .6 ? FH1[(int) std::floor (ih (s, 7, 1750) * 7) % 7] : FH2[(int) std::floor (ih (s, 8, 1750) * 3) % 3][n & 1]; }
     const int g = (int) std::floor (k / 3.0); const D h = ih (g, 3, 1505); const int m = fkind (k) == 13 ? 2 : WP.theme > .25 ? (h < .3 ? 1 : h < .45 ? 2 : 0) : 0;
     if (m == 1) return FH1[(int) std::floor (ih (g, 4, 1505) * 7) % 7];
@@ -232,7 +236,7 @@ WaterP waterSeg (int s)
     const bool fl = flakeSeg (s), fl2 = flakeSeg (s - 1), bw = bwSeg (s) || fl; const int pick = WP.wpick, big = bw ? 4 : bigAt (s);
     auto wp = std::make_shared<Water>(); Water& w = *wp;
     w.s = s; w.big = big; w.pool = poolSeg (s); w.spring = springSeg (s); w.garden = gardenSeg (s); w.fest = festSeg (s) && ! fl && ! fl2; w.bw = bw; w.flake = fl; w.murk = segSwamp (s) ? 1 : big == 2 ? .6 : 0;
-    w.on = (fl2 || fimmSeg (s)) ? false : fl ? true : (bwPlace (s) && ! bw) ? false : (w.pool || w.spring || w.garden || w.fest || big == 4) ? true
+    w.on = (fl2 || fimmSeg (s) || fleafSeg (s)) ? false : fl ? true : (bwPlace (s) && ! bw) ? false : (w.pool || w.spring || w.garden || w.fest || big == 4) ? true
          : (! big && (bigAt (s - 1) || bigAt (s + 1) || nearGreat (s) || segTun (s) || pick > 12)) ? false
          : pick ? s >= 0
          : (s == 0 || (s > 0 && (r (1) < WP.wfreq * 1.05 || (WP.wfreq > 0 && placeId (std::floor ((s * SEG + 28) / placeLen())) == 6))));

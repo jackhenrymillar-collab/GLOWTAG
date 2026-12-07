@@ -55,7 +55,7 @@ float pulseF(float mode,float dc,vec2 xz){if(mode<.5)return 1.;
  float s=0.;for(int i=0;i<24;i++){float f=uSk[i].x-dc;s=max(s,smoothstep(-2.,0.,f)*exp(-max(f,0.)/uPu.w)*uSk[i].y);}
  return uPu.z+(1.6-uPu.z)*s;}
 void main(){int part=int(vE.x+.5);vec3 N=normalize(vN);vec3 alb=vec3(.5),emi=vec3(0.);float rough=.8,ao=vE.w,trans=0.;
- vec3 gc=pal(vI.x);float wv=0.;float dc=distance(vW.xz,uCam.xz);for(int i=0;i<4;i++){float wq=(dc-uWv[i].x)*.16;wv+=uWv[i].y*exp(-wq*wq);}
+ vec3 gc=vI.x>7.5?hsv(fract(vI.x),.9,1.):pal(vI.x);float wv=0.;float dc=distance(vW.xz,uCam.xz);for(int i=0;i<4;i++){float wq=(dc-uWv[i].x)*.16;wv+=uWv[i].y*exp(-wq*wq);}
  float p0=pulseF(uPM.x,dc,vW.xz),p1=pulseF(uPM.y,dc,vW.xz),p2=pulseF(uPM.z,dc,vW.xz),p3=pulseF(uPM.w,dc,vW.xz);float glow=vI.y*(1.+.07*sin(uT*.45+vI.z*40.)+uWaveAmt*wv)*p0;float emb=step(fract(vI.z*7.31),.4)*uEmber*pulseF(uPE,dc,vW.xz);
  if(part==0||part==27){if(part==27){float hy=vUV.y/.51,hu=abs(vUV.x/3.-.5),hc=clamp(hy,0.,1.);if(hy<1.&&hu<.1*sqrt(1.-hc*hc)*(1.+.25*sin(vUV.y*37.)))discard;}vec4 a=texture(uA,vec3(vUV,3.)),n=texture(uN,vec3(vUV,3.));alb=a.rgb*a.rgb*vI.w;vec3 Ng=N;N=bump(N,n.xy,vW,vUV,1.7);rough=n.z;ao*=n.w*n.w;
   {vec2 kq=vec2(vUV.x*.9,vUV.y*4.+vI.z*7.),ki=floor(kq),kf=fract(kq)-.5;if(h21(ki+vI.z*31.)>.7){vec2 kd=(kf-(vec2(h21(ki+3.),h21(ki+7.))-.5)*.5)*vec2(1.,1.2);float kr=length(kd),ks=.07+.07*h21(ki+11.),core=1.-smoothstep(ks*.35,ks*.6,kr),ring=smoothstep(ks*2.2,ks,kr)*(1.-core);
@@ -135,7 +135,7 @@ void main(){int part=int(vE.x+.5);vec3 N=normalize(vN);vec3 alb=vec3(.5),emi=vec
  else if(part==21){float pl=fract(vUV.x*(vE.y>.5?5.:2.2)),wr=h21(floor(vUV*vec2(2.2,3.))+floor(vI.z*40.));vec3 wood=vec3(.2,.13,.07)*(.7+.5*wr);alb=vE.y>.5?mix(hsv(vI.x,.45,.13),wood,.25+smoothstep(.45,.9,wr)*.6):wood;alb*=.55+.45*smoothstep(0.,.07,pl);rough=.75;if(vE.y>.5){float tr=smoothstep(.1,.04,min(vUV.x,1.-vUV.x));alb=mix(alb,vec3(.05),tr*.5);emi=gc*tr*.45;}}
  else if(part==20){float fr=h21(vec2(floor(vUV.y*9.),vE.y*40.));if(abs(vUV.x-.5)>.5*(.45+.55*fr))discard;alb=vec3(.13,.2,.11)*(.6+.6*fr);rough=.9;trans=.7;ao*=.8;}
  else if(part==29){float md=floor(vE.y+.001),ho=fract(vE.y+.001);vec3 bc=md>3.5&&md<4.5?hsv(ho,.88,1.):vI.x<-.5?vec3(1.,.78,.45):hsv(fract(vI.x+ho*vI.w),.88,1.);float k=1.;   // festival lights: 0 steady, 1 a drop of light running along the tube, 2 a slow twinkle, 3 and 4 a slow flow
-  if(md>.5&&md<1.5){float ph=fract(vUV.y*.5-uT*.3+vI.z*7.+ho*5.);k=.07+1.7*ph*ph*ph*ph*ph;}else if(md>1.5&&md<2.5)k=.6+.4*sin(uT*1.1+vUV.y*40.+ho*60.+vI.z*20.);else if(md>4.5){float m=fcl(vW,uFestY,uT),sw=fn2(vW.xz*1.7+vW.y*1.3+uT*.06);k=m*(.45+1.7*sw*sw)*1.5;if(k<.025)discard;}   // 5 a laser: it shows only where it passes through mist, and shows the mist's own swirl
+  if(md>.5&&md<1.5){float ph=fract(vUV.y*.5-uT*.3+vI.z*7.+ho*5.);k=.07+1.7*ph*ph*ph*ph*ph;}else if(md>1.5&&md<2.5)k=.6+.4*sin(uT*1.1+vUV.y*40.+ho*60.+vI.z*20.);else if(md>5.5){vec3 Vd=normalize(uCam-vW);float nv=max(dot(N,Vd),0.),lon=atan(N.z,N.x)/6.28318+vI.z*3.,seam=smoothstep(.006,.022,abs(fract(lon*6.)-.5)),cap=smoothstep(.93,.97,N.y*.92+.08*sin(lon*6.28318)),bulb=exp(-dot(N-normalize(Vd+vec3(0.,-.55,0.)),N-normalize(Vd+vec3(0.,-.55,0.)))*3.5);k=(.5+.28*nv+.4*bulb)*(.9+.1*seam)*(1.-.3*cap)*(.88+.12*fn2(vW.xz*9.+vW.y*7.));}else if(md>4.5){float m=fcl(vW,uFestY,uT),sw=fn2(vW.xz*1.7+vW.y*1.3+uT*.06);k=m*(.45+1.7*sw*sw)*1.5;if(k<.025)discard;}   // 5 a laser: it shows only where it passes through mist, and shows the mist's own swirl
   else if(md>2.5)k=.6+.4*sin(vUV.y*3.-uT*.7+ho*20.);
   alb=bc*(md>4.5?0.:.1);emi=p3*bc*uLantern*2.6*k*(vI.y>0.?min(vI.y,1.):1.);rough=.4;}
  else if(part==28){vec2 uv=vW.xz*.42;vec4 a=texture(uA,vec3(uv,1.)),n=texture(uN,vec3(uv,1.)),so=texture(uA,vec3(uv,2.));float k=vUV.y;
@@ -229,7 +229,7 @@ void main(){int ix=IX[gl_VertexID];vec3 q=vec3(ix&1,(ix>>1)&1,(ix>>2)&1)*2.-1.;f
  vec3 lc=lB.x>7.9995?hsv(lB.x-8.,.88,1.)*uLantern*1.5*pulseF(uPM.w,dc,lA.xz):lB.x>6.5?pal(lB.x-7.)*uIvy*1.5*pulseF(uPM.z,dc,lA.xz):lB.x>5.5?pal(h11(floor(lA.x*.07)+floor(lA.z*.07)*7.))*uGGrass*1.6*pulseF(uPM.y,dc,lA.xz):lB.x>4.9995?vec3(.7,.85,1.)*uLantern*1.3*pulseF(uPM.w,dc,lA.xz):lB.x>3.5?mix(vec3(1.,.66,.32),pal(lB.x-4.),uVineCol)*uVines*1.2*pulseF(uPM.w,dc,lA.xz):lB.x>2.5?vec3(1.,.5,.18)*uLantern*1.7*pulseF(uPM.w,dc,lA.xz):lB.x>1.5?vec3(1.,.38,.08)*uEmber*1.5*pulseF(uPE,dc,lA.xz):pal(lB.x)*uGlowAmt*uMusG*(1.+uWaveAmt*wv)*pulseF(uPM.x,dc,lA.xz);vL=vec4(lA.xyz,R);vC=vec4(lc*lB.y*(1.-smoothstep(78.,100.,dz)),lB.x>1.5?-lB.w:lB.w);vN=1.-smoothstep(20.,30.,dz);
  vM=0.;
  gl_Position=uVPj*vec4(lA.xyz+q*R,1.);}`;
-const PL_FS=COMMON+POS+`in vec4 vL,vC;in float vN,vM;uniform float uSteps,uFogGlow,uFogD,uMistY,uT,uHaloSh;out vec4 o;
+const PL_FS=COMMON+POS+`in vec4 vL,vC;in float vN,vM;uniform float uSteps,uFogGlow,uFogD,uMistY,uT,uHaloSh,uFestP;out vec4 o;
 void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.xyz-ro;{vec3 r1=normalize(wpos(uv,.5)-ro);float t1=dot(oc,r1);if(dot(oc,oc)-t1*t1>vL.w*vL.w)discard;}
  float d=texture(gD,uv).r;vec3 P=wpos(uv,min(d,.99999));vec3 rd=P-ro;float T=length(rd);rd/=T;
  // glow hanging in the mist round the light
@@ -240,7 +240,7 @@ void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.x
  float tq=clamp(tc,0.,T);vec3 Pc=ro+rd*tq;float hs=.5+cr*1.6+vL.w*.07;float ext=exp(-hc/hs)*exp(-uFogD*tq*1.2);
  vec2 mp=Pc.xz*.33+vec2(uT*.035,uT*.021);vec2 mi=floor(mp),mf=fract(mp);mf=mf*mf*(3.-2.*mf);float mn=mix(mix(h21(mi),h21(mi+vec2(1.,0.)),mf.x),mix(h21(mi+vec2(0.,1.)),h21(mi+vec2(1.,1.)),mf.x),mf.y);
  float low=exp(-max(Pc.y-uMistY,0.)*.3);float dens=(.5+mn)*(.45+.9*low);
- float gl=(uFogGlow+vM*1.6)*gi*win*ext*dens*.03,vis=1.;
+ float gl=(uFogGlow+vM*1.6+uFestP*smoothstep(4.5,7.,vL.w)*.8)*gi*win*ext*dens*.03,vis=1.;
  // What stands in the halo casts its shadow through it. A few points are taken along the line of sight, placed
  // where the glow gathers (so their average is the true share of the glow that is lit), and from each a short walk
  // is made towards the lamp against what the screen knows of depth. Near lamps only; smoothed over frames.
@@ -299,7 +299,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float d=texture(gD,uv).r;vec3 P=wpos(uv
  float k=.55,a=exp(-k*max(uCam.y-uMistY,-3.)),by=rd.y*k;float mi=uMistD*a*(abs(by)>1e-4?(1.-exp(-by*T))/by:T);float od=uFogD*T+mi;float tr=exp(-od);
  float m=max(dot(rd,uMoonD),0.);vec3 fc=mix(uFogC2,uFogC,exp(-T*.03))+uMoonC*pow(m,8.)*.05;
  col=col*tr+fc*(1.-tr);
- if(uWMist>0.||uFest>0.){vec4 sm=texture(uShaftT,uv);float mt=1.-exp(-sm.b*.5);vec3 mc=uFogC*1.7+uSkyB*.3+uMoonC*(.3+1.8*pow(m,4.)+.5*pow(m,1.5))*(sm.g/max(sm.b,1e-4));float sf=clamp(sm.a/max(sm.b,1e-4),0.,1.);if(sf>0.){vec3 nb=(texture(uLit,uv+vec2(.03,.01)).rgb+texture(uLit,uv-vec2(.03,.01)).rgb+texture(uLit,uv+vec2(-.012,.045)).rgb+texture(uLit,uv+vec2(.012,-.05)).rgb)*.25;mc+=sf*min(nb,vec3(1.5))*.9;}if(uFest>0.){vec3 bl=texture(uSoft,uv).rgb;mc+=min(bl,vec3(1.4))*min(uFest,1.)*.85;}col=mix(col,mc,mt);}
+ if(uWMist>0.||uFest>0.){vec4 sm=texture(uShaftT,uv);float mt=1.-exp(-sm.b*.5);vec3 mc=uFogC*1.7+uSkyB*.3+uMoonC*(.3+1.8*pow(m,4.)+.5*pow(m,1.5))*(sm.g/max(sm.b,1e-4));float sf=clamp(sm.a/max(sm.b,1e-4),0.,1.);if(sf>0.){vec3 nb=texture(uSoft,uv).rgb;mc+=sf*min(nb,vec3(1.5))*.9*(1.-.85*min(uFest,1.));}if(uFest>0.){vec3 bl=texture(uSoft,uv).rgb;mc+=min(bl,vec3(1.4))*min(uFest,1.)*.85;}col=mix(col,mc,mt);}
  if(uShaft>0.){float acc=texture(uShaftT,uv).r;col+=uShaftC*acc*uShaft*(.006+.05*pow(m,5.)+.02*pow(m,1.5))*(uFogD*14.+.25);}
  if(d>=1.&&uBack>0.){float az=atan(rd.x,rd.z);float n1=bn(az*5.)+.5*bn(az*13.+3.),hill=.02+.085*n1;float m=smoothstep(hill+.012,hill-.004,rd.y)*.55;
   if(rd.y<.45){m=max(m,ftree(az,rd.y-hill+.02,37.,5.,.6)*.3);m=max(m,ftree(az,rd.y-hill+.025,21.,0.,1.)*.45);}
