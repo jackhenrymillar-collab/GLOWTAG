@@ -82,7 +82,8 @@ function waterSeg(s){let w=segCache.get(s);if(w)return w;
      for(let k=0;k<5;k++){const rr=1.2+ih(s,k,633)*1.4,Z=zc+(ih(s,k,632)-.5)*2*(zm-4.5);let sd=k%2?1:-1;if(sd===side&&Math.abs(Z-zc)<rz*1.3+rr+1)sd=-side;P.push([sd*(rr*1.27+1.2+ih(s,k,631)*7),Z,rr,rr*(.85+ih(s,k,634)*.4)])}}   // one large spring, a smaller one across the path and a few little ones along the stretch
     w.rx=rx;w.rz=rz;w.xc=path(zc)+off;w.dist=(x,z)=>{const X=x-path(z);let d=99;for(const q of P){const e=ell(X,z,q[0],q[1],q[2],q[3]);if(e<d)d=e}return d};
     {let a=1e9,b=-1e9,mx=0;for(let z=zc-zm;z<=zc+zm+.01;z+=4){const p=path(z);a=Math.min(a,p);b=Math.max(b,p)}for(const q of P)mx=Math.max(mx,Math.abs(q[0])+q[2]*1.3);w.box=[a-mx-1.5,zc-zm,b+mx+1.5,zc+zm]}}
-  else if(w.garden){w.pond=true;w.kind=0;w.depth=.5;const rx=3+r(5)*2,rz=rx*(.8+r(6)*.5),xc=path(w.zc)+side*(rx+2.4+r(7)*2),zc=w.zc;w.rx=rx;w.rz=rz;w.xc=xc;w.dist=(x,z)=>ell(x,z,xc,zc,rx,rz);w.box=[xc-rx*1.35-1.5,zc-rz*1.35,xc+rx*1.35+1.5,zc+rz*1.35]}   // a small lily pond beside the garden path
+  else if(w.garden){w.pond=true;w.kind=0;w.depth=.5;w.bk0=.3;w.bk1=2;w.tight=1;let rzm=9;{const t=gardT(w.zc);if(t&&t.k<t.kmax){let kb=t.k,fb=t.fl;for(const k of[t.k-1,t.k+1]){if(k<0||k>=t.kmax)continue;const f=GTL-gsteps(t.i,k)*GSR;if(f>fb){fb=f;kb=k}}w.zc=t.z0+(kb-t.k)*GTL+fb/2;rzm=fb/2-.5}}   // the pond lies on the flat of one terrace, the longest one near by, and never reaches its steps or walls
+    const rx=3+r(5)*2,rz=Math.min(rx*(.8+r(6)*.5),rzm/1.27),xc=path(w.zc)+side*(rx+2.4+r(7)*2),zc=w.zc;w.rx=rx;w.rz=rz;w.xc=xc;w.wlFix=baseH(xc,zc)-.25;w.dist=(x,z)=>ell(x,z,xc,zc,rx,rz);w.box=[xc-rx*1.35-1.5,zc-rz*1.35,xc+rx*1.35+1.5,zc+rz*1.35]}   // a small lily pond beside the garden path
   else if(big===4){const br=false,PLn=placeLen();if(br){w.bridge=true;w.zc=(Math.floor((s+.5)*SEG/PLn)+.5)*PLn}const rz=br?Math.min(46,PLn*.36):52+r(5)*10,rx=br?19+r(6)*4:15.5+r(6)*3.5,zc=w.zc;w.depth=1.3;w.rx=rx;w.rz=rz;w.xc=path(zc);const isl=[];for(let k=0;k<5;k++)isl.push([(k%2?1:-1)*((br?9:6.5)+ih(s,k,811)*6),zc+(ih(s,k,812)-.5)*rz*1.5,2.2+ih(s,k,813)*2.4]);w.isl=isl;
     w.dist=(x,z)=>{const X=x-path(z);let d=ell(X,z,0,zc,rx,rz);for(const q of isl)d=Math.max(d,q[2]-Math.hypot(X-q[0],z-q[1])*(1+.15*Math.sin(Math.atan2(z-q[1],X-q[0])*3+w.p2)));return d};
     let a=1e9,b=-1e9;for(let z=zc-rz*1.3;z<=zc+rz*1.3;z+=4){const p=path(z);a=Math.min(a,p);b=Math.max(b,p)}w.box=[a-rx*1.3-3,zc-rz*1.3,b+rx*1.3+3,zc+rz*1.3]}
@@ -109,7 +110,7 @@ function waterSeg(s){let w=segCache.get(s);if(w)return w;
     else if(kind===5)w.dist=(x,z)=>Math.abs(z-zc(x))*.86-(.6+2.6*sstep(-10,9,(x-w.xc)*side)+.3*Math.sin(x*.37+w.p1*2));
     else w.dist=(x,z)=>Math.abs(z-zc(x))*.86-(.75+.4*Math.sin(x*.37+w.p1*2));
     {const d0=w.dist,xm=w.xc;w.dist=(x,z)=>{const e=Math.abs(x-xm)-17;return d0(x,z)+(e>0?e*.5:0)}}w.box=[w.xc-23,w.zc-22,w.xc+23,w.zc+22]}}
-  {let lo=Math.min(baseH(w.xc,w.zc),baseH(path(w.zc),w.zc));const rx=w.pond?w.rx+2:12,rz=w.pond?w.rz+2:5;for(let k=0;k<10;k++){const a=k/10*6.283;lo=Math.min(lo,baseH(w.xc+Math.cos(a)*rx,w.zc+Math.sin(a)*rz))}w.wl=lo-.3}if(big===4){let lo=1e9;for(let z=w.zc-w.rz-2;z<=w.zc+w.rz+2;z+=4)for(const a of[-1.15,-.5,0,.5,1.15])lo=Math.min(lo,baseH(path(z)+a*w.rx,z));w.wl=lo-.3}if(w.pool)w.wl=w.wlFix}
+  {let lo=Math.min(baseH(w.xc,w.zc),baseH(path(w.zc),w.zc));const rx=w.pond?w.rx+2:12,rz=w.pond?w.rz+2:5;for(let k=0;k<10;k++){const a=k/10*6.283;lo=Math.min(lo,baseH(w.xc+Math.cos(a)*rx,w.zc+Math.sin(a)*rz))}w.wl=lo-.3}if(big===4){let lo=1e9;for(let z=w.zc-w.rz-2;z<=w.zc+w.rz+2;z+=4)for(const a of[-1.15,-.5,0,.5,1.15])lo=Math.min(lo,baseH(path(z)+a*w.rx,z));w.wl=lo-.3}if(w.pool||w.tight)w.wl=w.wlFix}
  segCache.set(s,w);return w}
 let H_wd=9,H_wl=-99,H_m=0,H_pd=0,noPud=false;const HD=[0,0,0,0,0];
 // puddles: small dips on and beside the path that hold a little water
@@ -126,9 +127,9 @@ function height(x,z){let h=baseH(x,z);const dp=Math.abs(x-path(z)),trail=1-sstep
  H_wd=9;H_wl=-99;const s0=Math.floor(z/SEG);let inW=false;
  for(let s=s0-2;s<=s0+2;s++){const w=waterSeg(s);if(!w.on){HD[s-s0+2]=1e9;continue}
   const d=w.dist(x,z);HD[s-s0+2]=d;if(d<=0)inW=true;if(d<H_wd){H_wd=d;H_wl=w.wl}
-  if(d<=0)h=w.wl+Math.max(-w.depth,d*.5);else if(d<26){const he=h-w.wl-.16;h=w.wl+.16*sat(d/.8)+(he>0?he*sstep(w.bk0||1,w.bk1||15,d):he*sstep(11,26,d))}}
+  if(d<=0)h=w.wl+Math.max(-w.depth,d*.5);else if(d<26){const he=h-w.wl-.16;h=w.wl+.16*sat(d/.8)+(he>0?he*sstep(w.bk0||1,w.bk1||15,d):he*(w.tight?sstep(.6,1.5,d):sstep(11,26,d)))}}
  // no ground under a water's sheet may lie below its level outside its outline, or the water would show beyond its banks
- if(!inW)for(let s=s0-2;s<=s0+2;s++){const d=HD[s-s0+2];if(d>1e8)continue;const w=waterSeg(s),B=w.box,ob=Math.max(B[0]-x,x-B[2],B[1]-z,z-B[3],0);if(ob>=6)continue;const tg=w.wl+.16*sat(d/.8);if(h<tg)h=mix(tg,h,sstep(0,6,ob))}
+ if(!inW)for(let s=s0-2;s<=s0+2;s++){const d=HD[s-s0+2];if(d>1e8)continue;const w=waterSeg(s),B=w.box,ob=Math.max(B[0]-x,x-B[2],B[1]-z,z-B[3],0),om=w.tight?.8:6;if(ob>=om)continue;const tg=w.wl+.16*sat(d/.8);if(h<tg)h=mix(tg,h,sstep(0,om,ob))}
  return h}
 // landmarks: one-off sights beside or across the path
 let lmCache=new Map();const landSpan=()=>440-WP.lm*320;

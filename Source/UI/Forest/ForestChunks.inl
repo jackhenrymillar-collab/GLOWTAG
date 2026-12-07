@@ -636,7 +636,7 @@ ChunkP buildChunk (int cx, int cz)
             if (fl && ui == (int) GTL - 1)
             {
                 const D zt = gt.z0 + gt.fl - .1, y0 = height (path (zt), zt);
-                for (int q = 0; q < gt.n; ++q) { const D zc = gt.z0 + gt.fl + (q + .5) * GSR, xc = path (zc); PUSH (TI.gstep, { xc, y0 - GSH * q + .015, zc, 1, std::atan2 (path (zc + .5) - path (zc - .5), 1), 1, 0, 0, 0, ih (key, q, 1380), 0, .8 + ih (key, q, 1381) * .3 }); }
+                for (int q = 0; q < gt.n; ++q) { const D zc = gt.z0 + gt.fl + (q + .5) * GSR, xc = path (zc); PUSH (TI.gstep, { xc, height (xc, zc) + GSH * .5 + .015, zc, 1, std::atan2 (path (zc + .5) - path (zc - .5), 1), 1, 0, 0, 0, ih (key, q, 1380), 0, .8 + ih (key, q, 1381) * .3 }); }
                 for (int sdi : { -1, 1 }) for (int e : { 0, 1 }) { const D tz = gt.z0 + (e ? GTL + .25 : gt.fl - .3), tx = path (tz) + sdi * 1.9; const int n = sdi + e * 4; PUSH (TI.topi[ih (key, n, 1382) < .5 ? 1 : 0], { tx, height (tx, tz) - .02, tz, .8 + ih (key, n, 1383) * .3, 0, 1, 0, 0, 0, ih (key, n, 1384), 0, .9 }); }
                 for (int j = 0; j < gt.T; ++j)
                 {

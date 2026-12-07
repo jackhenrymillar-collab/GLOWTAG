@@ -128,7 +128,7 @@ D placeW (D z, int id)
 struct Water
 {
     int s = 0, big = 0, kind = 0;
-    bool pool = false, spring = false, garden = false, clear = false, on = false, pond = false, hasG = false;
+    bool pool = false, spring = false, garden = false, tight = false, clear = false, on = false, pond = false, hasG = false;
     D shade = 0, murk = 0, zc = 0, glow = .25, cur = 0, p1 = 0, p2 = 0, depth = 0, bk0 = 0, bk1 = 0, xc = 0, rx = 0, rz = 0, wlFix = 0, wl = 0, g0 = 0, g1 = 0;
     D box[4] = { 0, 0, 0, 0 };
     std::vector<V3> isl;
@@ -255,7 +255,10 @@ WaterP waterSeg (int s)
         }
         else if (w.garden)      // a small lily pond beside the garden path
         {
-            w.pond = true; w.kind = 0; w.depth = .5; const D rx = 3 + r (5) * 2, rz = rx * (.8 + r (6) * .5), xc = path (w.zc) + side * (rx + 2.4 + r (7) * 2), zc = w.zc; w.rx = rx; w.rz = rz; w.xc = xc;
+            w.pond = true; w.kind = 0; w.depth = .5; w.bk0 = .3; w.bk1 = 2; w.tight = true; D rzm = 9;
+            // the pond lies on the flat of one terrace, the longest one near by, and never reaches its steps or walls
+            if (const GardT t = gardT (w.zc); t.ok && t.k < t.kmax) { int kb = t.k; D fb = t.fl; for (const int k : { t.k - 1, t.k + 1 }) { if (k < 0 || k >= t.kmax) continue; const D f = GTL - gsteps (t.i, k) * GSR; if (f > fb) { fb = f; kb = k; } } w.zc = t.z0 + (kb - t.k) * GTL + fb / 2; rzm = fb / 2 - .5; }
+            const D rx = 3 + r (5) * 2, rz = std::min (rx * (.8 + r (6) * .5), rzm / 1.27), xc = path (w.zc) + side * (rx + 2.4 + r (7) * 2), zc = w.zc; w.rx = rx; w.rz = rz; w.xc = xc; w.wlFix = baseH (xc, zc) - .25;
             w.dist = [=] (D x, D z) { return ell (x, z, xc, zc, rx, rz); };
             w.box[0] = xc - rx * 1.35 - 1.5; w.box[1] = zc - rz * 1.35; w.box[2] = xc + rx * 1.35 + 1.5; w.box[3] = zc + rz * 1.35;
         }
@@ -368,7 +371,7 @@ WaterP waterSeg (int s)
             for (D z = w.zc - w.rz - 2; z <= w.zc + w.rz + 2; z += 4) for (D a : { -1.15, -.5, 0.0, .5, 1.15 }) lo = std::min (lo, baseH (path (z) + a * w.rx, z));
             w.wl = lo - .3;
         }
-        if (w.pool) w.wl = w.wlFix;
+        if (w.pool || w.tight) w.wl = w.wlFix;
     }
     segCache[s] = wp;
     return wp;
@@ -398,14 +401,14 @@ D height (D x, D z)
         const D d = w.dist (x, z); HD[s - s0 + 2] = d; if (d <= 0) inW = true;
         if (d < H_wd) { H_wd = d; H_wl = w.wl; }
         if (d <= 0) h = w.wl + std::max (-w.depth, d * .5);
-        else if (d < 26) { const D he = h - w.wl - .16; h = w.wl + .16 * sat (d / .8) + (he > 0 ? he * sstep (w.bk0 != 0 ? w.bk0 : 1, w.bk1 != 0 ? w.bk1 : 15, d) : he * sstep (11, 26, d)); }
+        else if (d < 26) { const D he = h - w.wl - .16; h = w.wl + .16 * sat (d / .8) + (he > 0 ? he * sstep (w.bk0 != 0 ? w.bk0 : 1, w.bk1 != 0 ? w.bk1 : 15, d) : he * (w.tight ? sstep (.6, 1.5, d) : sstep (11, 26, d))); }
     }
     // no ground under a water's sheet may lie below its level outside its outline, or the water would show beyond its banks
     if (! inW) for (int s = s0 - 2; s <= s0 + 2; ++s)
     {
         const D d = HD[s - s0 + 2]; if (d > 1e8) continue;
-        const Water& w = *waterSeg (s); const D* B = w.box; const D ob = std::max ({ B[0] - x, x - B[2], B[1] - z, z - B[3], 0.0 }); if (ob >= 6) continue;
-        const D tg = w.wl + .16 * sat (d / .8); if (h < tg) h = mix (tg, h, sstep (0, 6, ob));
+        const Water& w = *waterSeg (s); const D* B = w.box; const D ob = std::max ({ B[0] - x, x - B[2], B[1] - z, z - B[3], 0.0 }), om = w.tight ? .8 : 6.0; if (ob >= om) continue;
+        const D tg = w.wl + .16 * sat (d / .8); if (h < tg) h = mix (tg, h, sstep (0, om, ob));
     }
     return h;
 }

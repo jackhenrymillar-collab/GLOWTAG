@@ -140,7 +140,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
    // archways over the path where a terrace begins and at the head of its steps
    if(ui===0&&gk!==3){if(ih(key,5,1345)<.8){const a=ARCH(gt.z0+.7,11);if(a)c.lights.push(a[0],a[1]+2.3,gt.z0+.7,4.2,3,.45,0,.15)}if(fl&&ih(key,6,1345)<.6){const a=ARCH(gt.z0+gt.fl-.45,12);if(a)c.lights.push(a[0],a[1]+2.3,gt.z0+gt.fl-.45,4.2,3,.45,0,.15)}}
    // the flight of steps, and beside it the timber walls with a planted strip above each
-   if(fl&&ui===GTL-1){const zt=gt.z0+gt.fl-.1,y0=height(path(zt),zt);for(let q=0;q<gt.n;q++){const zc=gt.z0+gt.fl+(q+.5)*GSR,xc=path(zc);c.inst.gstep.push(xc,y0-GSH*q+.015,zc,1,Math.atan2(path(zc+.5)-path(zc-.5),1),1,0,0,0,ih(key,q,1380),0,.8+ih(key,q,1381)*.3)}
+   if(fl&&ui===GTL-1){const zt=gt.z0+gt.fl-.1,y0=height(path(zt),zt);for(let q=0;q<gt.n;q++){const zc=gt.z0+gt.fl+(q+.5)*GSR,xc=path(zc);c.inst.gstep.push(xc,height(xc,zc)+GSH*.5+.015,zc,1,Math.atan2(path(zc+.5)-path(zc-.5),1),1,0,0,0,ih(key,q,1380),0,.8+ih(key,q,1381)*.3)}
     for(const sd of[-1,1])for(const e of[0,1]){const tz=gt.z0+(e?GTL+.25:gt.fl-.3),tx=path(tz)+sd*1.9;c.inst[ih(key,sd+e*4,1382)<.5?'topi1':'topi0'].push(tx,height(tx,tz)-.02,tz,.8+ih(key,sd+e*4,1383)*.3,0,1,0,0,0,ih(key,sd+e*4,1384),0,.9)}
     for(let j=0;j<gt.T;j++){const uj=gtierU(gt,j),zc=gt.z0+uj+.18,zt2=gt.z0+uj-.35,xc=path(zc),z1=gt.z0+(j?gtierU(gt,j-1)+.35:gt.fl-.8),zw=Math.max(.2,zt2+.1-z1);
      for(const sd of[-1,1])for(let m=0;m<12;m++){const px=xc+sd*(1.85+m),yt=height(px,zt2);if(H_wd<.5)continue;c.inst.gwall.push(px,yt+.05,zc,1,sd>0?0:3.14159,1,0,0,0,ih(key,m+sd*20+j*50,1385),0,.75+ih(key,m+sd*20+j*50,1386)*.35);
