@@ -33,7 +33,7 @@ bool makeProg (Prog& pr, const char* vs, const char* fs, std::initializer_list<c
     }
     return true;
 }
-void use (Prog& pr) { glUseProgram (pr.p); curP = &pr; texUnit = 0; }
+void use (Prog& pr) { glUseProgram (pr.p); curP = &pr; texUnit = 0; auto f = pr.u.find ("uO"); if (f != pr.u.end()) glUniform3f (f->second.loc, (GLfloat) RO[0], (GLfloat) RO[1], (GLfloat) RO[2]); }
 const Uni* uni (const char* n) { auto f = curP->u.find (n); return f == curP->u.end() ? nullptr : &f->second; }
 void UA (const char* n, const float* v)
 {

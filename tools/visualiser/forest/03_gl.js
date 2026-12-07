@@ -8,7 +8,7 @@ function prog(vs,fs,attrs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VE
  if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(p));throw new Error('link')}
  const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);const nm=a.name.replace('[0]','');u[nm]={l:gl.getUniformLocation(p,a.name),t:a.type,n:a.size}}return{p,u}}
 let curP=null,texUnit=0;
-function use(pr,U){gl.useProgram(pr.p);curP=pr;texUnit=0;if(U)setU(U)}
+let RO=[0,0,0];function use(pr,U){gl.useProgram(pr.p);curP=pr;texUnit=0;if(pr.u.uO)gl.uniform3fv(pr.u.uO.l,RO);if(U)setU(U)}
 function setU(U){const pr=curP;for(const k in U){const d=pr.u[k];if(!d)continue;const v=U[k];
  switch(d.t){case gl.FLOAT:d.n>1?gl.uniform1fv(d.l,v):gl.uniform1f(d.l,v);break;case gl.FLOAT_VEC2:gl.uniform2fv(d.l,v);break;case gl.FLOAT_VEC3:gl.uniform3fv(d.l,v);break;case gl.FLOAT_VEC4:gl.uniform4fv(d.l,v);break;
   case gl.FLOAT_MAT4:gl.uniformMatrix4fv(d.l,false,v);break;case gl.INT:case gl.BOOL:gl.uniform1i(d.l,v);break;

@@ -18,10 +18,12 @@ function drawScene(D,shadow){setU({uTerrain:1});const cz=CAM.pos[2];for(const c 
  setU({uTerrain:0});for(const t of TYPES){const g=t[0]==='g';if(shadow&&(g||t==='flower'||t==='pad'||t==='lily'||t==='bfly'||t==='moth'||t==='lantern'||t==='vine'||t==='dfly'||t==='bat'||t==='frog'||SMALLP[t]||(t[0]==='m'&&t.length===3&&t[2]==='L')||(t[0]==='b'&&t.length===2)||t[0]==='i'))continue;const dk=t[0]==='m'&&t.length===3&&t[2]==='L'?t.slice(0,2):t;const d=D[dk]!==undefined?D[dk]:1;if(d<=0)continue;setU({uDens:d,uFar:g||t==='flower'?56:0});drawMesh(MESH[t])}}
 function draw(){const w=cv.width,h=cv.height;if(!RT||RT.w!==w||RT.h!==h)makeTargets(w,h);const R=RT,Q=QL[quality],E=ENV();frame++;
  const taa=Q.taa&&!NOTAA;const jx=taa?(halton(frame%16+1,2)-.5)*2/w:0,jy=taa?(halton(frame%16+1,3)-.5)*2/h:0;
- const fov=.95,proj=m4.persp(fov,w/h,.08,260,jx,jy),projU=m4.persp(fov,w/h,.08,260),view=m4.look(CAM.pos,CAM.tgt,CAM.up),VP=m4.mul(proj,view),VPu=m4.mul(projU,view),IVP=m4.inv(VP);
+ // everything is drawn relative to a point near the camera (RO), so the sums stay exact however far the walk has gone
+ const roZ=Math.round(CAM.pos[2]/64)*64,roMoved=roZ!==RO[2];if(roMoved){if(prevVP)for(let r=0;r<4;r++)prevVP[12+r]+=prevVP[8+r]*(roZ-RO[2]);RO=[0,0,roZ]}
+ const fov=.95,proj=m4.persp(fov,w/h,.08,260,jx,jy),projU=m4.persp(fov,w/h,.08,260),view=m4.look(v3.sub(CAM.pos,RO),v3.sub(CAM.tgt,RO),CAM.up),VP=m4.mul(proj,view),VPu=m4.mul(projU,view),IVP=m4.inv(VP);
  const moonD=E.moonD;
  // moon shadow map
- if(Q.shadow&&(shFrame++%Q.shEvery===0||!prevVP)){const c=[CAM.pos[0]+CAM.fwd[0]*24,CAM.pos[1],CAM.pos[2]+CAM.fwd[2]*24];const lv=m4.look(v3.add(c,v3.mul(moonD,90)),c,[0,1,0]),lp=m4.ortho(-40,40,-40,40,10,190);const lvp=m4.mul(lp,lv);
+ if(Q.shadow&&(shFrame++%Q.shEvery===0||!prevVP||roMoved)){const c=[CAM.pos[0]+CAM.fwd[0]*24,CAM.pos[1],CAM.pos[2]+CAM.fwd[2]*24-RO[2]];const lv=m4.look(v3.add(c,v3.mul(moonD,90)),c,[0,1,0]),lp=m4.ortho(-40,40,-40,40,10,190);const lvp=m4.mul(lp,lv);
   shM=m4.mul(new Float32Array([.5,0,0,0,0,.5,0,0,0,0,.5,0,.5,.5,.5,1]),lvp);target(fSh);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2,4);
   use(PR.sh,{uZMax:74,uVP:lvp,uT:t,uSway:E.sway,uCam:CAM.pos,uC:texC,uFar:0});drawScene(E.dens,true);gl.disable(gl.POLYGON_OFFSET_FILL)}
  // surfaces

@@ -139,7 +139,7 @@ void clearChunks() { for (auto& kv : chunks) freeChunk (*kv.second); chunks.clea
 
 // ---- programs and targets
 struct { Prog obj, ter, sh, light, pl, water, atmo, part, taa, shaft, blur, down, up, post, ups, cas; } PR;
-Tex shTex; Fbo fSh; M4 shM = m4::ortho (-1, 1, -1, 1, 0, 1), prevVP; bool hasPrev = false; int frameN = 0, histI = 0, shFrame = 0;
+Tex shTex; Fbo fSh; M4 shM = m4::ortho (-1, 1, -1, 1, 0, 1), prevVP; V3 RO { 0, 0, 0 }; bool hasPrev = false; int frameN = 0, histI = 0, shFrame = 0;
 int SHN = 0;
 // the moon's shadow map: twice as fine on high and above
 void ensureShadow (int n)
@@ -254,14 +254,17 @@ void draw (int w, int h)
     ensureShadow ((quality == 0 ? qAuto : std::min (quality - 1, 3)) >= 2 ? 4096 : 2048);
     Targets& R = RT; const Quality& Q = QL(); const Env E = ENV(); ++frameN;
     const bool taa = Q.taa; const D jx = taa ? (halton (frameN % 16 + 1, 2) - .5) * 2 / w : 0, jy = taa ? (halton (frameN % 16 + 1, 3) - .5) * 2 / h : 0;
-    const D fov = .95; const M4 proj = m4::persp (fov, (D) w / h, .08, 260, jx, jy), projU = m4::persp (fov, (D) w / h, .08, 260), view = m4::look (CAM.pos, CAM.tgt, CAM.up),
+    // everything is drawn relative to a point near the camera (RO), so the sums stay exact however far the walk has gone
+    const D roZ = std::round (CAM.pos[2] / 64) * 64; const bool roMoved = roZ != RO[2];
+    if (roMoved) { if (hasPrev) for (size_t r = 0; r < 4; ++r) prevVP[12 + r] += prevVP[8 + r] * (float) (roZ - RO[2]); RO = { 0, 0, roZ }; }
+    const D fov = .95; const M4 proj = m4::persp (fov, (D) w / h, .08, 260, jx, jy), projU = m4::persp (fov, (D) w / h, .08, 260), view = m4::look (v3::sub (CAM.pos, RO), v3::sub (CAM.tgt, RO), CAM.up),
         VP = m4::mul (proj, view), VPu = m4::mul (projU, view), IVP = m4::inv (VP);
     const V3 moonD = E.moonD;
     glDepthFunc (GL_LESS); glFrontFace (GL_CCW); glColorMask (GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE); glEnable (GL_PROGRAM_POINT_SIZE);
     // moon shadow map
-    if (Q.shadow && (shFrame++ % Q.shEvery == 0 || ! hasPrev))
+    if (Q.shadow && (shFrame++ % Q.shEvery == 0 || ! hasPrev || roMoved))
     {
-        const V3 c { CAM.pos[0] + CAM.fwd[0] * 24, CAM.pos[1], CAM.pos[2] + CAM.fwd[2] * 24 };
+        const V3 c { CAM.pos[0] + CAM.fwd[0] * 24, CAM.pos[1], CAM.pos[2] + CAM.fwd[2] * 24 - RO[2] };
         const M4 lv = m4::look (v3::add (c, v3::mul (moonD, 90)), c, { 0, 1, 0 }), lp = m4::ortho (-40, 40, -40, 40, 10, 190), lvp = m4::mul (lp, lv);
         shM = m4::mul (M4 { .5f, 0, 0, 0, 0, .5f, 0, 0, 0, 0, .5f, 0, .5f, .5f, .5f, 1 }, lvp);
         target (fSh); glEnable (GL_DEPTH_TEST); glDepthMask (GL_TRUE); glDisable (GL_BLEND); glClear (GL_DEPTH_BUFFER_BIT); glEnable (GL_POLYGON_OFFSET_FILL); glPolygonOffset (2, 4);
