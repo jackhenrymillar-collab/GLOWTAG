@@ -460,14 +460,15 @@ function bivyMesh(seed){const R=rng(seed*57+11),rr=(a,b)=>a+(b-a)*R(),mb=new MB(
  for(let k=0;k<64;k++){const t=R(),a=a0+t*6.28*tw+rr(-.5,.5),y=.05+t*top;gleaf(mb,R,[Math.cos(a)*.06,y,Math.sin(a)*.06],[Math.cos(a),.3,Math.sin(a)],rr(.07,.13),seed%2)}
  for(let k=0;k<46;k++){const a=rr(0,6.28),y=rr(0,.5)*rr(.3,1);gleaf(mb,R,[Math.cos(a)*.055,y,Math.sin(a)*.055],[Math.cos(a),.6,Math.sin(a)],rr(.03,.055),1)}return mb.build()}
 // a timber frame over the path, 3 m of rail to the next one: lanterns on cords, small lights wound up the posts, leaves climbing them
-function fpergMesh(){const R=rng(77),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);
+function fpergMesh(){const R=rng(77),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);const strand=(x,y,z,n)=>{for(let i=0;i<n;i++){const a=R()*6.28;gleaf(mb,R,[x+Math.cos(a)*.03,y-i*.085-R()*.03,z+Math.sin(a)*.03],[Math.cos(a),-.7,Math.sin(a)],.06+R()*.06,i%2)}};
  for(const s of[-1,1]){B([s*1.3,1.2,0],[.06,1.35,.06],4);B([s*1.3,2.5,1.5],[.04,.045,1.5],0);B([s*1.12,2.3,0],[.14,.03,.04],0);
   for(let i=0;i<46;i++){const t=i/46,a=t*6.28*6+s;bulbM(mb,[s*1.3+Math.cos(a)*.1,.2+t*2.3,Math.sin(a)*.1],.02,29,2+((i*.618)%1)*.99,0)}
   for(let i=0;i<22;i++){const t=(i+.5)/22;bulbM(mb,[s*1.3,2.42-.12*Math.sin(t*3.14159),t*3],.02,29,2+((i*.37)%1)*.99,0)}
   for(let k=0;k<44;k++){const t=R(),a=t*9+rr(-.5,.5)+s,y=.05+t*2.4;gleaf(mb,R,[s*1.3+Math.cos(a)*.09,y,Math.sin(a)*.09],[Math.cos(a),.3,Math.sin(a)],rr(.08,.14),0)}
   for(let k=0;k<26;k++){const a=rr(0,6.28),y=rr(0,.45)*rr(.3,1);gleaf(mb,R,[s*1.3+Math.cos(a)*.08,y,Math.sin(a)*.08],[Math.cos(a),.6,Math.sin(a)],rr(.03,.055),1)}}
  B([0,2.58,0],[1.55,.05,.07],0);B([0,2.58,.5],[1.5,.035,.04],0);for(const s of[-1,1])B([s*1.3,1.2,2.94],[.06,1.35,.06],4);B([0,2.58,2.94],[1.55,.05,.07],0);for(const z of[0,2.94]){for(let i=0;i<26;i++){const t=(i+.5)/26;bulbM(mb,[-1.3+t*2.6,2.5-.1*Math.sin(t*3.14159),z+((i*.37)%1-.5)*.06],.02,29,2+((i*.618)%1)*.99,0)}for(let k=0;k<46;k++){const t=R(),a=R()*6.28;gleaf(mb,R,[-1.4+t*2.8,2.6-R()*R()*.45,z+Math.sin(a)*.07],[Math.cos(a)*.5,-.5,Math.sin(a)],rr(.08,.14),k%2)}}
- for(const s of[-1,1])for(let k=0;k<30;k++){const t=R(),a=R()*6.28;gleaf(mb,R,[s*1.3+Math.cos(a)*.05,2.52-R()*R()*.35,t*3],[Math.cos(a),-.5,Math.sin(a)*.5],rr(.07,.12),k%2)}return mb.build()}
+ for(const s of[-1,1]){for(let k=0;k<30;k++){const t=R(),a=R()*6.28;gleaf(mb,R,[s*1.3+Math.cos(a)*.05,2.52-R()*R()*.35,t*3],[Math.cos(a),-.5,Math.sin(a)*.5],rr(.07,.12),k%2)}for(let k=0;k<9;k++)strand(s*(1.3+rr(-.04,.04)),2.46,rr(.1,2.9),3+Math.floor(R()*7))}
+ for(const z of[0,2.94])for(let k=0;k<8;k++){const x=rr(-1.25,1.25);strand(x,2.52,z+rr(-.05,.05),2+Math.floor(R()*(Math.abs(x)>.8?7:3)))}return mb.build()}
 // a bare tree dressed in tubes of light: 0 lines that climb the trunk and run out along every branch, 1 and 2 a fan of lines from the head of the trunk
 function fntreeMesh(kind){const R=rng(kind*131+23),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),H=kind?3.1:5.6,tr=y=>.3-.14*sat(y/H),nb=kind?8:7,tp=[];
  for(let i=0;i<=8;i++){const y=-.4+(H+.4)*i/8;tp.push({p:[Math.sin(y*.8+kind)*.06,y,Math.cos(y*.6+kind)*.05],r:tr(y)})}tube(mb,tp,7,0,.5);
@@ -520,6 +521,7 @@ function fpavMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k),se=(b0,e)=>{f
 function frailMesh(){const R=rng(41),mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);B([0,.5,0],[.035,.52,.035],4);B([0,1,1],[.03,.03,1],0);B([0,.55,1],[.018,.02,1],0);
  for(let i=0;i<17;i++){const z=.06+i/17*1.9,n=3+Math.floor(R()*4),ph=R();for(let k=0;k<n;k++)bulbM(mb,[(R()-.5)*.02,.93-k*.13-R()*.03,z],.017,29,2+((ph+k*.31)%1)*.99,0)}return mb.build()}
 // 2 m of covered bridge: posts, rails and a pitched timber roof, a lantern under the ridge
-function fcoverMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);for(const s of[-1,1]){B([s*.78,1.05,0],[.05,1.15,.05],4);B([s*.78,2.2,1],[.045,.05,1],0);B([s*.78,.85,1],[.025,.035,1],0);B([s*.78,.45,1],[.02,.025,1],0);
+function fcoverMesh(){const R=rng(53),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);const strand=(x,y,z,n)=>{for(let i=0;i<n;i++){const a=R()*6.28;gleaf(mb,R,[x+Math.cos(a)*.03,y-i*.085-R()*.03,z+Math.sin(a)*.03],[Math.cos(a),-.7,Math.sin(a)],.06+R()*.06,i%2)}};for(const s of[-1,1]){B([s*.78,1.05,0],[.05,1.15,.05],4);B([s*.78,2.2,1],[.045,.05,1],0);B([s*.78,.85,1],[.025,.035,1],0);B([s*.78,.45,1],[.02,.025,1],0);
   quadP(mb,[s*1.05,2.12,0],[s*1.05,2.12,2],[0,2.9,2],[0,2.9,0],23,2,2,1.3,[s*.6,1,0]);quadP(mb,[s*1.05,2.1,0],[s*1.05,2.1,2],[0,2.88,2],[0,2.88,0],23,0,2,1.3,[-s*.6,-1,0])}
- B([0,2.2,0],[.8,.04,.04],0);B([0,2.88,1],[.04,.04,1],0);flant(mb,0,2.05,1,.22,1,.12);return mb.build()}
+ B([0,2.2,0],[.8,.04,.04],0);B([0,2.88,1],[.04,.04,1],0);for(const s of[-1,1]){for(let k=0;k<8;k++)strand(s*1.05,2.12,rr(.05,1.95),3+Math.floor(R()*8));for(let k=0;k<40;k++){const t=R(),u=R()*R(),a=R()*6.28;gleaf(mb,R,[s*(1.05-u*.9),2.15+u*.67,t*2],[Math.cos(a)*.6,.7,Math.sin(a)*.6],rr(.07,.13),k%2)}for(let k=0;k<26;k++){const t=R(),a=t*8+s;gleaf(mb,R,[s*.78+Math.cos(a)*.08,.1+t*2,Math.sin(a)*.08],[Math.cos(a),.3,Math.sin(a)],rr(.07,.12),0)}}
+ for(let k=0;k<5;k++)strand(rr(-.7,.7),2.16,rr(-.03,.03),2+Math.floor(R()*3));return mb.build()}

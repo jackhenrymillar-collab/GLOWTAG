@@ -77,9 +77,9 @@ function tick(dt){t+=dt;music(dt);const mu=V.music;{let f=0,m=0,mo=0,hz=0;const 
  const want=(.1+V.speed*V.speed*5)*(1-mu*V.mloud*.6+mu*V.mloud*M.loud*3.2);W.v+=(want-W.v)*Math.min(1,dt*1.2);
  if(M.hit){W.imp+=M.hit*mu*V.mlunge*1.6;W.waves[W.wi]=[-3,M.hit];W.wi=(W.wi+1)%4;{let far=0,near=1e9;for(let i=0;i<W.sh.length;i++){if(W.sh[i][0]>W.sh[far][0])far=i;near=Math.min(near,W.sh[i][0])}if(near>1)W.sh[far]=[-2,Math.min(1,.45+M.hit*.6)]}W.beat=1;W.stv=1;W.hueK+=M.hit*mu*V.mcol*.12}
  W.imp*=Math.exp(-dt*2.6);W.hueK*=Math.exp(-dt*1.2);W.drift+=dt*V.hdrift*.05;W.cz+=(W.v+W.imp)*dt;for(const w of W.waves){w[0]+=dt*4;w[1]*=Math.exp(-dt*.5)}for(const w of W.sh)w[0]+=dt*shockSpeed(V.pspd);W.beat*=Math.exp(-dt/(.03+V.ptail*V.ptail*1.96));W.stv=(W.stv||0)*Math.exp(-dt/1.4);W.startle=(W.startle||0)+(W.stv-(W.startle||0))*Math.min(1,dt*3.5);
- const z=W.cz,eye=.3+V.eye*1.5+V.eye*V.eye*V.eye*2.9;let g=0;for(let k=0;k<9;k++)g+=groundAt(z-2+k*.8);g/=9;let g2=0;for(let k=0;k<4;k++)g2+=groundAt(z+4+k*1.2);g2/=4;
- if(W.gy===null){W.gy=g;W.ty=g2}const kk=Math.min(1,dt*1.4);W.gy+=(g-W.gy)*kk;W.ty+=(g2-W.ty)*kk;
- const bob=V.bob*.03*Math.sin(z*3.1)*eye;CAM.ground=W.gy;CAM.pos=[path(z),Math.max(W.gy+eye+bob,groundAt(z)+.22),z];
+ const z=W.cz,eye=.3+V.eye*1.5+V.eye*V.eye*V.eye*2.9;let g=0;for(let k=0;k<9;k++)g+=groundAt(z-2+k*.8);g/=9;let g2=0;for(let k=0;k<4;k++)g2+=groundAt(z+4+k*1.2);g2/=4;let hm=-1e9,hn=-1e9;for(let k=0;k<7;k++){const q=groundAt(z-.5+k*.5);hm=Math.max(hm,q);if(k<4)hn=Math.max(hn,q)}g=Math.max(g,hm-.25*eye);
+ if(W.gy===null){W.gy=g;W.ty=g2}const kk=Math.min(1,dt*1.4);W.gy+=(g-W.gy)*(g>W.gy?Math.min(1,dt*3):kk);W.ty+=(g2-W.ty)*kk;
+ const bob=V.bob*.03*Math.sin(z*3.1)*eye;CAM.ground=W.gy;CAM.pos=[path(z),Math.max(W.gy+eye+bob,hn+Math.min(.55,.22+eye*.3)),z];
  const tx=path(z+6),ty=W.ty+eye+(V.tilt-.5)*5-.25;CAM.tgt=[tx,mix(CAM.pos[1],ty,.75),z+6];CAM.fwd=v3.norm(v3.sub(CAM.tgt,CAM.pos));const roll=V.bob*.01*Math.sin(z*1.55)-(path(z+3)-path(z))*.01;CAM.up=[Math.sin(roll),Math.cos(roll),0];if(window.GT&&GT.cam){CAM.pos=[GT.cam[0],groundAt(GT.cam[2])+GT.cam[1],GT.cam[2]];CAM.tgt=[GT.cam[3],CAM.pos[1]+GT.cam[4],GT.cam[5]];CAM.fwd=v3.norm(v3.sub(CAM.tgt,CAM.pos))}}
 function ENV(){const L=LOOKS[look].e,F=FORMS[form].f,mu=V.music;const pe=W.pe;const amb=1-V.dark*.9,mk=L.mk*V.moon*2*pe.moon;const sc=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
  const yaw=Math.atan2(CAM.fwd[0],CAM.fwd[2]);const el=L.low?.24:.42,az=yaw+(look%2?-.62:.62);const moonD=v3.norm([Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)]);

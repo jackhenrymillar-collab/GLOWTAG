@@ -83,9 +83,10 @@ void tick (D dt, D lo, D mi, D hi, D hit)
     const D z = W.cz, eye = .3 + V.eye * 1.5 + V.eye * V.eye * V.eye * 2.9;
     D g = 0; for (int k = 0; k < 9; ++k) g += groundAt (z - 2 + k * .8); g /= 9;
     D g2 = 0; for (int k = 0; k < 4; ++k) g2 += groundAt (z + 4 + k * 1.2); g2 /= 4;
+    D hm = -1e9, hn = -1e9; for (int k = 0; k < 7; ++k) { const D q = groundAt (z - .5 + k * .5); hm = std::max (hm, q); if (k < 4) hn = std::max (hn, q); } g = std::max (g, hm - .25 * eye);   // on a steep climb the eye keeps clear of the rise just ahead
     if (! W.hasGy) { W.hasGy = true; W.gy = g; W.ty = g2; }
-    const D kk = std::min (1.0, dt * 1.4); W.gy += (g - W.gy) * kk; W.ty += (g2 - W.ty) * kk;
-    const D bob = V.bob * .03 * std::sin (z * 3.1) * eye; CAM.ground = W.gy; CAM.pos = { path (z), std::max (W.gy + eye + bob, groundAt (z) + .22), z };
+    const D kk = std::min (1.0, dt * 1.4); W.gy += (g - W.gy) * (g > W.gy ? std::min (1.0, dt * 3) : kk); W.ty += (g2 - W.ty) * kk;
+    const D bob = V.bob * .03 * std::sin (z * 3.1) * eye; CAM.ground = W.gy; CAM.pos = { path (z), std::max (W.gy + eye + bob, hn + std::min (.55, .22 + eye * .3)), z };
     const D tx = path (z + 6), ty2 = W.ty + eye + (V.tilt - .5) * 5 - .25; CAM.tgt = { tx, mix (CAM.pos[1], ty2, .75), z + 6 }; CAM.fwd = v3::norm (v3::sub (CAM.tgt, CAM.pos));
     const D roll = V.bob * .01 * std::sin (z * 1.55) - (path (z + 3) - path (z)) * .01; CAM.up = { std::sin (roll), std::cos (roll), 0 };
     if (testCam) { CAM.pos = { camT[0], groundAt (camT[2]) + camT[1], camT[2] }; CAM.tgt = { camT[3], CAM.pos[1] + camT[4], camT[5] }; CAM.fwd = v3::norm (v3::sub (CAM.tgt, CAM.pos)); }
