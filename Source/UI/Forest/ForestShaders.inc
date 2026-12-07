@@ -170,7 +170,7 @@ vec3 dform(float m,float i,float N){float k=i*N,th=k*2.39996;const float R=9.;  
  if(m<2.5){float t=i*18.8496,r=R*(1.-.3*floor(i*3.))*(.3+.7*abs(cos(2.5*t)));return vec3(r*cos(t),r*sin(t),0.);}
  float a=i*31.4159+step(.5,fract(k*.5))*3.14159;return vec3(R*.38*cos(a),(i-.5)*R*1.9,R*.38*sin(a));}
 // the big display over the clearing: a ringed planet, a mandala of nested flowers, a butterfly beating its wings, a spiral galaxy, a knot, a tall vase of rings
-vec3 dbig(float m,float i,float N,float t){float k=i*N,th=k*2.39996;const float R=16.;
+vec3 dbig(float m,float i,float N,float t){float k=i*N,th=k*2.39996;const float R=18.;
  if(m<.5){if(i<.55){float u=i/.55,cp=1.-2.*u,sp=sqrt(max(0.,1.-cp*cp));return R*.5*vec3(sp*cos(th),cp,sp*sin(th));}float u=(i-.55)/.45,rg=floor(u*3.),a=fract(u*3.)*6.28318+t*.25*(1.+rg*.3),r=R*(.68+.13*rg);vec3 q=vec3(r*cos(a),0.,r*sin(a));float tl=.42;return vec3(q.x,q.z*sin(tl)*-1.,q.z*cos(tl));}
  if(m<1.5){float rg=floor(i*6.),u=fract(i*6.),a=u*6.28318+rg*.52+t*.06*(mod(rg,2.)*2.-1.),pk=3.+rg*2.,r=R*(.16+.15*rg)*(.62+.38*abs(cos(pk*.5*a)));return vec3(r*cos(a),r*sin(a),sin(a*pk)*.6);}
  if(m<2.5){float ly=floor(i*4.),a=fract(i*4.)*6.28318,r=(exp(sin(a))-2.*cos(4.*a)+pow(sin((2.*a-3.14159)/24.),5.))*R*.3*(1.-.2*ly);float x=r*sin(a),y=r*cos(a)-R*.1,fl=.75*sin(t*1.3);return vec3(x*cos(fl),y,abs(x)*sin(fl));}
@@ -179,7 +179,7 @@ vec3 dbig(float m,float i,float N,float t){float k=i*N,th=k*2.39996;const float 
  float y=(i-.5)*R*1.7,r=R*(.2+.5*pow(abs(sin(i*7.85+t*.15)),1.5)),a=th+t*.2;return vec3(r*cos(a),y,r*sin(a));}
 void main(){vec3 w,n;vI=vec4(iB.z,iB.w,iC.y,iC.w);vE=aE;vUV=aUV;vH=aP.y*iA.w;
  if(uTerrain>.5){w=aP;n=aN;}else{
-  if(iC.z>uDens||(uZMax>0.&&(iA.z-uCam.z>uZMax||iA.z-uCam.z<-34.))){gl_Position=vec4(2.,2.,2.,1.);return;}
+  if(iC.z>uDens||(uZMax>0.&&!(aE.x>28.5&&aE.x<29.5&&aE.y>=8.&&iC.w>.5)&&(iA.z-uCam.z>uZMax||iA.z-uCam.z<-34.))){gl_Position=vec4(2.,2.,2.,1.);return;}
   float sc=iA.w;if(uFar>0.){float dd=distance(iA.xz,uCam.xz);if(iC.z>uDens*(1.-smoothstep(uFar*.35,uFar,dd))){gl_Position=vec4(2.,2.,2.,1.);return;}}
   bool lf=aE.x>.5&&aE.x<1.5;float lr=fract(aE.y);
   if(lf&&lr>.4){float dl=distance(iA.xz,uCam.xz);if(uZMax>0.?lr>.66:lr>.5?dl>mix(16.,64.,(lr-.5)/.45):dl<mix(13.,46.,(lr-.4)*10.)){gl_Position=vec4(2.,2.,2.,1.);return;}}   // shadows are cast by the big cards and a third of the small leaves

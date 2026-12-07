@@ -313,7 +313,7 @@ function buildChunk(cx,cz){const x0=cx*CS,z0=cz*CS,N=CR+1,st=CS/CR,G=N+2;const h
    const yaw=moor?Math.atan2(path(z+.5)-path(z-.5),1)+1.5708+(ih(s,k,904)-.5)*.3:ih(s,k,904)*6.28;put('boat',x,w.wl-.07,z,.85+ih(s,k,905)*.3,yaw,1,ih(s,k,906),0,0,0,.7+ih(s,k,907)*.4);
    {const bs=c.inst.boat[c.inst.boat.length-9],bx=x+Math.cos(yaw)*1.04*bs,bz=z-Math.sin(yaw)*1.04*bs,by=w.wl-.07+1.2*bs;put('lantern',bx,by,bz,.26,0,1,0,1,0,0,0);c.lights.push(bx,by+.1,bz,3.6,3,.8,0,.15)}}}}
   // the drone clearing: open ground with a very large display flying overhead
-  {const sq=Math.floor(z0/SEG);for(let s=sq-3;s<=sq+2;s++){if(!fdrSeg(s))continue;const dz=s*SEG+SEG+6,dx=path(dz);if(!inC(dx,dz))continue;const dy=height(dx,dz)+20;for(let i=0;i<1600;i++)c.inst.fdrone.push(dx,dy,dz,.36,0,1,0,1,1600,(i+.5)/1600,0,1);for(let e=0;e<5;e++)c.lights.push(dx+Math.cos(e*1.2566)*9,dy-17,dz-16+Math.sin(e*1.2566)*9,15,5,.3,0,.2)}}
+  {const sq=Math.floor(z0/SEG);for(let s=sq-3;s<=sq+2;s++){if(!fdrSeg(s))continue;const dz=s*SEG+SEG+30,dx=path(dz),dy=height(dx,dz)+30;for(const za of[s*SEG,dz])if(inC(path(za),za))for(let i=0;i<1600;i++)c.inst.fdrone.push(dx,dy,dz,.45,0,1,0,1,1600,(i+.5)/1600,0,1)}}   // held by two chunks (mid clearing and under the display) so it is in the sky for the whole walk across
   // the festival lake: works of light afloat along the shore walk, many small lights and lilies on the water
   {const sq=Math.floor(z0/SEG);for(let s=sq-3;s<=sq+2;s++){const w=waterSeg(s);if(!w.on||!w.flake)continue;const wl=w.wl,In=(x,z)=>x>=x0&&x<x0+CS&&z>=z0&&z<z0+CS,
     P=(t,px,pz,sc,ya,hu,sp,gl)=>{if(In(px,pz)&&w.dist(px,pz)<-.5)c.inst[t].push(px,wl,pz,sc,ya,1,hu,gl,0,.5,0,sp)},L=(px,py,pz,r,hu,g)=>{if(In(px,pz))c.lights.push(px,py,pz,r,8+(((hu%1)+1)%1)*.999,g,0,.2)};

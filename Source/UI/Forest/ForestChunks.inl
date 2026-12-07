@@ -1262,9 +1262,8 @@ ChunkP buildChunk (int cx, int cz)
         const int sq = (int) std::floor (z0 / SEG);
         for (int s = sq - 3; s <= sq + 2; ++s)
         {
-            if (! fdrSeg (s)) continue; const D dz = s * SEG + SEG + 6, dx = path (dz); if (! inC (dx, dz)) continue; const D dy = height (dx, dz) + 20;
-            for (int i = 0; i < 1600; ++i) PUSH (TI.f2[FDRONE], { dx, dy, dz, .36, 0, 1, 0, 1, 1600, (i + .5) / 1600, 0, 1 });
-            for (int e = 0; e < 5; ++e) LT ({ dx + std::cos (e * 1.2566) * 9, dy - 17, dz - 16 + std::sin (e * 1.2566) * 9, 15, 5, .3, 0, .2 });
+            if (! fdrSeg (s)) continue; const D dz = s * SEG + SEG + 30, dx = path (dz), dy = height (dx, dz) + 30;
+            for (D za : { (D) s * SEG, dz }) if (inC (path (za), za)) for (int i = 0; i < 1600; ++i) PUSH (TI.f2[FDRONE], { dx, dy, dz, .45, 0, 1, 0, 1, 1600, (i + .5) / 1600, 0, 1 });   // held by two chunks so it is in the sky for the whole walk across
         }
     }
     // the festival lake: works of light afloat along the shore walk, many small lights and lilies on the water
