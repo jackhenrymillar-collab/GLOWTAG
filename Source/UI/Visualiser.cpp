@@ -4460,13 +4460,20 @@ void Visualiser::applyAutomation()
         writeSetting (seen, lane.target, raw);       // the lane moved it, not a hand
         moved = true;
     }
-    if (! moved) return;
+    // The picture takes every new value at once. The panel's own drawing of the controls is costly (every card is
+    // drawn again), so while a lane is moving them it follows about eight times a second, and once more when the lane rests.
+    static juce::uint32 lastPanel = 0; static bool panelDue = false;
+    const juce::uint32 nowMs = juce::Time::getMillisecondCounter();
+    if (moved)
     {
         const juce::SpinLock::ScopedLockType lock (sharedLock);
         shared = settings;
+        panelDue = true;
     }
+    if (! panelDue || nowMs - lastPanel < 125) return;
+    panelDue = false; lastPanel = nowMs;
     markAll();
-    if (view == full) repaint();
+    if (view == full && ! maximised) repaint();
 }
 
 void Visualiser::reportTouches()
