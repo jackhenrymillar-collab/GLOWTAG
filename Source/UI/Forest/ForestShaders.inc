@@ -816,7 +816,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float d=texture(gD,uv).r;vec3 P=wpos(uv
      float bp=boil(p.xz-vec2(.3,.13)*hh);if(bp>0.)dn+=smoothstep(.5,-.5,wd)*bp*smoothstep(.3,.62,n*.8+.1)*exp(-max(hh,0.)*.22)*smoothstep(1.,4.,t)*2.2;}
     float w=dn*dt*exp(-uFogD*t)*uWMist;mb+=w;mg+=w*vis1(p);ms+=w*st;}}
  // the festival's drifting clouds of mist, which take the colour of the lights near them
- if(uFest>0.){float t1=min(T,70.),dt=t1/18.;for(int i=0;i<18;i++){float t=dt*(float(i)+j);vec3 p=uCam+rd*t;float dn=fcl(p,uMistY,uT)*smoothstep(1.,6.,t);if(dn<=0.)continue;float w=dn*dt*exp(-uFogD*t)*uFest*.12;mb+=w;mg+=w*vis1(p)*.5;ms+=w*.05;}}
+ if(uFest>0.){float t1=min(T,70.),dt=t1/18.;for(int i=0;i<18;i++){float t=dt*(float(i)+j);vec3 p=uCam+rd*t;float dn=fcl(p,uMistY,uT)*smoothstep(1.,6.,t);if(dn<=0.)continue;float w=dn*dt*exp(-uFogD*t)*uFest*.12;mb+=w;mg+=w*vis1(p)*.5;}}
  o=vec4(acc*Tm/float(max(n,1)),mg,mb,ms);}
 )GLSL";
 

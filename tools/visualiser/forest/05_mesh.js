@@ -474,7 +474,7 @@ function fbirdMesh(){const mb=new MB(),line=(f,n,e1,r)=>{const pts=[];for(let i=
  for(const k of[-1,0,1])line(t=>[-.36-t*.42,-.02+k*.09*t-.05*t],4,.8,.016);for(const s of[-.04,.08])line(t=>[s+.02*t,-.2-t*.16],2,.3,.012);
  boxM(mb,[0,-.38,.0],[.3,.018,.018],23,0);boxM(mb,[0,-.38,-.5],[.02,.02,.5],23,4);return mb.build()}
 // a flower of light thrown on the ground
-function fprojMesh(){const mb=new MB(),line=(f,n,e1,r)=>{const pts=[];for(let i=0;i<=n;i++){const q=f(i/n);pts.push({p:[q[0],.02,q[1]],r:r||.02})}ftube(mb,pts,3,e1,1)};
+function fprojMesh(){const mb=new MB(),line=(f,n,e1,r)=>{const pts=[];for(let i=0;i<=n;i++){const q=f(i/n);pts.push({p:[q[0],.004,q[1]],r:(r||.02)*.55})}ftube(mb,pts,3,e1,1)};
  line(t=>{const a=t*6.28318,r=.3+.62*Math.abs(Math.cos(a*3));return[Math.cos(a)*r,Math.sin(a)*r]},120,0);line(t=>{const a=t*6.28318+.5236,r=.2+.36*Math.abs(Math.cos(a*3));return[Math.cos(a)*r,Math.sin(a)*r]},90,.33);
  line(t=>{const a=t*6.28318;return[Math.cos(a)*.13,Math.sin(a)*.13]},16,.66);line(t=>{const a=t*6.28318;return[Math.cos(a)*1.05,Math.sin(a)*1.05]},48,.66,.012);
  for(let k=0;k<12;k++){const a=k/12*6.28318+.26;line(t=>[Math.cos(a)*(1.12+t*.14),Math.sin(a)*(1.12+t*.14)],1,.5,.014)}return mb.build()}
