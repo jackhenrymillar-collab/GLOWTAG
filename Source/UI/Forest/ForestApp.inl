@@ -112,14 +112,14 @@ Env ENV()
     for (int k = 0; k < 8; ++k) set (TI.m[k], dm);
     set (TI.canopy[0], V.canopy * 1.3); set (TI.canopy[1], V.canopy * 1.3);
     for (int k : { 0, 8, 7, 3, 2, 4 }) set (TI.plants[k], fern); set (TI.plants[5], shrub); set (TI.plants[6], shrub); set (TI.plants[1], flower); set (TI.hollow, V.logs * 1.5);
-    for (int ty : { TI.bpost, TI.strs[0], TI.strs[1], TI.lamppost, TI.string[0], TI.string[1], TI.hlamp, TI.tubel }) set (ty, V.lantern * 3);
+    for (int ty : { TI.bpost, TI.strs[0], TI.strs[1], TI.lamppost, TI.string[0], TI.string[1], TI.hlamp, TI.tubel, TI.fmet[0], TI.fmet[1], TI.fneon[0], TI.fneon[1], TI.fwrap, TI.ffib, TI.fstake, TI.fflwr, TI.fspot, TI.fpic[0], TI.fpic[1], TI.fpic[2], TI.ffount, TI.flaser }) set (ty, V.lantern * 3);
     for (int ty : { TI.tarch[0], TI.tarch[1], TI.tvault[0], TI.tvault[1] }) set (ty, V.boughs * 2.5);
     for (int ty : { TI.twig, TI.cone, TI.leafpile, TI.proot }) set (ty, V.litter * 1.5);
     for (int k = 0; k < 6; ++k) set (TI.grass[k], V.grass * V.grass * pl); GDENS = V.grass * V.grass * pl;
     for (int k = 0; k < 7; ++k) for (int v = 0; v < 4; ++v) { set (TI.t[k][v], dt); for (int q = 0; q < 2; ++q) set (TI.iv[k][v][q], V.ivyd * 1.25); }
     // the master density: .75 leaves every amount as set, above adds a little, below takes most of it away; built things stay whole
     const D md = V.dens <= .75 ? .03 + .97 * std::pow (V.dens / .75, 1.8) : 1 + (V.dens - .75) * 1.6;
-    for (int ty : { TI.plank, TI.stone, TI.bpost, TI.strs[0], TI.strs[1], TI.lamppost, TI.string[0], TI.string[1], TI.hlamp, TI.tubel, TI.tarch[0], TI.tarch[1], TI.tvault[0], TI.tvault[1] }) scaled[(size_t) ty] = 0;
+    for (int ty : { TI.plank, TI.stone, TI.bpost, TI.strs[0], TI.strs[1], TI.lamppost, TI.string[0], TI.string[1], TI.hlamp, TI.tubel, TI.tarch[0], TI.tarch[1], TI.tvault[0], TI.tvault[1], TI.fmet[0], TI.fmet[1], TI.fneon[0], TI.fneon[1], TI.fwrap, TI.ffib, TI.fstake, TI.fflwr, TI.fspot, TI.fpic[0], TI.fpic[1], TI.fpic[2], TI.frope, TI.ffount, TI.flaser, TI.kerb }) scaled[(size_t) ty] = 0;
     for (int ty = 0; ty < NT; ++ty) if (scaled[(size_t) ty]) E.dens[(size_t) ty] *= (float) md;
     GDENS *= md;
     E.moonC = sc (L.moon, mk * .5 * (.35 + .65 * amb)); E.skyA = sc (L.skyA, amb * 1.6); E.skyB = sc (L.skyB, amb * 1.4); E.ambSky = sc (L.ambS, amb * 3.2); E.ambGnd = sc (L.ambG, amb * 3.2);
@@ -143,7 +143,7 @@ unsigned int step (const Params& p, D dt, int outW, int outH)
 {
     std::memcpy (&V, p.v, sizeof (V));
     look = std::min (std::max (p.look, 0), numLooks - 1); form = std::min (std::max (p.form, 0), numForms - 1); capKind = std::min (std::max (p.cap, 0), 8); treeKind = std::min (std::max (p.tree, 0), 7);
-    const int oldPick = wpick; wpick = std::min (std::max (p.water, 0), 16); placeLock = std::min (std::max (p.place, 0), NP);
+    const int oldPick = wpick; wpick = std::min (std::max (p.water, 0), 16); placeLock = std::min (std::max (p.place, 0), NP); WP.pgeo = p.placeGeometry ? 1 : 0;
     if (std::min (std::max (p.quality, 0), 5) != quality) { quality = std::min (std::max (p.quality, 0), 5); scale = 1; qAuto = 2; qT = t + 3; }
     for (int i = 0; i < 5; ++i) PMV[i] = std::min (std::max (p.pulse[i], 0), 3); for (int i = 0; i < 4; ++i) MG[i] = std::min (std::max (p.glowWith[i], 0), 4);
     testCam = p.testCamera; for (int i = 0; i < 6; ++i) camT[i] = p.camera[i];

@@ -56,7 +56,7 @@ forest = re.findall(r'^ X\((\w+), ([-.\d]+)f, "([^"]+)", "(\w+)", "(\w+)"\)', (o
 assert forest, 'forest faders'
 lines += ['    X (f_%s, %sf, "%s", %s) \\' % (k, d, lab, 'hue' if k == 'hue' else 'pct') for k, d, lab, card, pic in forest]
 forestWords = [('flook', 0), ('fform', 0), ('fcap', 0), ('ftree', 0), ('fwater', 0), ('fplace', 0), ('fqual', 0), ('fshape', 0),
-               ('fpulse1', 0), ('fpulse2', 0), ('fpulse3', 0), ('fpulse4', 0), ('fpulse5', 0), ('fwith1', 0), ('fwith2', 3), ('fwith3', 0), ('fwith4', 4)]
+               ('fpulse1', 0), ('fpulse2', 0), ('fpulse3', 0), ('fpulse4', 0), ('fpulse5', 0), ('fwith1', 0), ('fwith2', 3), ('fwith3', 0), ('fwith4', 4), ('fpgeo', 0)]
 lines += ['', '#define VIS_CHOICES(Y) \\']
 lines += ['    Y (%s, %s) \\' % (k, d) for k, d in words]
 lines += ['    Y (%s, %d) \\' % (k, d) for k, d in forestWords]
