@@ -551,15 +551,17 @@ ChunkP buildChunk (int cx, int cz)
         {
             const D fh = wn && wn->fest ? ih (std::floor (wn->zc / SEG), 8, 1121) : 9; const bool onB = dk > -1e8, cov = ! onB && dn < 1.6 && fh < .38, rl = ! onB && dn < 1.6 && fh >= .38 && fh < .7, onW = ! onB && ! cov && ! rl && wn && dn < 1.6 && (wn->pond || wn->big) && wn->big != 4 && (wn->fest || ih (std::floor (wn->zc), 7, 1101) < .6);
             const int st = isP (z, 14) ? (int) std::floor (ih (wn ? std::floor (wn->zc / SEG) : std::floor (zi / 36.0), 3, 1120) * 4) % 4 : 0;
+            // covered bridge and handrail pieces run from path point to path point (yaw 200+ = sheared, not turned), so every piece meets the next on a bend
+            auto pyq = [&] (D q) { const D xq = path (q); return std::max (height (xq, q) + .06, wn->wl + .12 - std::max (0.0, wn->dist (xq, q)) * .2); };
             if (cov && zi % 2 == 0)   // some festival crossings are covered timber bridges
             {
-                const D py = std::max (g + .06, wn->wl + .12 - std::max (0.0, dn) * .2); PUSH (TI.f2[FCOVER], { x, py, z - .5, 1, yw, 1, 0, 1, 0, h1, 0, .8 + h2 * .25 });
+                const D xa = path (zi), xb = path (zi + 2.0), pa = pyq (zi), pb = pyq (zi + 2.0), py = pa; PUSH (TI.f2[FCOVER], { xa, pa, (D) zi, 1, 200 + (xb - xa) / 2, 1, 0, 1, (pb - pa) / 2, h1, 0, .8 + h2 * .25 });
                 if (zi % 4 == 0) LT ({ x, py + 1.7, z + .5, 4.5, 3, .75, 0, .15 });
             }
             if (rl && zi % 2 == 0)   // and some have handrails hung with curtains of small lights instead of lights overhead
             {
                 const D py = std::max (g + .06, wn->wl + .12 - std::max (0.0, dn) * .2), h = fh < .54 ? -1 : std::fmod (zi * .041, 1.0);
-                for (int sd : { -1, 1 }) PUSH (TI.f2[FRAIL], { x + sd * .52 * std::cos (yw), py, z - .5 - sd * .52 * std::sin (yw), 1, yw, 1, h, 1, 0, h1, 0, .12 });
+                const D xa = path (zi), xb = path (zi + 2.0), pa = pyq (zi), pb = pyq (zi + 2.0); for (int sd : { -1, 1 }) PUSH (TI.f2[FRAIL], { xa + sd * .52, pa, (D) zi, 1, 200 + (xb - xa) / 2, 1, h, 1, (pb - pa) / 2, h1, 0, .12 });
                 if (zi % 4 == 0) LT ({ x, py + .6, z + .5, 3.6, h < 0 ? 3 : 8 + h * .999, .7, 0, .2 });
             }
             if ((onB || onW) && ((zi % 6) + 6) % 6 == 0)
@@ -814,7 +816,6 @@ ChunkP buildChunk (int cx, int cz)
                 const D sd = ih (zi, 1, 1670) < .5 ? -1 : 1; const auto o = O (sd, 2.5 + ih (zi, 2, 1670) * 2.4); const D hh = height (o[0], o[1]);
                 if (H_wd > .6) { const int k = (int) std::floor (ih (zi, 3, 1670) * 7) % 7; const D h = ih (zi, 4, 1670) < .6 ? fhue (sk, u ? 1 : 0) : ih (zi, 5, 1670); PUSH (k < 3 ? TI.fpic[k] : TI.f2[FPIC3 + k - 3], { o[0], hh, o[1], 1 + ih (zi, 6, 1670) * .5, yw + 3.14159 + sd * .6, 1, h, 1, 0, h1, 0, .3 }); FL (o[0] - sd * .6 * cy, hh + 1.4, o[1] + sd * .6 * sy, 3.8, h, .6); }
             }
-            if (u == 4 && dn > 1.2 && kd != 10 && ih (sk, 9, 1680) < .6) { const D h = fhue (sk, 1); PUSH (TI.f2[FPROJ], { x, g + .012, z, 1.05, ih (sk, 8, 1680) * 6.28, 1, h, .4, 0, h1, 0, .45 }); FL (x, g + .5, z, 3, h, .8); const auto o = O (fs, 1.45); const D ho = height (o[0], o[1]); if (H_wd > .4) PUSH (TI.fspot, { o[0], ho, o[1], 1.5, 0, 1, h, 1, 0, 0, 0, 0 }); }   // a flower of light thrown on the path
             if ((u == 2 || u == 8) && kd != 2 && kd != 7 && kd < 8) { static const int TK[5] = { 2, 3, 3, 4, 0 }; const D sd = ((zi / 6) % 2 ? 1 : -1) * (ih (zi, 1, 1520) < .25 ? -1 : 1); const auto q = O (sd, 3.6 + ih (zi, 2, 1520) * 2.9); const D ty = TREE (q[0], q[1], TK[(int) std::floor (ih (zi, 3, 1520) * 5) % 5], 1.2 + ih (zi, 4, 1520) * .4, 5); if (ty > -1e8) { UP (q[0], q[1], ty, fhue (sk, u == 2 ? 0 : 1), sd); if (ih (zi, 6, 1520) < .4) { const D bs = (1.2 + ih (zi, 4, 1520) * .4) * th; PUSH (TI.f2[FBIRD], { q[0], ty + 2.5, q[1] - .8 * bs, 1.3, yw + 3.14159, 1, fhue (sk, u == 2 ? 1 : 0), 1, 0, h1, 0, .5 }); FL (q[0], ty + 2.5, q[1] - .8 * bs - .5, 3, fhue (sk, u == 2 ? 1 : 0), .6); } } }
             if (zi % 8 == 4) for (const D sd : { -1.0, 1.0 }) { const auto q = O (sd, 11 + ih (zi, sd + 2, 1525) * 4); const D hh = height (q[0], q[1]); if (H_wd > 0) FL (q[0], hh + 4.5, q[1], 10, fhue (sk, (zi >> 3) + (sd > 0 ? 1 : 0)), .5); }   // a wash of colour on the forest further back
             if (u == 6)
