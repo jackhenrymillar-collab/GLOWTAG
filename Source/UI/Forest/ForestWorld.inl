@@ -6,7 +6,7 @@ int SEG = 56;
 
 D path (D z)   { return (std::sin (z * .045) * 3.2 + std::sin (z * .019 + 1.3) * 5.5 + std::sin (z * .083 + 2.1) * 1.5) * WP.wind * 1.4 + fwig (z); }
 // the light festival: its path winds more and rolls over low hills
-D fwig (D z)  { const D f = placeW (z, 14), b = placeW (z, 15); return (f > 0 ? f * ((std::sin (z * .17 + .6) * 2.3 + std::sin (z * .31) * .9) * .55 + 13 * std::sin (3.14159265 * z / SEG)) : 0) + (b > 0 ? b * (std::sin (z * .12 + 1.1) * 3.6 + std::sin (z * .27 + .4) * 1.4) : 0); }
+D fwig (D z)  { const D f = placeW (z, 14), b = placeW (z, 15), v = placeW (z, 7); return (v > 0 ? v * ((std::sin (z * .15 + .9) * 2.1 + std::sin (z * .33 + .2) * .8) * .6 + 9 * std::sin (3.14159265 * z / SEG)) : 0) + (f > 0 ? f * ((std::sin (z * .17 + .6) * 2.3 + std::sin (z * .31) * .9) * .55 + 13 * std::sin (3.14159265 * z / SEG)) : 0) + (b > 0 ? b * (std::sin (z * .12 + 1.1) * 3.6 + std::sin (z * .27 + .4) * 1.4) : 0); }
 // the festival path swings from side to side, once round each pond
 D fweave (D z) { const D f = placeW (z, 14); return f > 0 ? f * 13 * std::sin (3.14159265 * z / SEG) : 0; }
 D fhill (D z) { const D f = placeW (z, 14); return f > 0 ? f * (std::sin (z * .047 + 1.3) * 2.4 + std::sin (z * .085 + 2) * 1.3 + std::sin (z * .21 + .5) * .45) : 0; }
@@ -16,11 +16,26 @@ D fmound (D x, D z)
     const D f = placeW (z, 14); if (f <= 0) return 0;
     const int s = (int) std::floor (z / SEG), sL = flakeSeg (s) ? s : flakeSeg (s - 1) ? s - 1 : -1; const D sdF = sL >= 0 ? (ih (sL + 7000, 3, 1701) < .5 ? 1 : -1) : s % 2 ? -1 : 1, X = x - path (z), zl = z - s * SEG; const bool im = fimmSeg (s), cross = sL < 0 && ih (s, 38, 77) < .45;
     const D one = cross ? sstep (26, 36, std::abs (X)) : std::max (sstep (4, 14, X * sdF), sstep (36, 46, -X * sdF)), a = mix (sstep (4, 14, std::abs (X)), one, sstep (2, 8, std::min (zl, SEG - zl))), n0 = vnoise (x * .04, z * .04, 61), n = im ? .42 + .58 * n0 : n0;
-    return f * (im ? sstep (3.4, 11, std::abs (X)) : a) * n * std::sqrt (n) * 10 * (.5 + WP.hills);
+    return f * (im ? sstep (3.4, 11, std::abs (X)) : a) * n * std::sqrt (n) * 10 * .95;
 }
+// the village: its way swings round its ponds and rolls over low hills; hills and gullies lie a few metres off the way, so some houses stand high and others sit down in a hollow
+D vweave (D z) { const D f = placeW (z, 7); return f > 0 ? f * 9 * std::sin (3.14159265 * z / SEG) : 0; }
+D vhill (D z) { const D f = placeW (z, 7); return f > 0 ? f * (std::sin (z * .052 + .4) * 2.1 + std::sin (z * .097 + 1.7) * 1.1 + std::sin (z * .19 + .8) * .4) : 0; }
+D vmound (D x, D z) { const D f = placeW (z, 7); if (f <= 0) return 0; return f * sstep (4.5, 15, std::abs (x - path (z))) * (vnoise (x * .045, z * .045, 71) - .4) * 9; }
+// places that shape their own ground (village, gardens, light festival) keep to their own hills: the Hills and Mounds faders do not act there
+D ownW (D z)
+{
+    auto o = [this] (D q) { const int p = placeId (q); return (p == 7 || p == 13 || p == 14) ? 1.0 : 0.0; };
+    const D L = placeLen(), f = z / L, i = std::floor (f), u = (f - i) * L, B = 11, c = o (i);
+    if (u < B) return mix (o (i - 1), c, sstep (-B, B, u));
+    if (u > L - B) return mix (c, o (i + 1), sstep (-B, B, u - L));
+    return c;
+}
+D hillsAt (D z) { const D o = ownW (z); return o > 0 ? mix (WP.hills, .45, o) : WP.hills; }
+D moundsAt (D z) { const D o = ownW (z); return o > 0 ? mix (WP.mounds, .5, o) : WP.mounds; }
 D baseH (D x, D z)
 {
-    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * WP.hills * 1.6 - gdip (x, z) + fhill (z) + fmound (x, z);
+    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * hillsAt (z) * 1.6 - gdip (x, z) + fhill (z) + fmound (x, z) + vhill (z) + vmound (x, z);
 }
 // the gardens step down in terraces of 8 m: a flat, then a flight of 4 to 10 timber steps on the path and planted walls beside it; the ground keeps its lower level afterwards
 static constexpr D GTL = 8, GSR = .45, GSH = .18;
@@ -167,7 +182,7 @@ D placeW (D z, int id)
 struct Water
 {
     int s = 0, big = 0, kind = 0;
-    bool pool = false, spring = false, garden = false, tight = false, fest = false, bw = false, cross = false, flake = false, clear = false, on = false, pond = false, hasG = false;
+    bool pool = false, spring = false, garden = false, tight = false, fest = false, vil = false, bw = false, cross = false, flake = false, clear = false, on = false, pond = false, hasG = false;
     D shade = 0, murk = 0, zc = 0, glow = .25, cur = 0, p1 = 0, p2 = 0, depth = 0, bk0 = 0, bk1 = 0, xc = 0, rx = 0, rz = 0, wlFix = 0, wl = 0, g0 = 0, g1 = 0, cu = 0, side = 1;
     D box[4] = { 0, 0, 0, 0 };
     std::vector<V3> isl;
@@ -199,6 +214,7 @@ bool segTun (int s)   { const int p = placeId (std::floor ((s * SEG + SEG / 2.0)
 // the springs place: every stretch has a clear, deep, steaming spring beside the path
 bool gardenSeg (int s) { return s >= 1 && placeId (std::floor ((s + .5) * SEG / placeLen())) == 13; }
 bool springSeg (int s) { return s >= 1 && placeId (std::floor ((s + .5) * SEG / placeLen())) == 12; }
+bool vilSeg (int s) { return s >= 1 && placeId (std::floor ((s + .5) * SEG / placeLen())) == 7; }
 bool festSeg (int s) { return s >= 1 && placeId (std::floor ((s + .5) * SEG / placeLen())) == 14; }
 // the boardwalk place has one lake, kept by the stretch at the middle of the place
 // one stretch in four of the festival is a long lake: it takes two stretches of path, and the walk follows its shore on boards
@@ -210,14 +226,14 @@ bool segOn (int s)    { return WP.wpick ? s >= 0 : (s == 0 || (s > 0 && (ih (s, 
 // very large waters: 1 lake along the path, 2 marsh of joined pools, 3 river. Never two in a row; their neighbours stay dry
 bool great (int s)
 {
-    if (s < 5 || s % 5 || poolNear (s) || springSeg (s - 1) || springSeg (s) || springSeg (s + 1) || gardenSeg (s - 1) || gardenSeg (s) || gardenSeg (s + 1) || festSeg (s - 1) || festSeg (s) || festSeg (s + 1) || bwPlace (s - 1) || bwPlace (s) || bwPlace (s + 1)) return false;
+    if (s < 5 || s % 5 || poolNear (s) || springSeg (s - 1) || springSeg (s) || springSeg (s + 1) || gardenSeg (s - 1) || gardenSeg (s) || gardenSeg (s + 1) || festSeg (s - 1) || festSeg (s) || festSeg (s + 1) || bwPlace (s - 1) || bwPlace (s) || bwPlace (s + 1) || vilSeg (s - 1) || vilSeg (s) || vilSeg (s + 1)) return false;
     if (WP.wpick) return WP.wpick == 16;
     return WP.wfreq > 0 && ih (s, 41, 77) < WP.wbig * .9;
 }
 bool nearGreat (int s) { const int c = (int) jsRound (s / 5.0) * 5; return c != s && great (c); }
 int bigAt (int s)
 {
-    if (poolSeg (s) || segTun (s) || springSeg (s) || gardenSeg (s) || festSeg (s) || bwPlace (s)) return 0;
+    if (poolSeg (s) || segTun (s) || springSeg (s) || gardenSeg (s) || festSeg (s) || bwPlace (s) || vilSeg (s)) return 0;
     if (great (s)) return 4;
     if (nearGreat (s)) return 0;
     if (s < 2 || ! segOn (s)) return 0;
@@ -235,8 +251,8 @@ WaterP waterSeg (int s)
     auto r = [s] (int n) { return ih (s, n, 77); };
     const bool fl = flakeSeg (s), fl2 = flakeSeg (s - 1), bw = bwSeg (s) || fl; const int pick = WP.wpick, big = bw ? 4 : bigAt (s);
     auto wp = std::make_shared<Water>(); Water& w = *wp;
-    w.s = s; w.big = big; w.pool = poolSeg (s); w.spring = springSeg (s); w.garden = gardenSeg (s); w.fest = festSeg (s) && ! fl && ! fl2; w.bw = bw; w.flake = fl; w.murk = segSwamp (s) ? 1 : big == 2 ? .6 : 0;
-    w.on = (fl2 || fimmSeg (s) || fleafSeg (s)) ? false : fl ? true : (bwPlace (s) && ! bw) ? false : (w.pool || w.spring || w.garden || w.fest || big == 4) ? true
+    w.s = s; w.big = big; w.pool = poolSeg (s); w.spring = springSeg (s); w.garden = gardenSeg (s); w.fest = festSeg (s) && ! fl && ! fl2; w.vil = vilSeg (s); w.bw = bw; w.flake = fl; w.murk = segSwamp (s) ? 1 : big == 2 ? .6 : 0;
+    w.on = (fl2 || fimmSeg (s) || fleafSeg (s)) ? false : fl ? true : (bwPlace (s) && ! bw) ? false : (w.pool || w.spring || w.garden || w.fest || w.vil || big == 4) ? true
          : (! big && (bigAt (s - 1) || bigAt (s + 1) || nearGreat (s) || segTun (s) || pick > 12)) ? false
          : pick ? s >= 0
          : (s == 0 || (s > 0 && (r (1) < WP.wfreq * 1.05 || (WP.wfreq > 0 && placeId (std::floor ((s * SEG + 28) / placeLen())) == 6))));
@@ -307,6 +323,21 @@ WaterP waterSeg (int s)
             const D rx = 3 + r (5) * 2, rz = std::min (rx * (.8 + r (6) * .5), rzm / 1.27), xc = path (w.zc) + side * (rx + 2.4 + r (7) * 2), zc = w.zc; w.rx = rx; w.rz = rz; w.xc = xc; w.wlFix = baseH (xc, zc) - .25;
             w.dist = [=] (D x, D z) { return ell (x, z, xc, zc, rx, rz); };
             w.box[0] = xc - rx * 1.35 - 1.5; w.box[1] = zc - rz * 1.35; w.box[2] = xc + rx * 1.35 + 1.5; w.box[3] = zc + rz * 1.35;
+        }
+        else if (w.vil)      // the village pond: the way swings round it; an arm and a creek of it run under the way to smaller pools on the other side, crossed on boards
+        {
+            w.pond = true; w.kind = 0; w.depth = .9; w.bk0 = .6; w.bk1 = 6.5; const D zc = s * SEG + SEG / 2.0; w.zc = zc;
+            const D sdF = s % 2 ? -1 : 1, rz = std::min (11 + r (5) * 5, (SEG / 2.0 - 3) / 1.3), rx = 7 + r (6) * 3.5, c0 = vweave (zc) - sdF * (rx + 3.2), b1 = zc - rz * (.35 + r (7) * .3), b2 = zc + rz * (.4 + r (34) * .3), q1 = 3.2 + r (35) * 1.2, q2 = 2.2 + r (36) * .9;
+            auto cx = [E, c0] (D z) { return E->path (z) - E->vweave (z) + c0; };
+            w.rx = rx; w.rz = rz; w.side = sdF; w.xc = cx (zc); w.cx = cx;
+            w.dist = [=] (D x, D z)
+            {
+                const D X = x - E->path (z);
+                return std::min ({ ell (X + E->vweave (z) - c0, z, 0, zc, rx, rz), ell (X, z, sdF * 1.5, b1, 8, 2.1), ell (X, z, sdF * (6.5 + q1), b1 + 1, q1, q1 * .85), ell (X, z, sdF * 2.5, b2, 9.5, 1.25), ell (X, z, sdF * (9.5 + q2), b2 - .6, q2, q2 * .9) });
+            };
+            D a = 1e9, b = -1e9;
+            for (D z = zc - rz * 1.3; z <= zc + rz * 1.3 + .01; z += 4) { const D p = cx (z); a = std::min (a, p); b = std::max (b, p); }
+            w.box[0] = a - (sdF < 0 ? rx + 22 : rx * 1.3 + 2.5); w.box[1] = zc - rz * 1.3 - 1; w.box[2] = b + (sdF > 0 ? rx + 22 : rx * 1.3 + 2.5); w.box[3] = zc + rz * 1.3 + 1;
         }
         else if (w.fest)      // a large still pond along the path, an arm of it crossed by a bridge, built up with brick
         {
@@ -476,15 +507,27 @@ D height (D x, D z)
 {
     D h = baseH (x, z);
     const D dp = std::abs (x - path (z)), trail = 1 - sstep (.5, 2.4, dp);
-    { const D fl = placeW (z, 14) * (1 - sstep (1.5, 5.5, dp)); if (fl > 0) h = mix (h, baseH (path (z), z), fl); }   // the festival path is level from side to side: it cuts into the slope it crosses
+    { const D fl = std::max (placeW (z, 14), placeW (z, 7)) * (1 - sstep (1.5, 5.5, dp)); if (fl > 0) h = mix (h, baseH (path (z), z), fl); }
+    D cw = 0, cyy = 0;      // every house of the village stands on a levelled yard
+    if (! noCab && placeW (z, 7) > 0)
+    {
+        const int j0 = (int) jsRound (z / 10.0);
+        for (int j = j0 - 2; j <= j0 + 2; ++j)
+        {
+            const Cabin cb = cabin (j); if (! cb.ok) continue;
+            const D dx = x - cb.x, dz = z - cb.z, d = std::hypot (dx, dz), r0 = 3.5 * cb.sc; if (d >= r0 + 4.5) continue;
+            D wg = 1 - sstep (r0, r0 + 4.5, d); if (cb.type == 3) wg *= sstep (-.5, 2, dx * cb.fx + dz * cb.fz);
+            if (wg > cw) { cw = wg; cyy = cb.y; }
+        }
+    }   // the festival path is level from side to side: it cuts into the slope it crosses
     {
         const D sd = x > path (z) ? 1 : -1, pb = placeAt (x, z, .5).bk;
-        h += ((vnoise (z * .02, sd * 3.7 + 10, 11) - .42) * 4.2 * pb + (pb > 1.5 ? .5 : 0)) * sstep (2.2, 10, dp) * (.4 + WP.hills * 1.3);
+        h += ((vnoise (z * .02, sd * 3.7 + 10, 11) - .42) * 4.2 * pb + (pb > 1.5 ? .5 : 0)) * sstep (2.2, 10, dp) * (.4 + hillsAt (z) * 1.3);
     }
-    const D gw = std::max (placeW (z, 13), placeW (z, 14) * .7);
+    const D gw = std::max ({ placeW (z, 13), placeW (z, 14) * .7, placeW (z, 7) * .6 });
     D m = fbm (x * .3, z * .3, 5, 3); m = std::pow (sstep (.36, .72, m), 1.3);
     const D b = (fbm (x * 1.25, z * 1.25, 9, 2) - .5) * .18;
-    H_m = m * (1 - trail * .85) * (1 - gw * .85); h += (m * WP.mounds * 1.25 + b) * (1 - trail * .85) * (1 - gw * .85) - trail * .05;
+    H_m = m * (1 - trail * .85) * (1 - gw * .85); h += (m * moundsAt (z) * 1.25 + b) * (1 - trail * .85) * (1 - gw * .85) - trail * .05; if (cw > 0) h = mix (h, cyy, cw);
     { const D tw = placeW (z, 9); if (tw > 0) h += tw * 2.2 * sstep (1.7, 4.8, dp) * (.8 + .4 * vnoise (x * .15, z * .15, 12)); }
     H_pd = 0;
     H_wd = 9; H_wl = -99;
@@ -528,25 +571,29 @@ Landmark landmark (int i)
 }
 
 // cabins of the village: set back in the woods, each with its own side path
-struct Cabin { bool ok = false; D x = 0, z = 0, y = 0, yaw = 0, sd = 0; int type = 0; D sc = 0, hue = 0, dx = 0, dz = 0, px = 0, pz = 0; };
-std::unordered_map<int, Cabin> cabCache;
+struct Cabin { bool ok = false; D x = 0, z = 0, y = 0, yaw = 0, sd = 0; int type = 0; D sc = 0, hue = 0, dx = 0, dz = 0, px = 0, pz = 0, fx = 0, fz = 0; bool far = false; };
+std::unordered_map<int, Cabin> cabCache; bool noCab = false;
 Cabin cabin (int j)
 {
     if (auto f = cabCache.find (j); f != cabCache.end()) return f->second;
-    Cabin c; const D z = j * 16 + (ih (j, 1, 871) - .5) * 6, L = placeLen();
-    if (j > 0 && placeId (std::floor ((z - 10) / L)) == 7 && placeId (std::floor ((z + 10) / L)) == 7)
+    Cabin c; const D z = j * 10 + (ih (j, 1, 871) - .5) * 4, L = placeLen();
+    if (j > 0 && placeId (std::floor ((z - 4) / L)) == 7 && placeId (std::floor ((z + 4) / L)) == 7)
     {
-        const D sd = (j % 2 ? 1 : -1) * (ih (j, 2, 871) < .2 ? -1 : 1), dist = 8.5 + ih (j, 3, 871) * 9, x = path (z) + sd * dist;
-        cabCache[j] = {};
+        const D sd = (j % 2 ? 1 : -1) * (ih (j, 2, 871) < .25 ? -1 : 1); D dist = 7 + ih (j, 3, 871) * 10, x = path (z) + sd * dist; bool far = false;
+        cabCache[j] = {}; const bool sv = noCab; noCab = true;
         D y = height (x, z);
-        if (H_wd > 6)
+        if (H_wd <= 5.5) { far = true; for (int k = 0; k < 12 && H_wd <= 5.5; ++k) { dist += 2.5; x = path (z) + sd * dist; y = height (x, z); } }   // where the pond lies in the way the house stands on its far bank, and boards cross the water to it
+        if (H_wd > 5.5)
         {
-            const D O[4][2] = { { 2.5, 2.5 }, { -2.5, 2.5 }, { 2.5, -2.5 }, { -2.5, -2.5 } };
-            for (auto& o : O) y = std::max (y, height (x + o[0], z + o[1]));
-            const D yaw = (sd > 0 ? 3.14159 : 0) + (ih (j, 4, 871) - .5) * 1.5, fx = std::cos (yaw), fz = -std::sin (yaw), zp = z + fz * dist * .9 + (ih (j, 5, 871) - .5) * 3;
-            c.ok = true; c.x = x; c.z = z; c.y = y; c.yaw = yaw; c.sd = sd; c.type = (int) std::floor (ih (j, 6, 871) * 3) % 3; c.sc = .72 + ih (j, 7, 871) * .4; c.hue = ih (j, 8, 871);
-            c.dx = x + fx * 3.6 * c.sc; c.dz = z + fz * 3.6 * c.sc; c.px = path (zp) + sd * 1.5; c.pz = zp;
+            const D yaw = (sd > 0 ? 3.14159 : 0) + (ih (j, 4, 871) - .5) * (far ? .6 : 1.5), fx = std::cos (yaw), fz = -std::sin (yaw), yb = height (x - fx * 4.5, z - fz * 4.5), yf = height (x + fx * 4, z + fz * 4);
+            const bool hill = (yb - yf > 1.3 && ih (j, 9, 871) < .75) || ih (j, 9, 871) < .1; static const int TY[7] = { 0, 1, 2, 4, 5, 1, 4 };
+            const int type = hill ? 3 : TY[(int) std::floor (ih (j, 6, 871) * 7) % 7];
+            const D sc = type == 4 ? .6 + ih (j, 7, 871) * .2 : type == 3 ? .82 + ih (j, 7, 871) * .28 : .72 + ih (j, 7, 871) * .4, zp = z + fz * dist * .9 + (ih (j, 5, 871) - .5) * 3;
+            y = hill ? std::min (y, yf + .15) : (y + yb + yf) / 3;
+            c.ok = true; c.x = x; c.z = z; c.y = y; c.yaw = yaw; c.sd = sd; c.type = type; c.sc = sc; c.hue = ih (j, 8, 871);
+            c.dx = x + fx * 3.6 * sc; c.dz = z + fz * 3.6 * sc; c.px = path (zp) + sd * 1.2; c.pz = zp; c.fx = fx; c.fz = fz; c.far = far;
         }
+        noCab = sv;
     }
     cabCache[j] = c; return c;
 }

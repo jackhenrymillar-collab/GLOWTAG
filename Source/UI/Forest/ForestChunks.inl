@@ -36,7 +36,7 @@ int ty (const std::string& n) const { auto f = typeIx.find (n); return f == type
 
 struct TypeIx
 {
-    int m[8], mL[8], b[4], t[7][4], iv[7][4][2], grass[6], rock[4], plants[9], canopy[2], bough[2], cabin[3], paver[2], string[2], tarch[2], tvault[2], rarch, rcol[2], rblock, rwall, lbox, garch, bench, gvine[2], gvspan[2], topi[3], hedge, rhod[2], gstep, gwall, kerb, gclump[2], solar, rootarch[2], bpost, strs[2], lantern2, grassW[2], rockR[2];
+    int m[8], mL[8], b[4], t[7][4], iv[7][4][2], grass[6], rock[4], plants[9], canopy[2], bough[2], cabin[6], paver[2], string[2], tarch[2], tvault[2], rarch, rcol[2], rblock, rwall, lbox, garch, bench, gvine[2], gvspan[2], topi[3], hedge, rhod[2], gstep, gwall, kerb, gclump[2], solar, rootarch[2], bpost, strs[2], lantern2, grassW[2], rockR[2];
     int fern, shrub, log, stump, pad, lily, flower, lantern, bfly, moth, vine, arch, twig, cone, leafpile, proot, boat, plank, stone, frog, dfly, bat, lamppost, hlamp, tubel, bridge, bridgeA, pier, hollow, fmet[2], fneon[2], fwrap, ffib, fstake, fflwr, fspot, fpic[3], frope, ffount, flaser, f2[32];
 } TI;
 std::vector<int> catField; std::vector<D> catK;      // which of a place's amounts thins this kind, and by how much
@@ -45,7 +45,7 @@ static D placeAmount (const Place& p, int f) { switch (f) { case cGrass: return 
 const int PLANTK[NP][9] = { { 2, 1, 0, 1, 2, 1, 2, 1, 1 }, { 0, 0, 0, 1, 3, 2, 1, 1, 0 }, { 1, 5, 0, 0, 3, 1, 2, 0, 0 }, { 3, 0, 0, 3, 2, 0, 0, 5, 3 }, { 2, 2, 0, 0, 2, 0, 1, 1, 3 },
                             { 0, 1, 0, 1, 4, 3, 2, 0, 0 }, { 1, 0, 3, 4, 1, 0, 0, 1, 3 }, { 2, 3, 0, 0, 2, 1, 2, 0, 1 }, { 3, 1, 2, 2, 2, 0, 1, 3, 3 }, { 3, 0, 0, 1, 3, 2, 0, 4, 2 },
                             { 2, 3, 0, 0, 3, 2, 1, 1, 1 }, { 3, 0, 0, 1, 3, 1, 0, 4, 2 }, { 3, 1, 3, 3, 2, 0, 0, 3, 3 }, { 3, 3, 0, 0, 3, 0, 0, 1, 2 }, { 3, 1, 1, 1, 3, 0, 1, 3, 2 }, { 3, 1, 3, 2, 2, 0, 1, 3, 3 } };
-enum { BIVY, BIVY2, FLROPE, FLROPE2, FPERG, FNTREE0, FNTREE1, FNTREE2, FRING, FORB, FLOTUS, FPIC3, FPIC4, FPIC5, FPIC6, FBIRD, FPROJ, FBEAM, FPAV, FCOVER, FRAIL, FMOVE, NF2 };
+enum { BIVY, BIVY2, FLROPE, FLROPE2, FPERG, FNTREE0, FNTREE1, FNTREE2, FRING, FORB, FLOTUS, FPIC3, FPIC4, FPIC5, FPIC6, FBIRD, FPROJ, FBEAM, FPAV, FCOVER, FRAIL, FMOVE, FTUN0, FTUN1, FTUN2, VFENCE, VBARREL, VWOOD, VWELL, NF2 };
 struct MorePicks { int tree = 0, cap = 0; D size = 1, sizevar = .5, mh = 1, th = 1, capw[8] = { 1, 1, 1, 1, 1, 1, 1, 1 }; } WQ;
 // how tall trees stand at z: with places geometry on, the tallest by the great lakes
 D thAt (D z)
@@ -99,14 +99,14 @@ bool loadShapes (std::vector<uint8_t>&& bytes)
     const char* RK[4] = { "rock", "rock2", "rock3", "rock4" }; for (int k = 0; k < 4; ++k) TI.rock[k] = T (RK[k]);
     const char* PL[9] = { "hosta", "foxglove", "cattail", "horsetail", "cushion", "bramble", "sapling", "fiddle", "bigleaf" }; for (int k = 0; k < 9; ++k) TI.plants[k] = T (PL[k]);
     TI.canopy[0] = T ("canopy"); TI.canopy[1] = T ("canopy2"); TI.bough[0] = T ("bough"); TI.bough[1] = T ("bough2");
-    for (int k = 0; k < 3; ++k) TI.cabin[k] = T ("cabin" + std::to_string (k));
+    for (int k = 0; k < 6; ++k) TI.cabin[k] = T ("cabin" + std::to_string (k));
     TI.paver[0] = T ("paver"); TI.paver[1] = T ("paver2"); TI.string[0] = T ("string"); TI.string[1] = T ("string2");
     TI.tarch[0] = T ("tarch"); TI.tarch[1] = T ("tarch2"); TI.tvault[0] = T ("tvault"); TI.tvault[1] = T ("tvault2");
     TI.rarch = T ("rarch"); TI.rcol[0] = T ("rcol"); TI.rcol[1] = T ("rcol2"); TI.rblock = T ("rblock"); TI.rwall = T ("rwall"); TI.rootarch[0] = T ("rootarch"); TI.rootarch[1] = T ("rootarch2");
     TI.bpost = T ("bpost"); TI.lbox = T ("lbox"); TI.garch = T ("garch"); TI.bench = T ("bench"); TI.gvine[0] = T ("gvine"); TI.gvine[1] = T ("gvine2"); TI.gvspan[0] = T ("gvspan"); TI.gvspan[1] = T ("gvspan2"); TI.topi[0] = T ("topi0"); TI.topi[1] = T ("topi1"); TI.topi[2] = T ("topi2"); TI.hedge = T ("hedge"); TI.rhod[0] = T ("rhod"); TI.rhod[1] = T ("rhod2"); TI.gstep = T ("gstep"); TI.gwall = T ("gwall"); TI.kerb = T ("kerb"); TI.gclump[0] = T ("gclump"); TI.gclump[1] = T ("gclump2"); TI.solar = T ("solar"); TI.strs[0] = T ("strs"); TI.strs[1] = T ("strs2"); TI.lantern2 = T ("lantern"); TI.grassW[0] = T ("grass3"); TI.grassW[1] = T ("grass6"); TI.rockR[0] = T ("rock4"); TI.rockR[1] = T ("rock3");
     TI.fern = T ("fern"); TI.shrub = T ("shrub"); TI.log = T ("log"); TI.stump = T ("stump"); TI.pad = T ("pad"); TI.lily = T ("lily"); TI.flower = T ("flower"); TI.lantern = T ("lantern");
     TI.bfly = T ("bfly"); TI.moth = T ("moth"); TI.vine = T ("vine"); TI.arch = T ("arch"); TI.twig = T ("twig"); TI.cone = T ("cone"); TI.leafpile = T ("leafpile"); TI.proot = T ("proot");
-    { static const char* const F2N[NF2] = { "bivy", "bivy2", "flrope", "flrope2", "fperg", "fntree0", "fntree1", "fntree2", "fring", "forb", "flotus", "fpic3", "fpic4", "fpic5", "fpic6", "fbird", "fproj", "fbeam", "fpav", "fcover", "frail", "fmove" }; for (int k = 0; k < NF2; ++k) TI.f2[k] = T (F2N[k]); }
+    { static const char* const F2N[NF2] = { "bivy", "bivy2", "flrope", "flrope2", "fperg", "fntree0", "fntree1", "fntree2", "fring", "forb", "flotus", "fpic3", "fpic4", "fpic5", "fpic6", "fbird", "fproj", "fbeam", "fpav", "fcover", "frail", "fmove", "ftun0", "ftun1", "ftun2", "vfence", "vbarrel", "vwood", "vwell" }; for (int k = 0; k < NF2; ++k) TI.f2[k] = T (F2N[k]); }
     TI.fmet[0] = T ("fmet"); TI.fmet[1] = T ("fmet2"); TI.fneon[0] = T ("fneon"); TI.fneon[1] = T ("fneon2"); TI.fwrap = T ("fwrap"); TI.ffib = T ("ffib"); TI.fstake = T ("fstake"); TI.fflwr = T ("fflwr"); TI.fspot = T ("fspot"); TI.fpic[0] = T ("fpic0"); TI.fpic[1] = T ("fpic1"); TI.fpic[2] = T ("fpic2"); TI.frope = T ("frope"); TI.ffount = T ("ffount"); TI.flaser = T ("flaser");
     TI.boat = T ("boat"); TI.plank = T ("plank"); TI.stone = T ("stone"); TI.frog = T ("frog"); TI.dfly = T ("dfly"); TI.bat = T ("bat"); TI.lamppost = T ("lamppost"); TI.hlamp = T ("hlamp");
     TI.tubel = T ("tubel"); TI.bridge = T ("bridge"); TI.bridgeA = T ("bridgeA"); TI.pier = T ("pier"); TI.hollow = T ("hollow");
@@ -206,6 +206,7 @@ ChunkP buildChunk (int cx, int cz)
     auto fest = [&] (D x, D z) { return &placeAt (x, z, .5) == &PLACES[14]; };
     auto gard = [&] (D x, D z) { return std::abs (x - path (z)) < 16 && &placeAt (x, z, .5) == &PLACES[13]; };
     std::function<D (D, D, D)> vthin;      // the village's open ground; set once the cabins of this chunk are known
+    std::function<D (D, D)> vsh;           // with places geometry on, what grows in the village is kept short, and taller only against its houses
     auto put = [&] (int t, const std::array<D, 11>& a) -> D
     {
         const D sd = R(); D rank = a[9], sc = a[3];
@@ -218,7 +219,8 @@ ChunkP buildChunk (int cx, int cz)
             if (&pa == &PLACES[14]) { if (cf == cGrass) { if (std::abs (a[0] - path (a[2])) < 1.9) sc *= .45; else { rank *= .45; sc *= 1.12; } } else rank = cf == cMush ? fthin (rank, a[0], a[2], 5) : fthin (rank * .7, a[0], a[2], 2.6); }      // the gardens: a short lawn, wild growth only well back
             if (&pa == &PLACES[7])
             {
-                if (cf == cGrass) rank = std::min (9.0, rank / std::max (.3, std::min (1.0, .3 + .07 * std::abs (a[0] - path (a[2])))));      // shorter, thinner grass near the way
+                if (WP.pgeo) { if (cf == cRock || cf == cLog) rank = vthin (rank, a[0], a[2]); else { rank *= .55; if (cf != cMush) sc *= vsh (a[0], a[2]) * (cf == cGrass ? 1.15 : 1); } }
+                else if (cf == cGrass) rank = std::min (9.0, rank / std::max (.3, std::min (1.0, .3 + .07 * std::abs (a[0] - path (a[2])))));      // shorter, thinner grass near the way
                 else rank = vthin (rank, a[0], a[2]);
             }
         }
@@ -232,13 +234,14 @@ ChunkP buildChunk (int cx, int cz)
     }
     auto lmHit = [&] (D x, D z, D r) { for (auto& lm : LMS) if (std::hypot (x - lm.x, z - lm.z) < r) return true; return false; };
     std::vector<Cabin> CB;
-    for (int j = (int) std::floor ((z0 - 32) / 16); j <= (int) std::ceil ((z0 + CS + 32) / 16); ++j) { const Cabin cb = cabin (j); if (cb.ok) CB.push_back (cb); }
+    for (int j = (int) std::floor ((z0 - 40) / 10.0); j <= (int) std::ceil ((z0 + CS + 40) / 10.0); ++j) { const Cabin cb = cabin (j); if (cb.ok) CB.push_back (cb); }
     const D PLn = placeLen();
     auto isP = [&] (D z, int id) { return placeId (std::floor (z / PLn)) == id; };
     auto inC = [&] (D x, D z) { return x >= x0 && x < x0 + CS && z >= z0 && z < z0 + CS; };
     auto segD = [] (D x, D z, D ax, D az, D bx, D bz) { const D dx = bx - ax, dz = bz - az, t = clampD (((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); return std::hypot (x - ax - dx * t, z - az - dz * t); };
     auto vilD = [&] (D x, D z) { D d = 99; for (auto& cb : CB) d = std::min ({ d, std::hypot (x - cb.x, z - cb.z) - 4.7, segD (x, z, cb.dx, cb.dz, cb.px, cb.pz) - 1 }); return d; };
     // the village keeps the ground by its way and round its cabins open: growth thins out toward them and thickens further back
+    vsh = [&] (D x, D z) { return WP.pgeo && &placeAt (x, z, .5) == &PLACES[7] ? mix (.36, 1, 1 - sstep (.3, 3.5, vilD (x, z))) : 1.0; };
     vthin = [&] (D rk, D x, D z) { const D t = sat ((std::min (std::abs (x - path (z)), vilD (x, z) + 2.5) - 4.5) / 12.5), f = t * t * (3 - 2 * t) * 1.3; return f < .03 ? 9.0 : std::min (9.0, rk / f); };
 
     // trees
@@ -335,7 +338,8 @@ ChunkP buildChunk (int cx, int cz)
     {
         const D L = std::max (1.2, top - low);
         put (TI.vine, { x, top, z, L, rr (0, 6.28), 1 / L, R(), rr (.6, 1), 0, rank, 0 });
-        const auto& I = c.inst[(size_t) TI.vine]; const D hue = I[I.size() - 12 + 6];
+        auto& I = c.inst[(size_t) TI.vine]; const D hue = I[I.size() - 12 + 6];
+        if (isP (z, 7)) { I.resize (I.size() - 12); return; }      // no hanging vine lights in the village
         LT ({ x, top - L - .05, z, 2.2, 4 + hue * .999, .42, rank, .06 });
     };
     for (auto& t : trees)
@@ -379,7 +383,7 @@ ChunkP buildChunk (int cx, int cz)
     auto mush = [&] (D x, D z, D H, int kind, D hue, D rank, D lean, D lyaw)
     {
         const size_t w = wAt (x, z); if (W[w + 2] < .12 || std::abs (x - path (z)) < .45 + H * .3 || nearTree (x, z) < .15 || vilD (x, z) < .3) return false;
-        H *= MH;
+        H *= MH * vsh (x, z);
         const D y = hAt (x, z), wsc = rr (.78, 1.25) / MH, glow = rr (.55, 1);
         const D sd = put (TI.m[kind], { x, y, z, H, lyaw, wsc, hue, glow, lean, rank, rr (0, 1) }); const D er = LR;
         if (std::fmod (sd * 7.31, 1.0) < .4 && H > .3) LT ({ x, y + .1 * H, z, .5 + H * 1.2, 2, .5, er, .05 });
@@ -431,7 +435,7 @@ ChunkP buildChunk (int cx, int cz)
                 const D wsc = r3 (.78, 1.25) / MH; const D glow = r3 (.55, 1); const D lean = r3 (0, .35); const D lyaw = a + r3 (-.5, .5); const D sd = R3(); const D tint = R3(); const D hu = hue + r3 (-.04, .04);
                 const D px = x + std::cos (a) * d, pz = z + std::sin (a) * d; const size_t w2 = wAt (px, pz);
                 if (! ok || W[w2 + 2] < .12 || std::abs (px - path (pz)) < .45 + H0 * .3 || nearTree (px, pz) < .15 || vilD (px, pz) < .3 || gard (px, pz) || fest (px, pz)) continue;
-                const D H = H0 * MH, y = hAt (px, pz); const Shape& m = MESH[(size_t) TI.m[kind]]; const D lx = lean * m.ys * m.ys * H;
+                const D H = H0 * MH * vsh (px, pz), y = hAt (px, pz); const Shape& m = MESH[(size_t) TI.m[kind]]; const D lx = lean * m.ys * m.ys * H;
                 PUSH (TI.m[kind], { px, y, pz, H, lyaw, wsc, hu, glow, lean, sd, rank0, tint });
                 if (H > .3 || sd < .35) LT ({ px + std::cos (lyaw) * lx, y + mLY (kind, m) * H, pz - std::sin (lyaw) * lx, .55 + H * 3.5, hu, glow * std::min (1.6, .25 + H * .8), rank0, H * mLR (kind, m) * wsc });
             }
@@ -604,6 +608,19 @@ ChunkP buildChunk (int cx, int cz)
             {
                 const D px = x + (ih (zi, q, 881) - .5) * 2.8, pz = z + (ih (zi, q, 882) - .5) * 1.1;
                 PUSH (TI.paver[q % 2 ? 0 : 1], { px, height (px, pz) + .025, pz, .27 + ih (zi, q, 883) * .2, ih (zi, q, 884) * 6.28, 1, 0, 0, 0, ih (zi, q, 885), 0, .75 + ih (zi, q, 886) * .4 });
+            }
+            for (int sd : { -1, 1 })      // lengths of old post-and-rail fence beside the way
+            {
+                const int zo = zi + (sd > 0 ? 7 : 0), fr = (int) std::floor (zo / 14.0);
+                if (zi % 2 == 0 && ih (fr, sd + 2, 1911) < .42 && zo % 14 < 10)
+                {
+                    const D xa = path (zi) + sd * 2.05, xb = path (zi + 2) + sd * 2.05;
+                    if (vilD (xa, zi) > 1.6 && vilD (xb, zi + 2) > 1.6)
+                    {
+                        const D pa = height (xa, zi), wa = H_wd, pb = height (xb, zi + 2);
+                        if (wa > 1.2 && H_wd > 1.2) PUSH (TI.f2[VFENCE], { xa, pa, (D) zi, 1, 200 + (xb - xa) / 2, 1, 0, 0, (pb - pa) / 2, ih (zi, sd + 2, 1912), 0, .8 + ih (zi, sd + 2, 1913) * .3 });
+                    }
+                }
             }
             const int vs = (int) std::floor (ih ((int) std::floor (zi / 36.0), 3, 1201) * 4) % 4; const bool warm = WP.theme > .25;      // the lights change every 36 m: posts with long strings, short posts with strings, pairs of posts, low lights only
             if (vs == 3) { if (zi % 2 == 0) for (D sd : { -1.0, 1.0 }) { const D lx = x + sd * 1.6, ly = height (lx, z); put (TI.lantern, { lx, ly, z, .13, 0, 1, 0, 1, 0, 0, 0 }); LT ({ lx, ly + .2, z, 1.9, 3, .55, 0, .1 }); } }
@@ -965,7 +982,14 @@ ChunkP buildChunk (int cx, int cz)
                 }
                 else if (kd == 10)   // timber frames over the path, grown with vines and wound with small lights
                 {
-                    for (int q = 0; q < 4; ++q) { const D zz = z - 4.5 + q * 3, px = path (zz), hh = height (px, zz); if (H_wd < 1.7) continue; PUSH (TI.f2[FPERG], { px, hh - .05, zz, 1, std::atan2 (path (zz + .5) - path (zz - .5), 1), 1, -1, 1, 0, ih (sk, q, 1661), 0, .9 }); LT ({ px, hh + 1.9, zz, 4.5, 3, .4, 0, .15 }); }
+                    const int tk = (int) std::floor (ih (sk, 3, 1661) * 3) % 3; const bool rb = ih (sk, 4, 1661) < .5; const D h0 = ih (sk, 5, 1661);
+                    for (int q = 0; q < 4; ++q)
+                    {
+                        const D za = z - 4 + q * 2, xa = path (za), xb = path (za + 2), pa = height (xa, za); if (H_wd < 1.7) continue;
+                        const D pb = height (xb, za + 2), hu = rb ? h0 + q * (tk == 2 ? 0 : .22) : fhue (sk, q & 1), hw = std::fmod (std::fmod (hu, 1.0) + 1, 1.0);
+                        PUSH (TI.f2[FTUN0 + tk], { xa, pa, za, 1, 200 + (xb - xa) / 2, 1, hw, 1, (pb - pa) / 2, ih (sk, q, 1662), 0, tk == 2 ? (rb ? 1 : .3) : tk == 1 ? (rb ? .22 : .5) : (rb ? .22 : .08) });
+                        FL ((xa + xb) / 2, (pa + pb) / 2 + 1.3, za + 1, 5, hu + (tk == 2 ? q * .2 : 0), tk == 2 ? .75 : .6);
+                    }
                 }
             }
         }
@@ -1067,34 +1091,64 @@ ChunkP buildChunk (int cx, int cz)
     // the village: cabins back in the woods, each with a paved side path, a lamp post where it leaves the way and a string of bulbs to the eave
     for (auto& cb : CB)
     {
-        const D fx = std::cos (cb.yaw), fz = -std::sin (cb.yaw); Rng Q (std::floor (cb.hue * 1e9) + 11);
+        const D fx = cb.fx, fz = cb.fz, ks = cb.sc * (cb.type == 4 ? .62 : cb.type == 5 ? .8 : 1); Rng Q (std::floor (cb.hue * 1e9) + 11);
         if (inC (cb.x, cb.z))
         {
             PUSH (TI.cabin[cb.type], { cb.x, cb.y, cb.z, cb.sc, cb.yaw, 1, cb.hue, 1, 0, cb.hue, 0, 1 });
-            LT ({ cb.x + fx * 4.4, cb.y + 1.9, cb.z + fz * 4.4, 7.5, 3, .95, 0, .2, cb.x - fz * 4.2, cb.y + 1.7, cb.z + fx * 4.2, 5, 3, .6, 0, .2, cb.x + fz * 4.2, cb.y + 1.7, cb.z - fx * 4.2, 5, 3, .6, 0, .2, cb.x - fx * 4, cb.y + 1.7, cb.z - fz * 4, 4.5, 3, .5, 0, .2 });
+            LT ({ cb.x + fx * 4.4 * ks, cb.y + 1.9 * cb.sc, cb.z + fz * 4.4 * ks, 7.5, 3, .95, 0, .2 });
+            if (cb.type != 3) LT ({ cb.x - fz * 4.2 * ks, cb.y + 1.7, cb.z + fx * 4.2 * ks, 5, 3, .6, 0, .2, cb.x + fz * 4.2 * ks, cb.y + 1.7, cb.z - fx * 4.2 * ks, 5, 3, .6, 0, .2, cb.x - fx * 4 * ks, cb.y + 1.7, cb.z - fz * 4 * ks, 4.5, 3, .5, 0, .2 });
         }
-        const D Lp = std::hypot (cb.px - cb.dx, cb.pz - cb.dz), nx = -(cb.pz - cb.dz) / Lp, nz = (cb.px - cb.dx) / Lp;
+        // its side path: paved on land, on boards where it crosses the water
+        const D Lp = std::hypot (cb.px - cb.dx, cb.pz - cb.dz), nx = -(cb.pz - cb.dz) / Lp, nz = (cb.px - cb.dx) / Lp, pyw = std::atan2 (cb.px - cb.dx, cb.pz - cb.dz);
+        std::vector<int> wet; std::vector<D> wly;
+        for (int q = 0; q < Lp / .8; ++q)
+        {
+            const D t = (q + .5) * .8 / Lp, px = mix (cb.dx, cb.px, t), pz = mix (cb.dz, cb.pz, t);
+            if (std::abs (px - x0 - CS / 2.0) > CS / 2.0 + 2 || std::abs (pz - z0 - CS / 2.0) > CS / 2.0 + 2) { wet.push_back (0); wly.push_back (0); continue; }
+            const D g = height (px, pz); const int wt = H_wd < .7 ? 1 : 0; wet.push_back (wt); wly.push_back (H_wl + .14);
+            if (wt && inC (px, pz)) { const D qa = Q(), qb = Q(); PUSH (TI.plank, { px, std::max (g + .06, H_wl + .14), pz, .8, pyw, 1, 0, 0, 0, qa, 0, .75 + qb * .3 }); }
+        }
         for (int q = 0; q < Lp / .33; ++q)
         {
-            const D t = q * .33 / Lp, o = (Q() - .5) * 1.5, a = Q(), b = Q(), e = Q(), px = mix (cb.dx, cb.px, t) + nx * o, pz = mix (cb.dz, cb.pz, t) + nz * o; if (! inC (px, pz)) continue;
+            const D t = q * .33 / Lp, o = (Q() - .5) * 1.5, a = Q(), b = Q(), e = Q(), px = mix (cb.dx, cb.px, t) + nx * o, pz = mix (cb.dz, cb.pz, t) + nz * o;
+            if (! inC (px, pz) || wet[(size_t) std::min ((int) wet.size() - 1, (int) std::floor (t * Lp / .8))]) continue;
             PUSH (TI.paver[q % 2 ? 0 : 1], { px, std::max (hAt (px, pz), mix (cb.y + .2, -99, sat (t * 4))) + .025, pz, .27 + a * .2, b * 6.28, 1, 0, 0, 0, e, 0, .75 + a * .4 });
         }
         for (int q = 1; q < Lp / 3.5; ++q)
         {
-            const D t = q * 3.5 / Lp, sd = q % 2 ? 1 : -1, px = mix (cb.dx, cb.px, t) + nx * sd * 1.05, pz = mix (cb.dz, cb.pz, t) + nz * sd * 1.05; if (! inC (px, pz)) continue;
-            const D ly = hAt (px, pz); put (TI.lantern, { px, ly, pz, .13, 0, 1, 0, 1, 0, 0, 0 }); LT ({ px, ly + .2, pz, 1.9, 3, .55, 0, .1 });
+            const D t = q * 3.5 / Lp, sd = q % 2 ? 1 : -1; const size_t k = (size_t) std::min ((int) wet.size() - 1, (int) std::floor (t * Lp / .8)); const int wt = wet[k];
+            const D off = wt ? .5 : 1.05, px = mix (cb.dx, cb.px, t) + nx * sd * off, pz = mix (cb.dz, cb.pz, t) + nz * sd * off; if (! inC (px, pz)) continue;
+            const D ly = wt ? wly[k] : hAt (px, pz); PUSH (TI.lantern, { px, ly, pz, .13, 0, 1, 0, 1, 0, Q(), 0, 0 }); LT ({ px, ly + .2, pz, 1.9, 3, .55, 0, .1 });
         }
         {
             const D lx = cb.px + cb.sd * .5, lz = cb.pz + 1.2;
             if (inC (lx, lz))
             {
-                const D ly = hAt (lx, lz), ex = cb.x + fx * 3.4 * cb.sc, ez = cb.z + fz * 3.4 * cb.sc, ey = cb.y + (cb.type == 0 ? 4.6 : 2.9) * cb.sc, sy = ly + 3, dd = std::hypot (ex - lx, ez - lz);
+                static const D EY[6] = { 4.6, 2.9, 2.9, 2.3, 2.2, 4.6 };
+                const D ly = hAt (lx, lz), ex = cb.x + fx * 3.4 * ks, ez = cb.z + fz * 3.4 * ks, ey = cb.y + EY[cb.type] * cb.sc, sy = ly + 3, dd = std::hypot (ex - lx, ez - lz);
                 PUSH (TI.lamppost, { lx, ly, lz, 1, cb.sd > 0 ? 3.14159 : 0, 1, 0, 1, 0, cb.hue, 0, 1 }); LT ({ lx - cb.sd * .65, ly + 2.5, lz, 6.5, 3, .9, 0, .15 });
-                PUSH (TI.string[cb.hue < .5 ? 0 : 1], { lx, sy, lz, dd / 12, std::atan2 (-(ez - lz), ex - lx), 1, WP.theme > .25 || std::fmod (cb.hue * 7, 1.0) >= .65 ? .8 : .2, 1, (ey - sy) / dd, cb.hue, 0, 1 });
-                LT ({ (lx + ex) / 2, (sy + ey) / 2 - .9, (lz + ez) / 2, 5, 3, .5, 0, .15 });
+                if (dd < 15)
+                {
+                    PUSH (TI.string[cb.hue < .5 ? 0 : 1], { lx, sy, lz, dd / 12, std::atan2 (-(ez - lz), ex - lx), 1, WP.theme > .25 || std::fmod (cb.hue * 7, 1.0) >= .65 ? .8 : .2, 1, (ey - sy) / dd, cb.hue, 0, 1 });
+                    LT ({ (lx + ex) / 2, (sy + ey) / 2 - .9, (lz + ez) / 2, 5, 3, .5, 0, .15 });
+                }
             }
         }
         { const D lx = cb.px + cb.sd * .6, lz = cb.pz - 1.15; if (inC (lx, lz)) PUSH (TI.lbox, { lx, hAt (lx, lz), lz, 1, cb.sd > 0 ? 3.14159 : 0, 1, 0, 1, 0, cb.hue, 0, 1 }); }
+        // what is left about the yard: barrels by the door, a bench, a stack of firewood by the wall, now and then a well beside the side path
+        {
+            const int hk = (int) std::floor (cb.hue * 1e6);
+            auto P = [&] (int t, D f, D r, D sc, D yw) { const D px = cb.x + fx * f - fz * r, pz = cb.z + fz * f + fx * r; if (inC (px, pz)) PUSH (t, { px, hAt (px, pz), pz, sc, cb.yaw + yw, 1, 0, 0, 0, ih (hk, (int) std::floor (f * 7 + r * 13), 1903), 0, .8 + ih (hk, (int) std::floor (f * 5 + r * 3), 1904) * .3 }); };
+            const D wd = cb.type == 3 ? 2.9 : cb.type == 4 ? 2.1 : cb.type == 5 ? 2.6 : 3.3, s1 = ih (hk, 1, 1901) < .5 ? 1 : -1;
+            if (ih (hk, 2, 1901) < .7) { P (TI.f2[VBARREL], wd * cb.sc + .45, s1 * (wd * .62 * cb.sc), .9 + ih (hk, 3, 1901) * .25, 0); if (ih (hk, 4, 1901) < .5) P (TI.f2[VBARREL], wd * cb.sc + .5, s1 * (wd * .62 * cb.sc) + s1 * .68, .75 + ih (hk, 5, 1901) * .2, 1); }
+            if (ih (hk, 6, 1901) < .55) P (TI.bench, wd * cb.sc + .55, -s1 * (wd * .5 * cb.sc + .3), 1, 3.14159);
+            if (cb.type != 3 && ih (hk, 7, 1901) < .65) P (TI.f2[VWOOD], -.4, -s1 * (wd * cb.sc + .75), .9, 1.5708);
+            if (ih (hk, 8, 1901) < .3 && Lp > 7)
+            {
+                const D t = .45, px = mix (cb.dx, cb.px, t) + nx * 2.6 * s1, pz = mix (cb.dz, cb.pz, t) + nz * 2.6 * s1;
+                if (inC (px, pz)) { const D g = height (px, pz); if (H_wd > 2.2) { PUSH (TI.f2[VWELL], { px, g, pz, 1, cb.yaw, 1, 0, 0, 0, cb.hue, 0, .85 + cb.hue * .25 }); PUSH (TI.lantern, { px, g + 1.75, pz, .16, 0, 1, 0, 1, 0, cb.hue, 0, 0 }); LT ({ px, g + 1.6, pz, 3.2, 3, .6, 0, .15 }); } }
+            }
+        }
     }
     // lanterns and light tubes hung in the village trees
     for (auto& t : trees)
@@ -1102,7 +1156,7 @@ ChunkP buildChunk (int cx, int cz)
         if (! isP (t.z, 7) || std::abs (t.x - path (t.z)) > 10 || t.trk > WP.treeD) continue;
         const D q = R2(), a = R2() * 6.28, d = 1.1 + R2() * .8, x = t.x + std::cos (a) * d, z = t.z + std::sin (a) * d, e = R2(), f = R2(); if (std::abs (x - path (z)) < .7 || vilD (x, z) < .5) continue;
         if (q < .42) { const D y = hAt (x, z) + 2.3 + e * 1.2; PUSH (TI.hlamp, { x, y, z, 1 + f * .6, a, 1, 0, 1, 0, e, 0, 1 }); LT ({ x, y + .3, z, 4.8, 3, .65, 0, .2 }); }
-        else if (q < .68)
+        else if (q < .68 && ! isP (z, 7))
         {
             const int n = 3 + (int) std::floor (e * 4); const D y0 = hAt (x, z) + 2.6;
             for (int k = 0; k < n; ++k) { const D u = ih (k, std::floor (e * 1e6), 771), v = ih (k, std::floor (e * 1e6), 772); PUSH (TI.tubel, { x + (u - .5) * 1.8, y0 + v * 1.6, z + (ih (k, std::floor (f * 1e6), 773) - .5) * 1.8, .8 + u * .6, 0, 1, 0, 1, 0, u, 0, 1 }); }

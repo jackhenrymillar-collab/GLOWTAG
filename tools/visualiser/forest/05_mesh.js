@@ -310,7 +310,23 @@ function cabinMesh(type){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);
  const win=(x,y,z,hw,hh,ax)=>{const n=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]][ax],u=ax<2?[0,0,1]:[1,0,0],P=(a,b)=>[x+u[0]*a*hw+n[0]*.07,y+b*hh,z+u[2]*a*hw+n[2]*.07];boxM(mb,[x-n[0]*.02,y,z-n[2]*.02],ax<2?[.06,hh+.08,hw+.08]:[hw+.08,hh+.08,.06],23,4);quadP(mb,P(-1,-1),P(1,-1),P(1,1),P(-1,1),23,3,1,1,n)};
  const roofZ=(x0,x1,ez,ey,ry)=>{for(const s of[-1,1])quadP(mb,[x0,ey,s*ez],[x1,ey,s*ez],[x1,ry,0],[x0,ry,0],23,2,(x1-x0),Math.hypot(ez,ry-ey),[0,.5,s])};
  const lamp=(x,y,z)=>{ringP(mb,[[.01,y-.14,.5],[.08,y-.12,.5],[.1,y,.5],[.08,y+.13,.5],[.01,y+.15,.5]],7,11,.5,1,x,z);B([x,y+.17,z],[.1,.02,.1],4)};
- if(type===0){B([0,-.6,0],[3.2,1,3],1);B([4.1,.33,0],[1,.08,2.7],0);for(const z of[-2.5,2.5])B([5,-.45,z],[.08,.75,.08],4);for(const s of[-1,1]){B([5.05,.95,s*1.7],[.04,.04,1],4);for(const z of[.72,1.7,2.68])B([5.05,.68,s*z],[.04,.28,.04],4)}
+ const dome=(c,r,S,T)=>{const base=mb.v.length/12;for(let q=0;q<=T;q++){const ph=q/T*1.8;for(let i=0;i<=S;i++){const a=i/S*6.28318,n=[Math.cos(a)*Math.sin(ph),Math.cos(ph),Math.sin(a)*Math.sin(ph)],w=1+.07*Math.sin(a*3+1)*Math.sin(ph)+.05*Math.sin(a*5+ph*4);mb.vert([c[0]+n[0]*r[0]*w,c[1]+n[1]*r[1]*w,c[2]+n[2]*r[2]*w],v3.norm([n[0]/r[0],n[1]/r[1],n[2]/r[2]]),i/S,1-q/T*.7,28,0,0,1)}}for(let q=0;q<T;q++)for(let i=0;i<S;i++){const p=base+q*(S+1)+i;mb.quad(p,p+1,p+S+2,p+S+1)}};
+ const rwin=(x,y,z,r)=>{blobM(mb,[x-.03,y,z],[.06,r+.09,r+.09],23,4,10);blobM(mb,[x,y,z],[.07,r,r],23,3,10)};
+ if(type===3){   // a house dug into a mound: a stone front with a round door and round windows, the rest under earth and leaves
+  dome([-.9,-.4,0],[4.1,3.7,4.3],18,9);B([2.25,.45,0],[.3,.85,2.75],1);B([2.25,1.65,0],[.3,.45,2],1);B([2.25,2.3,0],[.3,.3,1.1],9);
+  blobM(mb,[2.55,1,0],[.1,1.02,.8],23,4,12);blobM(mb,[2.62,1,0],[.06,.9,.68],23,0,12);bulbM(mb,[2.7,1,.42],.05,26,2,0);for(const sz of[-1,1]){B([2.6,1,sz*.92],[.09,1.12,.09],4);rwin(2.58,1.15,sz*1.9,.4)}B([2.6,2.14,0],[.1,.09,1.05],4);rwin(2.58,2.5,0,.24);
+  lamp(2.78,1.75,1.25);B([3.05,-.1,0],[.5,.1,.85],1);B([3.75,-.28,0],[.4,.1,.95],1);B([-1.3,3.5,1.1],[.3,.75,.3],1);B([-1.3,4.3,1.1],[.36,.07,.36],9);ringP(mb,[[.16,4.3,0],[.2,4.75,1]],8,23,1,2,-1.3,1.1);
+  for(const q of[[2.7,.25,2.5,.5],[2.75,.2,-2.6,.45],[1.6,2.7,1.7,.5],[.4,3.3,-1.3,.6],[-1.5,3.1,-.6,.55],[1.9,2.2,-2.1,.45]])blobM(mb,[q[0],q[1],q[2]],[q[3],q[3]*.7,q[3]],22,5,6)}
+ else if(type===4){   // a small one-room hut with a stack of firewood under the eave
+  B([0,-.5,0],[2,.8,1.8],1);B([0,1.2,0],[1.9,1,1.7],0);roofZ(-2.35,2.45,2.3,2.05,3.85);for(const x of[1.9,-1.9])triP(mb,[x,2.2,-1.7],[x,2.2,1.7],[x,3.55,0],23,0,[x,0,0]);
+  B([1.93,1.1,-.55],[.05,.9,.42],4);win(1.9,1.4,.8,.4,.45,0);win(0,1.4,1.7,.45,.4,2);win(-1.9,1.4,0,.4,.4,1);lamp(2.05,1.95,.05);B([-.9,3.4,-.8],[.28,1.1,.28],1);B([2.4,.2,-.55],[.45,.1,.6],1);
+  for(let r=0;r<4;r++)for(let k=0;k<3;k++)B([-1.25+k*.95+(r%2)*.1,.42+r*.26,1.9],[.44,.115,.115],4)}
+ else if(type===5){   // a tall narrow house: plaster below, a timber floor jutting out above with a balcony
+  B([0,-.4,0],[2.2,.9,2.2],1);B([0,1.5,0],[2.05,1.1,2.05],6);B([.15,3.55,0],[2.35,1,2.3],0);roofZ(-2.6,2.9,2.8,4.5,7.1);for(const x of[2.5,-2.2])triP(mb,[x,4.55,-2.3],[x,4.55,2.3],[x,6.75,0],23,0,[x,0,0]);
+  B([3,2.6,0],[.5,.06,1.7],0);for(const sz of[-1,1]){B([3.45,3.05,sz*1.65],[.05,.45,.05],4);B([3.45,1.2,sz*1.65],[.07,1.4,.07],4)}B([3.45,3.5,0],[.05,.05,1.7],4);for(let k=-3;k<=3;k++)B([3.45,3.05,k*.42],[.03,.42,.03],4);
+  B([2.1,1.3,0],[.05,1,.5],4);win(2.05,1.7,1.3,.4,.55,0);win(2.05,1.7,-1.3,.4,.55,0);B([2.52,3.5,0],[.04,.85,.42],4);win(2.5,3.7,1.35,.38,.5,0);win(2.5,3.7,-1.35,.38,.5,0);win(2.5,5.5,0,.3,.35,0);win(0,1.7,2.05,.5,.5,2);win(.2,3.7,2.3,.5,.45,2);win(0,1.7,-2.05,.5,.5,3);win(-2.2,3.7,0,.5,.45,1);
+  lamp(2.25,2.25,.85);B([-1.2,6.1,1.1],[.33,1.9,.33],1);B([2.6,.2,0],[.5,.1,.7],1)}
+ else if(type===0){B([0,-.6,0],[3.2,1,3],1);B([4.1,.33,0],[1,.08,2.7],0);for(const z of[-2.5,2.5])B([5,-.45,z],[.08,.75,.08],4);for(const s of[-1,1]){B([5.05,.95,s*1.7],[.04,.04,1],4);for(const z of[.72,1.7,2.68])B([5.05,.68,s*z],[.04,.28,.04],4)}
   B([5.4,.12,0],[.32,.1,.7],0);B([5.95,-.1,0],[.32,.1,.7],0);roofZ(-3.3,3.5,3.3,.35,5.6);for(const x of[3,-3])triP(mb,[x,.4,-2.9],[x,.4,2.9],[x,5.15,0],23,0,[x,0,0]);
   B([3.03,1.4,0],[.05,1,.5],4);win(3,1.5,1.6,.6,.75,0);win(3,1.5,-1.6,.6,.75,0);win(3,3.45,0,.75,.6,0);win(-3,1.6,0,.6,.6,1);B([-1.6,4.6,1.2],[.36,2,.36],1);lamp(3.14,2.3,.78);
   for(const s of[-1,1])for(let k=0;k<15;k++){const t=(k+.5)/15;bulbM(mb,[3.56,mix(.55,5.5,t),s*3.25*(1-t)],.045,26,2,0)}}
@@ -460,6 +476,20 @@ function bivyMesh(seed){const R=rng(seed*57+11),rr=(a,b)=>a+(b-a)*R(),mb=new MB(
  for(let k=0;k<64;k++){const t=R(),a=a0+t*6.28*tw+rr(-.5,.5),y=.05+t*top;gleaf(mb,R,[Math.cos(a)*.06,y,Math.sin(a)*.06],[Math.cos(a),.3,Math.sin(a)],rr(.07,.13),seed%2)}
  for(let k=0;k<46;k++){const a=rr(0,6.28),y=rr(0,.5)*rr(.3,1);gleaf(mb,R,[Math.cos(a)*.055,y,Math.sin(a)*.055],[Math.cos(a),.6,Math.sin(a)],rr(.03,.055),1)}return mb.build()}
 // a timber frame over the path, 3 m of rail to the next one: lanterns on cords, small lights wound up the posts, leaves climbing them
+// tunnels of light over the festival path, in pieces 2 m long: 0 close hoops of neon, 1 arches of single bulbs, 2 a net of tiny bulbs in winding bands of colour
+function ftunMesh(kind){const R=rng(kind*53+9),mb=new MB(),RR=2.05,CY=.55,A0=-.24,A1=3.14159+.24,P=(a,z,r)=>[Math.cos(a)*(r||RR),CY+Math.sin(a)*(r||RR),z];
+ if(kind===0){for(let k=0;k<4;k++){const z=.25+k*.5,pts=[];for(let i=0;i<=26;i++)pts.push({p:P(mix(A0,A1,i/26),z),r:.032});ftube(mb,pts,5,(k/4)*.99,1);for(const a of[A0,A1])boxM(mb,[Math.cos(a)*RR,.03,z],[.07,.05,.07],23,4)}}
+ else if(kind===1){for(let k=0;k<2;k++){const z=.5+k,pts=[];for(let i=0;i<=20;i++)pts.push({p:P(mix(A0,A1,i/20),z,RR+.02),r:.008});tube(mb,pts,3,25,1);for(let i=0;i<34;i++)bulbM(mb,P(mix(A0,A1,(i+.5)/34),z),.034,29,(i%3===0?2:0)+(k?.495:0),R())}}
+ else{for(let k=0;k<2;k++){const z=k,pts=[];for(let i=0;i<=20;i++)pts.push({p:P(mix(A0,A1,i/20),z,RR+.03),r:.012});tube(mb,pts,3,25,1)}for(let i=0;i<5;i++){const a=mix(A0,A1,i/4);tube(mb,[{p:P(a,0,RR+.03),r:.008},{p:P(a,2,RR+.03),r:.008}],3,25,1)}
+  for(let k=0;k<10;k++)for(let i=0;i<30;i++){const t=(i+R()*.7)/30,z=(k+R()*.8)*.2,a=mix(A0,A1,t);bulbM(mb,P(a,z),.017,29,(R()<.3?2:0)+Math.floor(((t*2+z*.25)%1)*6)/6*.99,R())}}
+ return mb.build()}
+// things people leave about a village: 0 a length of post-and-rail fence (2 m), 1 a barrel, 2 a stack of firewood, 3 a stone well under a small roof
+function vpropMesh(k){const mb=new MB(),B=(c,h,q)=>boxM(mb,c,h,23,q);
+ if(k===0){B([0,.5,0],[.055,.58,.055],4);B([0,.78,1],[.028,.045,1.03],0);B([0,.44,1],[.028,.045,1.03],0)}
+ else if(k===1){ringP(mb,[[.25,0,0],[.31,.22,.3],[.33,.42,.5],[.31,.62,.7],[.25,.84,1]],10,23,0,3);ringP(mb,[[.26,.82,0],[.005,.8,1]],10,23,0,1);for(const y of[.14,.7])ringP(mb,[[.3+(y<.4?.0:.0),y-.03,0],[.31,y+.03,1]],10,23,4,1)}
+ else if(k===2){for(const z of[-1.05,1.05])B([0,.55,z],[.06,.6,.06],4);for(let r=0;r<4;r++)for(let q=0;q<5;q++)B([(r%2)*.04,.14+r*.25,-.8+q*.4+(r%2)*.05],[.42,.11,.17],4)}
+ else{ringP(mb,[[.78,-.25,0],[.78,.75,1],[.6,.75,1.2],[.6,.1,1.8]],12,23,1,4);for(const z of[-.72,.72])B([0,1.35,z],[.06,.95,.06],4);for(const s of[-1,1])quadP(mb,[s*.75,2.05,-1],[s*.75,2.05,1],[0,2.6,1],[0,2.6,-1],23,2,2,1,[s,.6,0]);B([0,2,0],[.03,.03,.72],4);ringP(mb,[[.11,1.2,0],[.13,1.45,1]],7,23,0,1)}
+ return mb.build()}
 function fpergMesh(){const R=rng(77),rr=(a,b)=>a+(b-a)*R(),mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);const strand=(x,y,z,n)=>{for(let i=0;i<n;i++){const a=R()*6.28;gleaf(mb,R,[x+Math.cos(a)*.03,y-i*.085-R()*.03,z+Math.sin(a)*.03],[Math.cos(a),-.7,Math.sin(a)],.06+R()*.06,i%2)}};
  for(const s of[-1,1]){B([s*1.3,1.2,0],[.06,1.35,.06],4);B([s*1.3,2.5,1.5],[.04,.045,1.5],0);B([s*1.12,2.3,0],[.14,.03,.04],0);
   for(let i=0;i<46;i++){const t=i/46,a=t*6.28*6+s;bulbM(mb,[s*1.3+Math.cos(a)*.1,.2+t*2.3,Math.sin(a)*.1],.02,29,2+((i*.618)%1)*.99,0)}

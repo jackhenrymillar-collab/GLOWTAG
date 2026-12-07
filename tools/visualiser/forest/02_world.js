@@ -3,10 +3,14 @@ const WP={pud:0,wbig:.5,theme:.7,hills:.45,mounds:.6,wind:.5,wfreq:.6,wmix:.5,tm
 let SEG=56;
 const path=z=>(Math.sin(z*.045)*3.2+Math.sin(z*.019+1.3)*5.5+Math.sin(z*.083+2.1)*1.5)*WP.wind*1.4+fwig(z);
 // the light festival: its path winds more and rolls over low hills
-const fwig=z=>{const f=placeW(z,14),b=placeW(z,15);return(f>0?f*((Math.sin(z*.17+.6)*2.3+Math.sin(z*.31)*.9)*.55+13*Math.sin(3.14159265*z/SEG)):0)+(b>0?b*(Math.sin(z*.12+1.1)*3.6+Math.sin(z*.27+.4)*1.4):0)},fweave=z=>{const f=placeW(z,14);return f>0?f*13*Math.sin(3.14159265*z/SEG):0},fhill=z=>{const f=placeW(z,14);return f>0?f*(Math.sin(z*.047+1.3)*2.4+Math.sin(z*.085+2)*1.3+Math.sin(z*.21+.5)*.45):0};
+const fwig=z=>{const f=placeW(z,14),b=placeW(z,15),v=placeW(z,7);return(v>0?v*((Math.sin(z*.15+.9)*2.1+Math.sin(z*.33+.2)*.8)*.6+9*Math.sin(3.14159265*z/SEG)):0)+(f>0?f*((Math.sin(z*.17+.6)*2.3+Math.sin(z*.31)*.9)*.55+13*Math.sin(3.14159265*z/SEG)):0)+(b>0?b*(Math.sin(z*.12+1.1)*3.6+Math.sin(z*.27+.4)*1.4):0)},fweave=z=>{const f=placeW(z,14);return f>0?f*13*Math.sin(3.14159265*z/SEG):0},fhill=z=>{const f=placeW(z,14);return f>0?f*(Math.sin(z*.047+1.3)*2.4+Math.sin(z*.085+2)*1.3+Math.sin(z*.21+.5)*.45):0};
 // festival hills beside the path: mounds and high ground rise a few metres off the way, never on the pond's side, so the path runs in gullies and round hills
-const fmound=(x,z)=>{const f=placeW(z,14);if(f<=0)return 0;const s=Math.floor(z/SEG),sL=flakeSeg(s)?s:flakeSeg(s-1)?s-1:-1,sdF=sL>=0?(ih(sL+7000,3,1701)<.5?1:-1):s%2?-1:1,X=x-path(z),zl=z-s*SEG,im=fimmSeg(s),cross=sL<0&&ih(s,38,77)<.45,one=cross?sstep(26,36,Math.abs(X)):Math.max(sstep(4,14,X*sdF),sstep(36,46,-X*sdF)),a=mix(sstep(4,14,Math.abs(X)),one,sstep(2,8,Math.min(zl,SEG-zl))),n0=vnoise(x*.04,z*.04,61),n=im?.42+.58*n0:n0;return f*(im?sstep(3.4,11,Math.abs(X)):a)*n*Math.sqrt(n)*10*(.5+WP.hills)};
-const baseH=(x,z)=>((vnoise(x*.035,z*.035,1)-.5)*4.2+(vnoise(x*.09,z*.09,2)-.5)*1.4+(vnoise(z*.0065,.5,3)-.5)*5.5)*WP.hills*1.6-gdip(x,z)+fhill(z)+fmound(x,z);
+const fmound=(x,z)=>{const f=placeW(z,14);if(f<=0)return 0;const s=Math.floor(z/SEG),sL=flakeSeg(s)?s:flakeSeg(s-1)?s-1:-1,sdF=sL>=0?(ih(sL+7000,3,1701)<.5?1:-1):s%2?-1:1,X=x-path(z),zl=z-s*SEG,im=fimmSeg(s),cross=sL<0&&ih(s,38,77)<.45,one=cross?sstep(26,36,Math.abs(X)):Math.max(sstep(4,14,X*sdF),sstep(36,46,-X*sdF)),a=mix(sstep(4,14,Math.abs(X)),one,sstep(2,8,Math.min(zl,SEG-zl))),n0=vnoise(x*.04,z*.04,61),n=im?.42+.58*n0:n0;return f*(im?sstep(3.4,11,Math.abs(X)):a)*n*Math.sqrt(n)*10*.95};
+// the village: its way swings round its ponds and rolls over low hills; hills and gullies lie a few metres off the way, so some houses stand high and others sit down in a hollow
+const vweave=z=>{const f=placeW(z,7);return f>0?f*9*Math.sin(3.14159265*z/SEG):0},vhill=z=>{const f=placeW(z,7);return f>0?f*(Math.sin(z*.052+.4)*2.1+Math.sin(z*.097+1.7)*1.1+Math.sin(z*.19+.8)*.4):0},vmound=(x,z)=>{const f=placeW(z,7);if(f<=0)return 0;return f*sstep(4.5,15,Math.abs(x-path(z)))*(vnoise(x*.045,z*.045,71)-.4)*9};
+// places that shape their own ground (village, gardens, light festival) keep to their own hills: the Hills and Mounds faders do not act there
+const ownW=z=>{const L=placeLen(),f=z/L,i=Math.floor(f),u=(f-i)*L,B=11,o=q=>{const p=placeId(q);return p===7||p===13||p===14?1:0},c=o(i);if(u<B)return mix(o(i-1),c,sstep(-B,B,u));if(u>L-B)return mix(c,o(i+1),sstep(-B,B,u-L));return c},hillsAt=z=>{const o=ownW(z);return o>0?mix(WP.hills,.45,o):WP.hills},moundsAt=z=>{const o=ownW(z);return o>0?mix(WP.mounds,.5,o):WP.mounds};
+const baseH=(x,z)=>((vnoise(x*.035,z*.035,1)-.5)*4.2+(vnoise(x*.09,z*.09,2)-.5)*1.4+(vnoise(z*.0065,.5,3)-.5)*5.5)*hillsAt(z)*1.6-gdip(x,z)+fhill(z)+fmound(x,z)+vhill(z)+vmound(x,z);
 // the gardens step down in terraces of 10 m: a flat, then a flight of four steps on the path and a timber wall beside it; the land rises again as they end
 const GTL=8,GSR=.45,GSH=.18;const gsteps=(i,k)=>4+Math.floor(ih(i*64+k,3,1305)*7);   // each terrace ends in a flight of 4 to 10 steps
 function gardT(z){const L=placeLen(),i=Math.floor(z/L);if(i<1||placeId(i)!==13)return null;const zl=z-i*L,k=Math.floor(zl/GTL),kmax=Math.floor(.8*L/GTL),n=gsteps(i,k);return{i,k,u:zl-k*GTL,z0:i*L+k*GTL,key:i*64+k,kmax,e:zl/L,n,fl:k<kmax?GTL-n*GSR:GTL,T:Math.ceil(n/4)}}
@@ -77,18 +81,19 @@ const springSeg=s=>s>=1&&placeId(Math.floor((s+.5)*SEG/placeLen()))===12;
 const gardenSeg=s=>s>=1&&placeId(Math.floor((s+.5)*SEG/placeLen()))===13;
 // one stretch in four of the festival is a long lake: it takes two stretches of path, and the walk follows its shore on boards
 const flakeSeg=s=>s>=3&&s%4===2&&festSeg(s)&&festSeg(s+1);
+const vilSeg=s=>s>=1&&placeId(Math.floor((s+.5)*SEG/placeLen()))===7;
 const festSeg=s=>s>=1&&placeId(Math.floor((s+.5)*SEG/placeLen()))===14;
 // the boardwalk place has one lake, kept by the stretch at the middle of the place
 const bwPlace=s=>s>=1&&placeId(Math.floor((s+.5)*SEG/placeLen()))===15,bwSeg=s=>{if(s<1)return false;const L=placeLen(),i=Math.floor((s+.5)*SEG/L);return i>=1&&placeId(i)===15&&Math.floor((i+.5)*L/SEG)===s};
 const segSwamp=s=>placeId(Math.floor((s*SEG+28)/placeLen()))===6;
 const segOn=s=>{const pick=WP.wpick||0;return pick?s>=0:(s===0||(s>0&&(ih(s,1,77)<WP.wfreq*1.05||(WP.wfreq>0&&segSwamp(s)))))};
 // very large waters: 1 lake along the path, 2 marsh of joined pools, 3 river. Never two in a row; their neighbours stay dry
-const great=s=>{const pick=WP.wpick||0;if(s<5||s%5||poolNear(s)||springSeg(s-1)||springSeg(s)||springSeg(s+1)||gardenSeg(s-1)||gardenSeg(s)||gardenSeg(s+1)||festSeg(s-1)||festSeg(s)||festSeg(s+1)||bwPlace(s-1)||bwPlace(s)||bwPlace(s+1))return false;if(pick)return pick===16;return WP.wfreq>0&&ih(s,41,77)<WP.wbig*.9};
+const great=s=>{const pick=WP.wpick||0;if(s<5||s%5||poolNear(s)||springSeg(s-1)||springSeg(s)||springSeg(s+1)||gardenSeg(s-1)||gardenSeg(s)||gardenSeg(s+1)||festSeg(s-1)||festSeg(s)||festSeg(s+1)||bwPlace(s-1)||bwPlace(s)||bwPlace(s+1)||vilSeg(s-1)||vilSeg(s)||vilSeg(s+1))return false;if(pick)return pick===16;return WP.wfreq>0&&ih(s,41,77)<WP.wbig*.9};
 const nearGreat=s=>{const c=Math.round(s/5)*5;return c!==s&&great(c)};
-function bigAt(s){if(poolSeg(s)||segTun(s)||springSeg(s)||gardenSeg(s)||festSeg(s)||bwPlace(s))return 0;if(great(s))return 4;if(nearGreat(s))return 0;if(s<2||!segOn(s))return 0;const pick=WP.wpick||0;if(pick)return pick>12&&pick<16&&s%2===0?pick-12:0;if(WP.wbig<=.01)return 0;const f=q=>q>=2&&segOn(q)&&ih(q,31,77)<WP.wbig*(segSwamp(q)?.8:.36);
+function bigAt(s){if(poolSeg(s)||segTun(s)||springSeg(s)||gardenSeg(s)||festSeg(s)||bwPlace(s)||vilSeg(s))return 0;if(great(s))return 4;if(nearGreat(s))return 0;if(s<2||!segOn(s))return 0;const pick=WP.wpick||0;if(pick)return pick>12&&pick<16&&s%2===0?pick-12:0;if(WP.wbig<=.01)return 0;const f=q=>q>=2&&segOn(q)&&ih(q,31,77)<WP.wbig*(segSwamp(q)?.8:.36);
  if(!f(s)||(s%2===1&&(f(s-1)||f(s+1))))return 0;return segSwamp(s)?(ih(s,32,77)<.65?2:1):1+Math.floor(ih(s,32,77)*3)%3}
 function waterSeg(s){let w=segCache.get(s);if(w)return w;
- const r=n=>ih(s,n,77),pick=WP.wpick||0,fl=flakeSeg(s),fl2=flakeSeg(s-1),bw=bwSeg(s)||fl,big=bw?4:bigAt(s);w={big,bw,flake:fl,pool:poolSeg(s),spring:springSeg(s),garden:gardenSeg(s),fest:festSeg(s)&&!fl&&!fl2,murk:segSwamp(s)?1:big===2?.6:0,on:fl2||fimmSeg(s)||fleafSeg(s)?false:fl?true:bwPlace(s)&&!bw?false:poolSeg(s)||springSeg(s)||gardenSeg(s)||festSeg(s)||big===4?true:!big&&(bigAt(s-1)||bigAt(s+1)||nearGreat(s)||segTun(s)||(pick>12))?false:pick?s>=0:(s===0||(s>0&&(r(1)<WP.wfreq*1.05||(WP.wfreq>0&&placeId(Math.floor((s*SEG+28)/placeLen()))===6))))};
+ const r=n=>ih(s,n,77),pick=WP.wpick||0,fl=flakeSeg(s),fl2=flakeSeg(s-1),bw=bwSeg(s)||fl,big=bw?4:bigAt(s);w={big,bw,flake:fl,pool:poolSeg(s),spring:springSeg(s),garden:gardenSeg(s),fest:festSeg(s)&&!fl&&!fl2,vil:vilSeg(s),murk:segSwamp(s)?1:big===2?.6:0,on:fl2||fimmSeg(s)||fleafSeg(s)?false:fl?true:bwPlace(s)&&!bw?false:poolSeg(s)||springSeg(s)||gardenSeg(s)||festSeg(s)||vilSeg(s)||big===4?true:!big&&(bigAt(s-1)||bigAt(s+1)||nearGreat(s)||segTun(s)||(pick>12))?false:pick?s>=0:(s===0||(s>0&&(r(1)<WP.wfreq*1.05||(WP.wfreq>0&&placeId(Math.floor((s*SEG+28)/placeLen()))===6))))};
  if(w.on){let pond,kind;if(big){pond=big!==3;kind=0}else if(pick){pond=pick<=6;kind=(pick-1)%6}else{pond=s===0||r(2)>WP.wmix*.9;kind=Math.floor(r(12)*6)%6;if(s===0)kind=0}
   const side=r(3)<.5?-1:1;w.zc=s*SEG+(s===0?30:16+r(4)*(SEG-32));w.pond=pond;w.kind=kind;w.glow=.25;w.cur=0;w.p1=r(8)*6.28;w.p2=r(9)*6.28;
   const ell=(x,z,cx,cz,rx,rz)=>{const dx=(x-cx)/rx,dz=(z-cz)/rz,a=Math.atan2(dz,dx),l=Math.hypot(dx,dz);const k=1+.17*Math.sin(3*a+w.p1)+.09*Math.sin(5*a+w.p2);return l>k?(1-k/l)*Math.hypot(x-cx,z-cz):(l/k-1)*Math.min(rx,rz)};
@@ -108,6 +113,9 @@ function waterSeg(s){let w=segCache.get(s);if(w)return w;
     for(let k=0;k<nc;k++){cv.push([-(2.5+ih(i,k,1703)*4),zc+((k+.2+ih(i,k,1702)*.6)/nc-.5)*2*(rz-6),4.5+ih(i,k,1704)*3.5,3.5+ih(i,k,1705)*3]);hl.push([7+ih(i,k,1707)*9,zc+((k+.7+ih(i,k,1706)*.5)/nc-.5)*2*(rz-6),2.5+ih(i,k,1708)*3.5])}   // coves cut into the forest side, which the boardwalk crosses; wooded islands and headlands out in the lake
     w.dist=(x,z)=>{const X=(x-path(z))*sdB,far=Wd+5*Math.sin(z*.06+p3)+2.5*Math.sin(z*.17+p3*2);let d=-Math.min(X+.35+.25*Math.sin(z*.4+p3),far-X,(rz-Math.abs(z-zc))*.8);for(const q of cv)d=Math.min(d,ell(X,z,q[0],q[1],q[2],q[3]));for(const q of hl)d=Math.max(d,q[2]-Math.hypot(X-q[0],z-q[1])*(1+.15*Math.sin(Math.atan2(z-q[1],X-q[0])*3+w.p2)));return d};
     {let a=1e9,b=-1e9;for(let z=zc-rz-1;z<=zc+rz+1.01;z+=4){const p=path(z);a=Math.min(a,p);b=Math.max(b,p)}w.box=[a-(sdB<0?Wd+10:10)-3,zc-rz-1,b+(sdB>0?Wd+10:10)+3,zc+rz+1]}}
+  else if(w.vil){w.pond=true;w.kind=0;w.depth=.9;w.bk0=.6;w.bk1=6.5;const zc=s*SEG+SEG/2;w.zc=zc;const sdF=s%2?-1:1,rz=Math.min(11+r(5)*5,(SEG/2-3)/1.3),rx=7+r(6)*3.5,c0=vweave(zc)-sdF*(rx+3.2),b1=zc-rz*(.35+r(7)*.3),b2=zc+rz*(.4+r(34)*.3),cx=z=>path(z)-vweave(z)+c0,q1=3.2+r(35)*1.2,q2=2.2+r(36)*.9;w.rx=rx;w.rz=rz;w.side=sdF;w.xc=cx(zc);w.cx=cx;   // the village pond: the way swings round it; an arm and a creek of it run under the way to smaller pools on the other side, crossed on boards
+    w.dist=(x,z)=>{const X=x-path(z);return Math.min(ell(X+vweave(z)-c0,z,0,zc,rx,rz),ell(X,z,sdF*1.5,b1,8,2.1),ell(X,z,sdF*(6.5+q1),b1+1,q1,q1*.85),ell(X,z,sdF*2.5,b2,9.5,1.25),ell(X,z,sdF*(9.5+q2),b2-.6,q2,q2*.9))};
+    {let a=1e9,b=-1e9;for(let z=zc-rz*1.3;z<=zc+rz*1.3+.01;z+=4){const p=cx(z);a=Math.min(a,p);b=Math.max(b,p)}w.box=[a-(sdF<0?rx+22:rx*1.3+2.5),zc-rz*1.3-1,b+(sdF>0?rx+22:rx*1.3+2.5),zc+rz*1.3+1]}}
   else if(w.fest){w.pond=true;w.kind=0;w.depth=1;w.glow=0;const zc=s*SEG+SEG/2;w.zc=zc;const sdF=s%2?-1:1,rz=Math.min(17+r(5)*4,(SEG/2-2)/1.3),cross=r(38)<.45,rx=(11+r(6)*3.5)*(1.2+r(37)*.22),c0=cross?fweave(zc)+sdF*rx*.12:fweave(zc)-sdF*(rx+3.9),bz=zc+(r(7)-.5)*rz*.9,iz=zc+rz*(r(34)<.5?-1:1)*(.35+r(35)*.3),isl=[[c0-fweave(iz)+sdF*rx*(r(33)-.4)*.5,iz,1.8+r(36)*1.2]],cx=z=>path(z)-fweave(z)+c0;w.rx=rx;w.rz=rz;w.cross=cross;w.cu=c0-fweave(zc);w.side=sdF;w.xc=cx(zc);w.cx=cx;   // the path swings out round the pond and back, so the pond is seen from its end, along its side and from behind   // a large still pond along the path, an arm of it crossed by a bridge, built up with brick
     w.dist=(x,z)=>{const X=x-path(z);let d=Math.min(ell(X+fweave(z)-c0,z,0,zc,rx,rz),ell(X,z,-sdF*2,bz,6.5,3.6));for(const q of isl)d=Math.max(d,q[2]-Math.hypot(X-q[0],z-q[1])*(1+.15*Math.sin(Math.atan2(z-q[1],X-q[0])*3+w.p2)));return d};
     {let a=1e9,b=-1e9;for(let z=zc-rz*1.3;z<=zc+rz*1.3+.01;z+=4){const p=cx(z);a=Math.min(a,p);b=Math.max(b,p)}w.box=[a-(sdF<0?rx+9.5:rx*1.3+2.5),zc-rz*1.3,b+(sdF>0?rx+9.5:rx*1.3+2.5),zc+rz*1.3]}}
@@ -147,11 +155,12 @@ let pudCache=new Map();
 function puddle(k){let p=pudCache.get(k);if(p!==undefined)return p;p=null;if(k>1&&ih(k,1,633)<WP.pud*.6){const z=k*7+(ih(k,2,633)-.5)*5,x=path(z)+(ih(k,3,633)-.5)*3.2,r=.5+ih(k,4,633)*.6;const id=placeId(Math.floor(z/placeLen()));
   if(id!==7){pudCache.set(k,null);const sv=noPud;noPud=true;const h=height(x,z),ok=H_wd>3;noPud=sv;if(ok&&deckY(z)<-1e8)p={x,z,r,wl:h-.03,p1:ih(k,5,633)*6.28}}}pudCache.set(k,p);return p}
 function height(x,z){let h=baseH(x,z);const dp=Math.abs(x-path(z)),trail=1-sstep(.5,2.4,dp);
- {const fl=placeW(z,14)*(1-sstep(1.5,5.5,dp));if(fl>0)h=mix(h,baseH(path(z),z),fl)}   // the festival path is level from side to side: it cuts into the slope it crosses
- {const sd=x>path(z)?1:-1,pb=placeAt(x,z,.5).bk;h+=((vnoise(z*.02,sd*3.7+10,11)-.42)*4.2*pb+(pb>1.5?.5:0))*sstep(2.2,10,dp)*(.4+WP.hills*1.3)}
- const gw=Math.max(placeW(z,13),placeW(z,14)*.7);
+ {const fl=Math.max(placeW(z,14),placeW(z,7))*(1-sstep(1.5,5.5,dp));if(fl>0)h=mix(h,baseH(path(z),z),fl)}
+ let cw=0,cyy=0;if(!noCab&&placeW(z,7)>0){const j0=Math.round(z/10);for(let j=j0-2;j<=j0+2;j++){const cb=cabin(j);if(!cb)continue;const dx=x-cb.x,dz=z-cb.z,d=Math.hypot(dx,dz),r0=3.5*cb.sc;if(d>=r0+4.5)continue;let wg=1-sstep(r0,r0+4.5,d);if(cb.type===3)wg*=sstep(-.5,2,dx*cb.fx+dz*cb.fz);if(wg>cw){cw=wg;cyy=cb.y}}}   // every house of the village stands on a levelled yard   // the festival path is level from side to side: it cuts into the slope it crosses
+ {const sd=x>path(z)?1:-1,pb=placeAt(x,z,.5).bk;h+=((vnoise(z*.02,sd*3.7+10,11)-.42)*4.2*pb+(pb>1.5?.5:0))*sstep(2.2,10,dp)*(.4+hillsAt(z)*1.3)}
+ const gw=Math.max(placeW(z,13),placeW(z,14)*.7,placeW(z,7)*.6);
  let m=fbm(x*.3,z*.3,5,3);m=Math.pow(sstep(.36,.72,m),1.3);const b=(fbm(x*1.25,z*1.25,9,2)-.5)*.18;
- H_m=m*(1-trail*.85)*(1-gw*.85);h+=(m*WP.mounds*1.25+b)*(1-trail*.85)*(1-gw*.85)-trail*.05;
+ H_m=m*(1-trail*.85)*(1-gw*.85);h+=(m*moundsAt(z)*1.25+b)*(1-trail*.85)*(1-gw*.85)-trail*.05;if(cw>0)h=mix(h,cyy,cw);
  {const tw=placeW(z,9);if(tw>0)h+=tw*2.2*sstep(1.7,4.8,dp)*(.8+.4*vnoise(x*.15,z*.15,12))}
  H_pd=0;if(!noPud&&WP.pud>0&&dp<3.6){const k0=Math.round(z/7);for(let k=k0-1;k<=k0+1;k++){const p=puddle(k);if(!p)continue;const dx=x-p.x,dz=z-p.z,a=Math.atan2(dz,dx),q=Math.hypot(dx,dz)/(p.r*(1+.25*Math.sin(a*2+p.p1)+.12*Math.sin(a*3+p.p1*2)));if(q<1.6){h-=.1*(1-sstep(.25,1.15,q));H_pd=Math.max(H_pd,1-sstep(.7,1.6,q))}}}
  H_wd=9;H_wl=-99;const s0=Math.floor(z/SEG);let inW=false;
@@ -167,11 +176,12 @@ function landmark(i){if(i<1||WP.lm<=.02)return null;let m=lmCache.get(i);if(m!==
  for(let t=0;t<4;t++){height(path(z),z);if(H_wd>=8.9){m={z,x:path(z),type:Math.floor(ih(i,7,321)*5)%5,seed:Math.floor(ih(i,9,321)*1e9)+7};break}z+=26}
  lmCache.set(i,m);return m}
 // cabins of the village: set back in the woods, each with its own side path
-let cabCache=new Map();
-function cabin(j){let c=cabCache.get(j);if(c!==undefined)return c;c=null;const z=j*16+(ih(j,1,871)-.5)*6,L=placeLen();
- if(j>0&&placeId(Math.floor((z-10)/L))===7&&placeId(Math.floor((z+10)/L))===7){const sd=(j%2?1:-1)*(ih(j,2,871)<.2?-1:1),dist=8.5+ih(j,3,871)*9,x=path(z)+sd*dist;cabCache.set(j,null);let y=height(x,z);
-  if(H_wd>6){for(const o of[[2.5,2.5],[-2.5,2.5],[2.5,-2.5],[-2.5,-2.5]])y=Math.max(y,height(x+o[0],z+o[1]));const yaw=(sd>0?3.14159:0)+(ih(j,4,871)-.5)*1.5,fx=Math.cos(yaw),fz=-Math.sin(yaw),zp=z+fz*dist*.9+(ih(j,5,871)-.5)*3;
-   c={x,z,y,yaw,sd,type:Math.floor(ih(j,6,871)*3)%3,sc:.72+ih(j,7,871)*.4,hue:ih(j,8,871),dx:x+fx*3.6*(.72+ih(j,7,871)*.4),dz:z+fz*3.6*(.72+ih(j,7,871)*.4),px:path(zp)+sd*1.5,pz:zp}}}
+let cabCache=new Map(),noCab=false;
+function cabin(j){let c=cabCache.get(j);if(c!==undefined)return c;c=null;const z=j*10+(ih(j,1,871)-.5)*4,L=placeLen();
+ if(j>0&&placeId(Math.floor((z-4)/L))===7&&placeId(Math.floor((z+4)/L))===7){const sd=(j%2?1:-1)*(ih(j,2,871)<.25?-1:1);let dist=7+ih(j,3,871)*10,x=path(z)+sd*dist,far=0;cabCache.set(j,null);const sv=noCab;noCab=true;let y=height(x,z);
+  if(H_wd<=5.5){far=1;for(let k=0;k<12&&H_wd<=5.5;k++){dist+=2.5;x=path(z)+sd*dist;y=height(x,z)}}   // where the pond lies in the way the house stands on its far bank, and boards cross the water to it
+  if(H_wd>5.5){const yaw=(sd>0?3.14159:0)+(ih(j,4,871)-.5)*(far?.6:1.5),fx=Math.cos(yaw),fz=-Math.sin(yaw),yb=height(x-fx*4.5,z-fz*4.5),yf=height(x+fx*4,z+fz*4),hill=(yb-yf>1.3&&ih(j,9,871)<.75)||ih(j,9,871)<.1,type=hill?3:[0,1,2,4,5,1,4][Math.floor(ih(j,6,871)*7)%7],sc=type===4?.6+ih(j,7,871)*.2:type===3?.82+ih(j,7,871)*.28:.72+ih(j,7,871)*.4,zp=z+fz*dist*.9+(ih(j,5,871)-.5)*3;
+   y=hill?Math.min(y,yf+.15):(y+yb+yf)/3;c={x,z,y,yaw,sd,type,sc,hue:ih(j,8,871),dx:x+fx*3.6*sc,dz:z+fz*3.6*sc,px:path(zp)+sd*1.2,pz:zp,fx,fz,far}}noCab=sv}
  cabCache.set(j,c);return c}
 const worldReset=()=>{pudCache=new Map();gbCache=new Map();gcum=[0];gcumC=new Map();cabCache=new Map();SEG=Math.round(56-14*Math.min(1,Math.max(0,(WP.wfreq-.6)/.4)));segCache=new Map();placeCache=new Map();lmCache=new Map()};
 
