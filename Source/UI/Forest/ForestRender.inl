@@ -339,7 +339,7 @@ void draw (int w, int h)
                 const float q[12] = { (float) B[0], y, (float) B[1], (float) B[2], y, (float) B[1], (float) B[0], y, (float) B[3], (float) B[2], y, (float) B[3] };
                 glBufferData (GL_ARRAY_BUFFER, sizeof (q), q, GL_STATIC_DRAW); glEnableVertexAttribArray (0); glVertexAttribPointer (0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
             }
-            U ("uCur", ws.cur); U ("uGlowK", ws.glow); U ("uMurk", ws.clear ? -1.0 - ws.shade * .99 : ws.murk); U ("uFish", ws.flake ? std::max ((D) V.fish, .7) * 2.2 : V.fish * (ws.big == 4 ? 1.6 : ws.big ? 1.2 : 0)); U ("uFlat", (ws.fest || ws.flake) && WP.pgeo ? 1.0 : 0.0); U ("uRefl", ws.big == 4 && WP.pgeo ? 1.0 : (D) V.refl); glBindVertexArray (ws.gl.vao); glDrawArrays (GL_TRIANGLE_STRIP, 0, 4);
+            const bool fw = (ws.fest || ws.flake) && WP.pgeo; U ("uCur", ws.cur); U ("uGlowK", fw ? 0.0 : (D) ws.glow); U ("uRip", (fw ? .03 : (D) V.rip) * 2.2 + .25); U ("uMurk", ws.clear ? -1.0 - ws.shade * .99 : ws.murk); U ("uFish", ws.flake ? std::max ((D) V.fish, .7) * 2.2 : V.fish * (ws.big == 4 ? 1.6 : ws.big ? 1.2 : 0)); U ("uFlat", (ws.fest || ws.flake) && WP.pgeo ? 1.0 : 0.0); U ("uRefl", ws.big == 4 && WP.pgeo ? 1.0 : (D) V.refl); glBindVertexArray (ws.gl.vao); glDrawArrays (GL_TRIANGLE_STRIP, 0, 4);
         }
         glDisable (GL_BLEND);
     }
@@ -348,11 +348,11 @@ void draw (int w, int h)
     if (rays)
     {
         target (R.fSA); use (PR.shaft); UT ("uSh", shTex.id); U ("uShM", shM); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground); U ("uShSteps", Q.shaftSteps); U ("uT", t); U ("uShOn", Q.shadow && V.shafts > 0 ? 1 : 0);
-        G (R.sA.w, R.sA.h); UA ("uWB", WBu); UA ("uWL", WLu); U ("uWMist", V.wmist * 1.6 * (1 - E.fest)); U ("uFest", E.fest * (1 + E.show * 1.8)); UT ("uWD", wdTex); fsq();
+        G (R.sA.w, R.sA.h); UA ("uWB", WBu); UA ("uWL", WLu); U ("uWMist", V.wmist * 1.6); U ("uFest", E.fest * (1 + E.show * 1.8)); UT ("uWD", wdTex); fsq();
         target (R.fSB); use (PR.blur); UT ("uS", R.sA.id); U ("uDir", { 1.0 / R.sA.w, 0 }); fsq(); target (R.fSA); use (PR.blur); UT ("uS", R.sB.id); U ("uDir", { 0, 1.0 / R.sA.h }); fsq();
     }
     target (R.fScene); use (PR.atmo); UT ("uLit", R.lit.id); UT ("uShaftT", R.sA.id); UT ("uSoft", R.up[3].id); U ("uFogC", E.fogC); U ("uFogC2", E.fogC2); U ("uShaftC", E.shaftC); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground);
-    U ("uShaft", rays && Q.shadow ? V.shafts * 2 : 0); U ("uWMist", rays ? V.wmist * 1.6 * (1 - E.fest) : 0); U ("uFest", rays ? E.fest * (1 + E.show * 1.8) : 0); U ("uBack", V.back * 1.6); G (w, h); SK(); pal(); fsq();
+    U ("uShaft", rays && Q.shadow ? V.shafts * 2 : 0); U ("uWMist", rays ? V.wmist * 1.6 : 0); U ("uFest", rays ? E.fest * (1 + E.show * 1.8) : 0); U ("uBack", V.back * 1.6); G (w, h); SK(); pal(); fsq();
     // spores and fireflies
     glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); glBindVertexArray (emptyVAO);
     use (PR.part); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); U ("uPx", h / (2 * std::tan (fov / 2))); U ("uHi", M.hi); U ("uHiAmt", E.hiAmt); U ("uDrift", .3 + V.sporedrift * 3); U ("uSize", .5 + V.sporesz * 2.2); U ("uStartle", W.startle); pal();
