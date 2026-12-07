@@ -164,6 +164,11 @@ in vec3 aP,aN;in vec2 aUV;in vec4 aE,iA,iB,iC;
 uniform mat4 uVP;uniform float uT,uDens,uSway,uTerrain,uFly,uStartle;uniform vec3 uCam;uniform float uFar,uZMax;
 out vec3 vW,vN;out vec2 vUV;out vec4 vE,vI;out float vH;
 float hq(float n){return fract(sin(n*127.1)*43758.5453);}
+vec3 dform(float m,float i,float N){float k=i*N,th=k*2.39996;const float R=9.;   // the shapes a drone display flies: a globe, a sunflower disc, three nested flowers, a double helix
+ if(m<.5){float cp=1.-2.*i,sp=sqrt(max(0.,1.-cp*cp));return R*.85*vec3(sp*cos(th),cp,sp*sin(th));}
+ if(m<1.5){float r=R*sqrt(i);return vec3(r*cos(th),r*sin(th),0.);}
+ if(m<2.5){float t=i*18.8496,r=R*(1.-.3*floor(i*3.))*(.3+.7*abs(cos(2.5*t)));return vec3(r*cos(t),r*sin(t),0.);}
+ float a=i*31.4159+step(.5,fract(k*.5))*3.14159;return vec3(R*.38*cos(a),(i-.5)*R*1.9,R*.38*sin(a));}
 void main(){vec3 w,n;vI=vec4(iB.z,iB.w,iC.y,iC.w);vE=aE;vUV=aUV;vH=aP.y*iA.w;
  if(uTerrain>.5){w=aP;n=aN;}else{
   if(iC.z>uDens||(uZMax>0.&&(iA.z-uCam.z>uZMax||iA.z-uCam.z<-34.))){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -177,7 +182,10 @@ void main(){vec3 w,n;vI=vec4(iB.z,iB.w,iC.y,iC.w);vE=aE;vUV=aUV;vH=aP.y*iA.w;
    if(uFly>3.5&&uFly<4.5){float kq=uT*.6+sd,k=floor(kq),fr=smoothstep(0.,.28,fract(kq));vec3 a=vec3(hq(k+sd)-.5,(hq(k*1.3+sd)-.5)*.3,hq(k*1.7+sd)-.5)*2.4,b=vec3(hq(k+1.+sd)-.5,(hq(k*1.3+1.3+sd)-.5)*.3,hq(k*1.7+1.7+sd)-.5)*2.4;f1=mix(a,b,fr);yaw=atan(b.x-a.x,b.z-a.z);}
    org+=f1*iC.x;if(uFly<4.5){float dC=distance(org,uCam);org+=(normalize(org-uCam)+vec3(0.,.7,0.))*smoothstep(3.6,1.,dC)*1.3;org.y+=uStartle*(uFly>1.5&&uFly<2.5?.45:.12)*fract(sd*.73);}
    float fa=uFly>3.5&&uFly<4.5?sin(uT*70.+sd)*.35:sin(uT*(uFly>4.5?13.:uFly>1.5?24.:12.)+sd*3.)*1.05+.25;p=vec3(aP.x*cos(fa),abs(aP.x)*sin(fa),aP.z)*sc;}
-  else{if(aE.x>28.5&&aE.x<29.5&&aE.y>=5.&&iC.x!=0.){float sv=iC.y*40.,nd=iC.x*.3*(.5+.5*sin(uT*.37+sv*1.7));p.xy=mat2(cos(nd),sin(nd),-sin(nd),cos(nd))*p.xy;yaw+=iC.x*sin(uT*.45+sv);}if(aE.x>27.5&&aE.x<28.5)p*=min(1.,1.15/sc);if(aE.x<.5){p*=mix(min(1.,1.2/sc),1.,smoothstep(.5,2.6,aP.y*sc));}if((aE.x>2.5&&aE.x<4.5)||(aE.x>17.5&&aE.x<18.5)){float a=atan(aP.z,aP.x),sd=iC.y*50.;p.xz*=.82+.4*fract(sd*.613);p.xz*=1.+(.025+.05*fract(sd*.37))*(sin(a*3.+sd)+.5*sin(a*5.+sd*1.7));}if(yaw>50.){p.x+=(yaw-200.)*aP.z*sc;p.y+=iC.x*aP.z*sc;yaw=0.;}else if(aE.x>22.5&&aE.x<23.5)p.y+=iC.x*aP.z*sc;else if(aE.x>23.5&&aE.x<25.5)p.y+=iC.x*aP.x*sc;else if(aE.x<22.5)p.x+=iC.x*aP.y*aP.y*sc;}
+  else{if(aE.x>28.5&&aE.x<29.5&&aE.y>=7.){
+    if(aE.y<8.){float sv=iC.y,cy=fract(uT*.011*(.7+.6*fract(sv*7.3))+sv*5.),hh=cy*iC.x,tl=.08*sin(uT*.5+sv*30.);org.y+=hh;org.xz+=vec2(sin(uT*.07+sv*40.),cos(uT*.05+sv*23.))*(1.+hh*.05)+vec2(.11,.05)*hh;p*=smoothstep(0.,.03,cy)*(1.-smoothstep(.88,1.,cy));p.xy=mat2(cos(tl),sin(tl),-sin(tl),cos(tl))*p.xy;}   // a paper lantern rises slowly, drifts off on the air, fades out high up and starts again
+    else{float ph=uT/13.,fa=mod(floor(ph),4.),fr=smoothstep(.68,1.,fract(ph)),ra=uT*.09;vec3 d=mix(dform(fa,iC.y,iC.x),dform(mod(fa+1.,4.),iC.y,iC.x),fr);d.xz=mat2(cos(ra),sin(ra),-sin(ra),cos(ra))*d.xz;org+=d+vec3(0.,.08*sin(uT*1.3+iC.y*90.),0.);}}   // a drone holds its place in the shape, flies to its place in the next, and the whole display turns slowly
+   else if(aE.x>28.5&&aE.x<29.5&&aE.y>=5.&&aE.y<6.&&iC.x!=0.){float sv=iC.y*40.,nd=iC.x*.3*(.5+.5*sin(uT*.37+sv*1.7));p.xy=mat2(cos(nd),sin(nd),-sin(nd),cos(nd))*p.xy;yaw+=iC.x*sin(uT*.45+sv);}if(aE.x>27.5&&aE.x<28.5)p*=min(1.,1.15/sc);if(aE.x<.5){p*=mix(min(1.,1.2/sc),1.,smoothstep(.5,2.6,aP.y*sc));}if((aE.x>2.5&&aE.x<4.5)||(aE.x>17.5&&aE.x<18.5)){float a=atan(aP.z,aP.x),sd=iC.y*50.;p.xz*=.82+.4*fract(sd*.613);p.xz*=1.+(.025+.05*fract(sd*.37))*(sin(a*3.+sd)+.5*sin(a*5.+sd*1.7));}if(yaw>50.){p.x+=(yaw-200.)*aP.z*sc;p.y+=iC.x*aP.z*sc;yaw=0.;}else if(aE.x>22.5&&aE.x<23.5)p.y+=iC.x*aP.z*sc;else if(aE.x>23.5&&aE.x<25.5)p.y+=iC.x*aP.x*sc;else if(aE.x<22.5)p.x+=iC.x*aP.y*aP.y*sc;}
   if(uFly>2.5&&uFly<3.5){float ph=fract(uT*.11+iC.y*7.),hp=ph<.07?sin(ph/.07*3.14159):0.;hp=max(hp,uStartle*step(.55,fract(iC.y*31.))*.8);org.y+=hp*.25;org.xz+=vec2(cos(yaw),-sin(yaw))*hp*.06;}
   if(aE.x>20.5&&aE.x<21.5)org.y+=sin(uT*.9+iA.x*1.3+iA.z)*.03;
   float c=cos(yaw),s=sin(yaw);
@@ -325,13 +333,13 @@ R"GLSL(  vec3 g=mix(vec3(.03,.1,.028),vec3(.1,.2,.04),vI.w*.6+tn*.4);trans=.7;ro
  else if(part==25){if(vE.y<.5){alb=vec3(.02);rough=.7;}else{vec2 q=vUV*vec2(12.,5.);q.x+=floor(q.y)*.5;float hole=smoothstep(.42,.22,length(fract(q)-.5));alb=vec3(.12,.07,.03);emi=p3*vec3(1.,.55,.2)*uLantern*(.35+3.2*hole)*(.6+.4*sin(vUV.y*3.1416));rough=.5;}}
  else if(part==21){float pl=fract(vUV.x*(vE.y>.5?5.:2.2)),wr=h21(floor(vUV*vec2(2.2,3.))+floor(vI.z*40.));vec3 wood=vec3(.2,.13,.07)*(.7+.5*wr);alb=vE.y>.5?mix(hsv(vI.x,.45,.13),wood,.25+smoothstep(.45,.9,wr)*.6):wood;alb*=.55+.45*smoothstep(0.,.07,pl);rough=.75;if(vE.y>.5){float tr=smoothstep(.1,.04,min(vUV.x,1.-vUV.x));alb=mix(alb,vec3(.05),tr*.5);emi=gc*tr*.45;}}
  else if(part==20){float fr=h21(vec2(floor(vUV.y*9.),vE.y*40.));if(abs(vUV.x-.5)>.5*(.45+.55*fr))discard;alb=vec3(.13,.2,.11)*(.6+.6*fr);rough=.9;trans=.7;ao*=.8;}
- else if(part==29){float md=floor(vE.y+.001),ho=fract(vE.y+.001);vec3 bc=md>3.5&&md<4.5?hsv(ho,.88,1.):vI.x<-.5?vec3(1.,.78,.45):hsv(fract(vI.x+ho*vI.w),.88,1.);float k=1.;   // festival lights: 0 steady, 1 a drop of light running along the tube, 2 a slow twinkle, 3 and 4 a slow flow
-  if(md>.5&&md<1.5){float ph=fract(vUV.y*.5-uT*.3+vI.z*7.+ho*5.);k=.07+1.7*ph*ph*ph*ph*ph;}else if(md>1.5&&md<2.5)k=.6+.4*sin(uT*1.1+vUV.y*40.+ho*60.+vI.z*20.);else if(md>5.5){vec3 Vd=normalize(uCam-vW);float nv=max(dot(N,Vd),0.),lon=atan(N.z,N.x)/6.28318+vI.z*3.,seam=smoothstep(.006,.022,abs(fract(lon*6.)-.5)),cap=smoothstep(.93,.97,N.y*.92+.08*sin(lon*6.28318)),bulb=exp(-dot(N-normalize(Vd+vec3(0.,-.55,0.)),N-normalize(Vd+vec3(0.,-.55,0.)))*3.5);k=(.5+.28*nv+.4*bulb)*(.9+.1*seam)*(1.-.3*cap)*(.88+.12*fn2(vW.xz*9.+vW.y*7.));}else if(md>4.5){float m=fcl(vW,uFestY,uT),sw=fn2(vW.xz*1.7+vW.y*1.3+uT*.06);k=m*(.45+1.7*sw*sw)*1.5;if(k<.025)discard;}   // 5 a laser: it shows only where it passes through mist, and shows the mist's own swirl
-  else if(md>2.5)k=.6+.4*sin(vUV.y*3.-uT*.7+ho*20.);
-  alb=bc*(md>4.5?0.:.1);emi=p3*bc*uLantern*2.6*k*(vI.y>0.?min(vI.y,1.):1.);rough=.4;}
+ else if(part==29){float md=floor(vE.y+.001),ho=fract(vE.y+.001);vec3 bc=md>3.5&&md<4.5?hsv(ho,.88,1.):vI.x<-.5?vec3(1.,.78,.45):hsv(fract(vI.x+ho*vI.w),.88,1.);float k=1.;if(md>7.5){bc=hsv(fract(vI.z*.6+uT*.013+floor(uT/13.)*.23),.82,1.);k=1.25;}else if(md>6.5)k=.85*(.9+.1*sin(uT*6.+vI.z*50.));else   // festival lights: 0 steady, 1 a drop of light running along the tube, 2 a slow twinkle, 3 and 4 a slow flow
+  if(md>.5&&md<1.5){float ph=fract(vUV.y*.5-uT*.3+vI.z*7.+ho*5.);k=.07+1.7*ph*ph*ph*ph*ph;}else if(md>1.5&&md<2.5)k=.6+.4*sin(uT*1.1+vUV.y*40.+ho*60.+vI.z*20.);else if(md>5.5&&md<6.5){vec3 Vd=normalize(uCam-vW);float nv=max(dot(N,Vd),0.),lon=atan(N.z,N.x)/6.28318+vI.z*3.,seam=smoothstep(.006,.022,abs(fract(lon*6.)-.5)),cap=smoothstep(.93,.97,N.y*.92+.08*sin(lon*6.28318)),bulb=exp(-dot(N-normalize(Vd+vec3(0.,-.55,0.)),N-normalize(Vd+vec3(0.,-.55,0.)))*3.5);k=(.5+.28*nv+.4*bulb)*(.9+.1*seam)*(1.-.3*cap)*(.88+.12*fn2(vW.xz*9.+vW.y*7.));}else if(md>4.5&&md<5.5){float m=fcl(vW,uFestY,uT),sw=fn2(vW.xz*1.7+vW.y*1.3+uT*.06);k=m*(.45+1.7*sw*sw)*1.5;if(k<.025)discard;}   // 5 a laser: it shows only where it passes through mist, and shows the mist's own swirl
+  else if(md>2.5&&md<4.5)k=.6+.4*sin(vUV.y*3.-uT*.7+ho*20.);
+  alb=bc*(md>4.5&&md<5.5?0.:.1);emi=p3*bc*uLantern*2.6*k*(vI.y>0.?min(vI.y,1.):1.);rough=.4;}
  else if(part==28){vec2 uv=vW.xz*.42;vec4 a=texture(uA,vec3(uv,1.)),n=texture(uN,vec3(uv,1.)),so=texture(uA,vec3(uv,2.));float k=vUV.y;
   alb=mix(so.rgb*so.rgb,a.rgb*a.rgb,smoothstep(.3,.55,a.a+k*.35))*mix(.38,.9,smoothstep(0.,.5,k));N=bump(N,n.xy,vW,uv,1.2);rough=n.z;ao*=n.w*mix(.5,1.,smoothstep(0.,.4,k));}
- else{float t=vE.y;vec3 pc=mix(vec3(1.,.93,.96),mix(gc,vec3(1.),.45),.6);alb=pc*(.55+.45*t);emi=p1*pc*gc*.07*uFlowerGlow*(.4+.6*t);trans=.6;rough=.4;}
+ else{float t=vE.y;vec3 pc=mix(vec3(1.,.93,.96),mix(gc,vec3(1.),.45),.6);float fx=step(7.5,vI.x);pc=mix(pc,mix(gc,vec3(1.,.86,.6),.12+.3*t*t),fx);alb=pc*(.55+.45*t);emi=p1*pc*gc*(.07+.1*fx)*uFlowerGlow*(.4+.6*t);trans=.6;rough=.4;}
  if(uDew>0.&&(part==6||part==22||part==7||part==1||part==17)){float fd=(1.-smoothstep(4.,11.,distance(vW,uCam)))*uDew;if(fd>0.){vec2 q=part==6?vec2(vE.y*13.,vI.z*91.):part==22?vUV*vec2(7.,22.)+vI.z*17.:part==7?vUV*22.+vI.z*17.:vUV*26.+vI.z*17.;vec2 ci=floor(q);float dr=step(.8,h21(ci+.5))*(part==6?smoothstep(.42,.2,abs(fract(q.x)-.5)):smoothstep(.2,.08,length(fract(q)-.5)));
    vec3 fn=normalize(vec3(h21(ci+3.)-.5,h21(ci+5.)*.6,h21(ci+9.)-.5));float tw=pow(max(dot(fn,normalize(normalize(uCam-vW)+vec3(.3,.8,.2))),0.),70.);emi+=vec3(.6,.8,1.)*dr*fd*(.03+2.2*tw);rough=mix(rough,.12,dr*fd);}}
  if(any(isnan(N))||any(isnan(alb))||any(isnan(emi))){N=vec3(0.,1.,0.);alb=vec3(.05);emi=vec3(0.);}
@@ -486,7 +494,7 @@ float h11(float n){return fract(sin(n*127.1)*43758.5453);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 const float NEAR=.08,FAR=260.;
 float lin(float d){return 2.*NEAR*FAR/(FAR+NEAR-(d*2.-1.)*(FAR-NEAR));}
-in vec4 lA,lB;uniform mat4 uV,uVPj;const int IX[36]=int[36](0,2,6,0,6,4,1,5,7,1,7,3,0,4,5,0,5,1,2,3,7,2,7,6,0,1,3,0,3,2,4,6,7,4,7,5);uniform float uDens,uReach,uWaveAmt,uGlowAmt,uEmber,uLantern,uMusG,uVines,uVineCol,uGGrass,uIvy,uIvyD,uRoots,uFlowerGlow;uniform vec3 uCam;uniform vec2 uWv[4];out vec4 vL,vC;out float vN,vM;
+in vec4 lA,lB;uniform mat4 uV,uVPj;const int IX[36]=int[36](0,2,6,0,6,4,1,5,7,1,7,3,0,4,5,0,5,1,2,3,7,2,7,6,0,1,3,0,3,2,4,6,7,4,7,5);uniform float uDens,uReach,uWaveAmt,uGlowAmt,uEmber,uLantern,uMusG,uVines,uVineCol,uGGrass,uIvy,uIvyD,uRoots,uFlowerGlow;uniform vec3 uCam;uniform vec2 uWv[4];out vec4 vL,vC;out float vN,vM,vS;
 uniform float uT;
 uniform vec2 uSk[24];uniform vec4 uPu,uPM;uniform float uPE,uBeat;
 float pulseF(float mode,float dc,vec2 xz){if(mode<.5)return 1.;
@@ -494,7 +502,7 @@ float pulseF(float mode,float dc,vec2 xz){if(mode<.5)return 1.;
  if(mode<2.5)return uPu.z+(1.5-uPu.z)*uBeat;
  float s=0.;for(int i=0;i<24;i++){float f=uSk[i].x-dc;s=max(s,smoothstep(-2.,0.,f)*exp(-max(f,0.)/uPu.w)*uSk[i].y);}
  return uPu.z+(1.6-uPu.z)*s;}
-void main(){int ix=IX[gl_VertexID];vec3 q=vec3(ix&1,(ix>>1)&1,(ix>>2)&1)*2.-1.;float R=lA.w*(.45+uReach*1.1);if(lB.x<1.5)R*=mix(.7,1.,smoothstep(.04,.3,abs(lB.w)));vec4 vp=uV*vec4(lA.xyz,1.);float dz=-vp.z;
+void main(){int ix=IX[gl_VertexID];vec3 q=vec3(ix&1,(ix>>1)&1,(ix>>2)&1)*2.-1.;float R=lA.w*(.45+uReach*1.1);if(lB.x<1.5)R*=mix(.7,1.,smoothstep(.04,.3,abs(lB.w)));vS=1.-smoothstep(3.,5.5,lA.w);R*=1.+.7*vS;vec4 vp=uV*vec4(lA.xyz,1.);float dz=-vp.z;
  if((lB.x>6.5&&lB.x<7.9995?lB.z>uIvyD:lB.z>uDens)||dz<-R||dz>100.){gl_Position=vec4(2.,2.,2.,1.);return;}
  float dc=distance(lA.xz,uCam.xz),wv=0.;for(int i=0;i<4;i++){float wq=(dc-uWv[i].x)*.16;wv+=uWv[i].y*exp(-wq*wq);}
  vec3 lc=lB.x>9.9995?pal(lB.x-10.)*uFlowerGlow*.5*pulseF(uPM.y,dc,lA.xz):lB.x>8.9995?pal(lB.x-9.)*uRoots*pulseF(uPM.y,dc,lA.xz):lB.x>7.9995?hsv(lB.x-8.,.88,1.)*uLantern*1.5*pulseF(uPM.w,dc,lA.xz):lB.x>6.5?pal(lB.x-7.)*uIvy*1.5*pulseF(uPM.z,dc,lA.xz):lB.x>5.5?pal(h11(floor(lA.x*.07)+floor(lA.z*.07)*7.))*uGGrass*1.6*pulseF(uPM.y,dc,lA.xz):lB.x>4.9995?vec3(.7,.85,1.)*uLantern*1.3*pulseF(uPM.w,dc,lA.xz):lB.x>3.5?mix(vec3(1.,.66,.32),pal(lB.x-4.),uVineCol)*uVines*1.2*pulseF(uPM.w,dc,lA.xz):lB.x>2.5?vec3(1.,.5,.18)*uLantern*1.7*pulseF(uPM.w,dc,lA.xz):lB.x>1.5?vec3(1.,.38,.08)*uEmber*1.5*pulseF(uPE,dc,lA.xz):pal(lB.x)*uGlowAmt*uMusG*(1.+uWaveAmt*wv)*pulseF(uPM.x,dc,lA.xz);vL=vec4(lA.xyz,R);vC=vec4(lc*lB.y*(1.-smoothstep(78.,100.,dz)),lB.x>1.5?-lB.w:lB.w);vN=1.-smoothstep(20.,30.,dz);
@@ -516,15 +524,15 @@ float lin(float d){return 2.*NEAR*FAR/(FAR+NEAR-(d*2.-1.)*(FAR-NEAR));}
 uniform sampler2D g0,g1,g2,gD;uniform mat4 uIVP,uVPj;uniform vec3 uCam;uniform vec2 uRes;uniform float uFrame;
 vec3 wpos(vec2 uv,float d){vec4 p=uIVP*vec4(uv*2.-1.,d*2.-1.,1.);return p.xyz/p.w;}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p+uFrame*5.588238,vec2(.06711056,.00583715))));}
-in vec4 vL,vC;in float vN,vM;uniform float uSteps,uFogGlow,uFogD,uMistY,uT,uHaloSh,uFestP;out vec4 o;
+in vec4 vL,vC;in float vN,vM,vS;uniform float uSteps,uFogGlow,uFogD,uMistY,uT,uHaloSh,uFestP;out vec4 o;
 void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.xyz-ro;{vec3 r1=normalize(wpos(uv,.5)-ro);float t1=dot(oc,r1);if(dot(oc,oc)-t1*t1>vL.w*vL.w)discard;}
  float d=texture(gD,uv).r;vec3 P=wpos(uv,min(d,.99999));vec3 rd=P-ro;float T=length(rd);rd/=T;
  // glow hanging in the mist round the light
- float tc=dot(oc,rd),h2=max(dot(oc,oc)-tc*tc,0.),hc=sqrt(h2),hh=sqrt(h2+.5+cr*cr*1.5);float gi=(atan((T-tc)/hh)+atan(tc/hh))/hh;float win=1.-smoothstep(vL.w*.25,vL.w,hc);
+ float tc=dot(oc,rd),h2=max(dot(oc,oc)-tc*tc,0.),hc=sqrt(h2),hh=sqrt(h2+.5+cr*cr*1.5);float gi=(atan((T-tc)/hh)+atan(tc/hh))/hh;float Ro=vL.w/(1.+.7*vS);float win=1.-smoothstep(Ro*.25,Ro,hc);
  // The mist is a real volume: its light dies away with the distance it has to cross (from the lamp to the line of
  // sight, and from there to the eye), so a halo stays round its lamp instead of washing over what stands far behind;
  // and the mist is uneven, thicker low down and drifting, taken where the line of sight passes closest to the lamp.
- float tq=clamp(tc,0.,T);vec3 Pc=ro+rd*tq;float hs=.5+cr*1.6+vL.w*.07;float ext=exp(-hc/hs)*exp(-uFogD*tq*1.2);
+ float tq=clamp(tc,0.,T);vec3 Pc=ro+rd*tq;float hs=.5+cr*1.6+Ro*.07;float ext=exp(-hc/hs)*exp(-uFogD*tq*1.2);
  vec2 mp=Pc.xz*.33+vec2(uT*.035,uT*.021);vec2 mi=floor(mp),mf=fract(mp);mf=mf*mf*(3.-2.*mf);float mn=mix(mix(h21(mi),h21(mi+vec2(1.,0.)),mf.x),mix(h21(mi+vec2(0.,1.)),h21(mi+vec2(1.,1.)),mf.x),mf.y);
  float low=exp(-max(Pc.y-uMistY,0.)*.3);float dens=(.5+mn)*(.45+.9*low);
  float gl=(uFogGlow+vM*1.6+uFestP*smoothstep(4.5,7.,vL.w)*.8)*gi*win*ext*dens*.03,vis=1.;
@@ -538,8 +546,10 @@ void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.x
   vis=mix(1.,1.-occ/float(n),vN);}
  vec3 col=vC.rgb*gl*vis;float hl=dot(col,vec3(.3333));
  vec3 Lv=vL.xyz-P;float dist=length(Lv);
- if(d<1.&&dist<vL.w){vec4 a=texture(g0,uv),b=texture(g1,uv);vec3 N=normalize(b.xyz),Ld=Lv/dist;float trans=b.a;float x=dist/vL.w;float win2=1.-x*x;win2*=win2;float r0=.45+cr*.9,r1=max(r0,vL.w*.2);
-  float dq=max(dist,r1*.7);float att=win2/(1.+dq*dq/(r1*r1))*pow(r0/r1,.8);float nl=dot(N,Ld);nl=mix(max(nl,0.),.35+.65*abs(nl),trans);
+ if(d<1.&&dist<vL.w){vec4 a=texture(g0,uv),b=texture(g1,uv);vec3 N=normalize(b.xyz),Ld=Lv/dist;float trans=b.a;float x=dist/vL.w;float win2=1.-x*x;win2*=win2;float r0=.45+cr*.9,r1=max(r0,Ro*.2)*mix(1.,.62,vS);
+  // small lights (mushrooms, path dots): a tight warm core and a long dim skirt, a little uneven as light is over rough ground, not a flat disc
+  float dq=max(dist,r1*mix(.7,.25,vS));float att=win2/(1.+dq*dq/(r1*r1))*pow(r0/r1,.8)*mix(1.,.62,vS);
+  {vec2 np=P.xz*1.9+vL.xz*.37,ni=floor(np),nf=fract(np);nf=nf*nf*(3.-2.*nf);float nz=mix(mix(h21(ni),h21(ni+vec2(1.,0.)),nf.x),mix(h21(ni+vec2(0.,1.)),h21(ni+vec2(1.,1.)),nf.x),nf.y);att*=mix(1.,.7+.6*nz,vS*smoothstep(.15,.6,dist/vL.w));}float nl=dot(N,Ld);nl=mix(max(nl,0.),.35+.65*abs(nl),trans);
   float up=P.y-vL.y,hd=length(P.xz-vL.xz);float capsh=vC.a>0.&&up>0.?smoothstep(0.,cr*.9+.05+up*.6,hd-cr-up*1.3):1.;
   float sh=1.;if(uSteps>0.&&vN>0.&&att*nl>.004){int n=int(uSteps);float len=min(max(dist-cr*1.15,0.)*.9,1.4);float j=h21(gl_FragCoord.xy);for(int i=0;i<n;i++){vec3 sp=P+N*.025+Ld*len*(float(i)+j+.3)/float(n);vec4 q=uVPj*vec4(sp,1.);vec3 s=q.xyz/q.w*.5+.5;
     float sd=lin(texture(gD,s.xy).r),zd=lin(s.z);if(zd>sd+.015&&zd<sd+.35){sh-=1.1/float(n);}}sh=mix(1.,mix(max(sh,0.),1.,trans*.75),vN);}

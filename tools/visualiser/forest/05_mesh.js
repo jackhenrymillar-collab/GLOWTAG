@@ -451,6 +451,8 @@ function fmetMesh(seed){const R=rng(seed*91+5),mb=new MB();for(let k=0;k<8;k++){
 function fneonMesh(seed){const R=rng(seed*37+3),mb=new MB();for(let k=0;k<3;k++){const y0=.3+k*.55,p1=R()*6.28,p2=R()*6.28,a1=.12+R()*.2,f1=1.5+R()*2,pts=[];for(let i=0;i<=40;i++){const t=i/40,e=Math.sin(t*3.14159);pts.push({p:[t*6,y0+e*(a1*Math.sin(t*f1*6.28+p1)+.1*Math.sin(t*9+p2)),e*.25*Math.sin(t*5+p2)],r:.028})}ftube(mb,pts,5,(k/3)*.99,1)}return mb.build()}
 function fwrapMesh(){const mb=new MB(),n=150;for(let i=0;i<n;i++){const t=i/n,a=t*6.28318*11,r=.42-.12*t,y=.15+t*4.2;bulbM(mb,[Math.cos(a)*r,y,Math.sin(a)*r],.028,29,2+((i*.618)%1)*.99,0)}return mb.build()}
 function ffibMesh(){const R=rng(31),mb=new MB();for(let k=0;k<70;k++){const a=R()*6.28,d=1+R()*1.8,h=2.2+R()*1.6,pts=[],ns=8;for(let i=0;i<=ns;i++){const t=i/ns,rr=d*(1-(1-t)*(1-t));pts.push({p:[Math.cos(a)*rr,-h*t*t,Math.sin(a)*rr],r:.011})}ftube(mb,pts,3,2+R()*.99,1/(d+h))}return mb.build()}
+function fskyMesh(){const mb=new MB();ringP(mb,[[.2,0,0],[.3,.42,.6],[.29,.58,.85],[.2,.66,.95],[.01,.68,1]],10,29,7,1);ringP(mb,[[.2,0,0],[.06,.03,1]],10,29,7,1);return mb.build()}   // a paper sky lantern
+function fdroneMesh(){const mb=new MB();bulbM(mb,[0,0,0],.5,29,8,0);return mb.build()}   // one light of a drone display
 function fstakeMesh(){const mb=new MB();boxM(mb,[0,.1,0],[.006,.11,.006],23,4);bulbM(mb,[0,.24,0],.035,29,0,0);return mb.build()}
 function fflwrMesh(){const mb=new MB();boxM(mb,[0,.13,0],[.006,.14,.006],23,4);for(let k=0;k<5;k++){const a=k*1.2566;bulbM(mb,[Math.cos(a)*.075,.3,Math.sin(a)*.075],.042,29,0,0)}bulbM(mb,[0,.315,0],.03,29,.5,0);return mb.build()}
 function fspotMesh(){const mb=new MB();boxM(mb,[0,.07,0],[.07,.07,.09],23,4);bulbM(mb,[0,.15,0],.05,29,0,0);return mb.build()}
