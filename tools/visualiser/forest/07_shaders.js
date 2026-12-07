@@ -272,13 +272,16 @@ void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.x
  float d=texture(gD,uv).r;vec3 P=wpos(uv,min(d,.99999));vec3 rd=P-ro;float T=length(rd);rd/=T;
  // glow hanging in the mist round the light
  float tc=dot(oc,rd),h2=max(dot(oc,oc)-tc*tc,0.),hc=sqrt(h2),hh=sqrt(h2+.5+cr*cr*1.5);float gi=(atan((T-tc)/hh)+atan(tc/hh))/hh;float Ro=vL.w/(1.+.7*vS);float win=1.-smoothstep(Ro*.25,Ro,hc);
+ // nothing to add here: the mist glow has run out at this distance from the lamp (or is off) and the surface behind
+ // lies outside the lamp's reach, so the rest is skipped. The sum on screen is the same.
+ float hk=uFogGlow+vM*1.6+uFestP*smoothstep(4.5,7.,vL.w)*.8;{vec3 L0=vL.xyz-P;if(hk*win<=0.&&!(d<1.&&dot(L0,L0)<vL.w*vL.w))discard;}
  // The mist is a real volume: its light dies away with the distance it has to cross (from the lamp to the line of
  // sight, and from there to the eye), so a halo stays round its lamp instead of washing over what stands far behind;
  // and the mist is uneven, thicker low down and drifting, taken where the line of sight passes closest to the lamp.
  float tq=clamp(tc,0.,T);vec3 Pc=ro+rd*tq;float hs=.5+cr*1.6+Ro*.07;float ext=exp(-hc/hs)*exp(-uFogD*tq*1.2);
  vec2 mp=Pc.xz*.33+vec2(uT*.035,uT*.021);vec2 mi=floor(mp),mf=fract(mp);mf=mf*mf*(3.-2.*mf);float mn=mix(mix(h21(mi),h21(mi+vec2(1.,0.)),mf.x),mix(h21(mi+vec2(0.,1.)),h21(mi+vec2(1.,1.)),mf.x),mf.y);
  float low=exp(-max(Pc.y-uMistY,0.)*.3);float dens=(.5+mn)*(.45+.9*low);
- float gl=(uFogGlow+vM*1.6+uFestP*smoothstep(4.5,7.,vL.w)*.8)*gi*win*ext*dens*.03,vis=1.;
+ float gl=hk*gi*win*ext*dens*.03,vis=1.;
  // What stands in the halo casts its shadow through it. A few points are taken along the line of sight, placed
  // where the glow gathers (so their average is the true share of the glow that is lit), and from each a short walk
  // is made towards the lamp against what the screen knows of depth. Near lamps only; smoothed over frames.
