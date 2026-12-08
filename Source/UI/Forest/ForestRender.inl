@@ -459,7 +459,15 @@ void draw (int w, int h)
     {
         glBindFramebuffer (GL_READ_FRAMEBUFFER, R.fLit.id); glBindFramebuffer (GL_DRAW_FRAMEBUFFER, R.fLit2.id); glBlitFramebuffer (0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
         target (R.fLit); glEnable (GL_BLEND); glBlendFunc (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        use (PR.water); U ("uVP", VP); U ("uPondL", E.pond); U ("uPondH", E.pondH); UT ("uLit", R.lit2.id); U ("uT", t); U ("uRefl", V.refl); U ("uRip", V.rip * 2.2 + .25); U ("uSsr", Q.ssr); U ("uWGlow", V.wglow * 1.6); U ("uCamZ", CAM.pos[2]); G (w, h); SK(); pal();
+        use (PR.water); U ("uVP", VP); U ("uPondL", E.pond); U ("uShow", E.pond);
+        {       // the laser fans nearest the camera, for their mirror image in the water
+            std::vector<std::pair<D, const float*>> L; const size_t ft = (size_t) TI.f2[FLFAN];
+            for (auto& kv : chunks) { const auto& p = kv.second->inst[ft]; for (size_t i = 0; i + 12 <= p.size(); i += 12) { const D dx = p[i] - CAM.pos[0], dz = p[i + 2] - CAM.pos[2]; L.push_back ({ dx * dx + dz * dz, &p[i] }); } }
+            std::sort (L.begin(), L.end(), [] (const auto& x, const auto& y) { return x.first < y.first; });
+            float la[48] = {}, lb[48] = {}; const size_t n = std::min<size_t> (12, L.size());
+            for (size_t k = 0; k < n; ++k) { const float* q = L[k].second; la[k * 4] = q[0]; la[k * 4 + 1] = q[1]; la[k * 4 + 2] = q[2]; la[k * 4 + 3] = q[4]; lb[k * 4] = q[6]; lb[k * 4 + 1] = q[8]; lb[k * 4 + 2] = q[9]; }
+            UA ("uLzA", la); UA ("uLzB", lb); U ("uLzN", (D) n); U ("uFestY", CAM.ground); U ("uLantern", V.lantern * 1.5);
+        } UT ("uLit", R.lit2.id); U ("uT", t); U ("uRefl", V.refl); U ("uRip", V.rip * 2.2 + .25); U ("uSsr", Q.ssr); U ("uWGlow", V.wglow * 1.6); U ("uCamZ", CAM.pos[2]); G (w, h); SK(); pal();
         for (auto& wp : segs)
         {
             Water& ws = *wp;
