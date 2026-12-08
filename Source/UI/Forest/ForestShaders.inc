@@ -225,9 +225,9 @@ R"GLSL(#version 330 core
 float fn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 uniform float uShow;   // over the laser pond: the mist churns, the air folds it over itself, and it comes in strong banks and weak gaps that drift through the beams
 float fcl(vec3 p,float gy,float tm){float h=p.y-gy,s=uShow;vec2 q=p.xz*.06+vec2(tm*.011,tm*.006);
- if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.12*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
- float pt=1.;if(s>0.){float pa=fn2(q*1.9+vec2(-tm*.028,tm*.02)+h*.3+11.),pb=fn2(q*4.3+vec2(tm*.035,-tm*.028)+h*.6+3.);pt=mix(1.,.12+2.1*smoothstep(.3,.72,pa*.65+pb*.35),s);}
- float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.09*s,.74-.05*s,a*.62+b*.3+c*(.16+.12*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
+ if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.05*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
+ float pt=1.;if(s>0.){float pa=fn2(q*1.1+vec2(-tm*.022,tm*.016)+h*.2+11.),pb=fn2(q*2.4+vec2(tm*.028,-tm*.022)+h*.4+3.);pt=mix(1.,.45+1.2*smoothstep(.15,.85,pa*.75+pb*.25),s);}
+ float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.13*s,.74+.03*s,a*.62+b*.3+c*(.16-.08*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
 
 )GLSL";
 
@@ -267,9 +267,9 @@ vec3 bump(vec3 N,vec2 nxy,vec3 p,vec2 uv,float k){vec3 dp1=dFdx(p),dp2=dFdy(p);v
 float fn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 uniform float uShow;   // over the laser pond: the mist churns, the air folds it over itself, and it comes in strong banks and weak gaps that drift through the beams
 float fcl(vec3 p,float gy,float tm){float h=p.y-gy,s=uShow;vec2 q=p.xz*.06+vec2(tm*.011,tm*.006);
- if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.12*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
- float pt=1.;if(s>0.){float pa=fn2(q*1.9+vec2(-tm*.028,tm*.02)+h*.3+11.),pb=fn2(q*4.3+vec2(tm*.035,-tm*.028)+h*.6+3.);pt=mix(1.,.12+2.1*smoothstep(.3,.72,pa*.65+pb*.35),s);}
- float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.09*s,.74-.05*s,a*.62+b*.3+c*(.16+.12*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
+ if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.05*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
+ float pt=1.;if(s>0.){float pa=fn2(q*1.1+vec2(-tm*.022,tm*.016)+h*.2+11.),pb=fn2(q*2.4+vec2(tm*.028,-tm*.022)+h*.4+3.);pt=mix(1.,.45+1.2*smoothstep(.15,.85,pa*.75+pb*.25),s);}
+ float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.13*s,.74+.03*s,a*.62+b*.3+c*(.16-.08*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
 uniform float uFestY;uniform float uCapDark,uGill,uRim,uSpots,uCapGlow,uWaveAmt,uMoss,uFlowerGlow,uEmber,uLantern,uCreat,uGGrass,uRoots,uIvy,uVines,uVineCol,uDew;uniform vec4 uMus;uniform vec2 uWv[4];
 uniform vec2 uSk[24];uniform vec4 uPu,uPM;uniform float uPE,uBeat;
 float pulseF(float mode,float dc,vec2 xz){if(mode<.5)return 1.;
@@ -677,9 +677,9 @@ vec3 sky(vec3 d){float y=max(d.y,0.);vec3 c=mix(uSkyB,uSkyA,pow(y,.6));float m=m
 float fn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 uniform float uShow;   // over the laser pond: the mist churns, the air folds it over itself, and it comes in strong banks and weak gaps that drift through the beams
 float fcl(vec3 p,float gy,float tm){float h=p.y-gy,s=uShow;vec2 q=p.xz*.06+vec2(tm*.011,tm*.006);
- if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.12*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
- float pt=1.;if(s>0.){float pa=fn2(q*1.9+vec2(-tm*.028,tm*.02)+h*.3+11.),pb=fn2(q*4.3+vec2(tm*.035,-tm*.028)+h*.6+3.);pt=mix(1.,.12+2.1*smoothstep(.3,.72,pa*.65+pb*.35),s);}
- float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.09*s,.74-.05*s,a*.62+b*.3+c*(.16+.12*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
+ if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.05*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
+ float pt=1.;if(s>0.){float pa=fn2(q*1.1+vec2(-tm*.022,tm*.016)+h*.2+11.),pb=fn2(q*2.4+vec2(tm*.028,-tm*.022)+h*.4+3.);pt=mix(1.,.45+1.2*smoothstep(.15,.85,pa*.75+pb*.25),s);}
+ float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.13*s,.74+.03*s,a*.62+b*.3+c*(.16-.08*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
 in vec3 vW;uniform sampler2D uLit;uniform vec4 uLzA[12],uLzB[12];uniform float uLzN,uFestY,uLantern,uPondL,uT,uRefl,uRip,uSsr,uCur,uWGlow,uGlowK,uCamZ,uMurk,uFish,uFlat;uniform vec2 uWv[4];out vec4 o;
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float boil(vec2 p){vec2 c=floor(p/9.),f=(p/9.-c);vec2 o=vec2(h21(c+3.1),h21(c+7.7))*.6+.2;return step(.68,h21(c+11.3))*smoothstep(1.6,.25,length(f-o)*9.);}
@@ -916,9 +916,9 @@ float ign(vec2 p){return fract(52.9829189*fract(dot(p+uFrame*5.588238,vec2(.0671
 float fn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 uniform float uShow;   // over the laser pond: the mist churns, the air folds it over itself, and it comes in strong banks and weak gaps that drift through the beams
 float fcl(vec3 p,float gy,float tm){float h=p.y-gy,s=uShow;vec2 q=p.xz*.06+vec2(tm*.011,tm*.006);
- if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.12*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
- float pt=1.;if(s>0.){float pa=fn2(q*1.9+vec2(-tm*.028,tm*.02)+h*.3+11.),pb=fn2(q*4.3+vec2(tm*.035,-tm*.028)+h*.6+3.);pt=mix(1.,.12+2.1*smoothstep(.3,.72,pa*.65+pb*.35),s);}
- float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.09*s,.74-.05*s,a*.62+b*.3+c*(.16+.12*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
+ if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.05*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
+ float pt=1.;if(s>0.){float pa=fn2(q*1.1+vec2(-tm*.022,tm*.016)+h*.2+11.),pb=fn2(q*2.4+vec2(tm*.028,-tm*.022)+h*.4+3.);pt=mix(1.,.45+1.2*smoothstep(.15,.85,pa*.75+pb*.25),s);}
+ float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.13*s,.74+.03*s,a*.62+b*.3+c*(.16-.08*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
 uniform sampler2DShadow uSh;uniform mat4 uShM;
 #ifndef UO
 #define UO

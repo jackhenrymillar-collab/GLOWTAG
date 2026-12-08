@@ -66,9 +66,9 @@ const SHADOW_FS=`in vec2 vUV;in vec4 vE;uniform sampler2DArray uC;uniform float 
 const FCL=`float fn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 uniform float uShow;   // over the laser pond: the mist churns, the air folds it over itself, and it comes in strong banks and weak gaps that drift through the beams
 float fcl(vec3 p,float gy,float tm){float h=p.y-gy,s=uShow;vec2 q=p.xz*.06+vec2(tm*.011,tm*.006);
- if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.12*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
- float pt=1.;if(s>0.){float pa=fn2(q*1.9+vec2(-tm*.028,tm*.02)+h*.3+11.),pb=fn2(q*4.3+vec2(tm*.035,-tm*.028)+h*.6+3.);pt=mix(1.,.12+2.1*smoothstep(.3,.72,pa*.65+pb*.35),s);}
- float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.09*s,.74-.05*s,a*.62+b*.3+c*(.16+.12*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
+ if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.05*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
+ float pt=1.;if(s>0.){float pa=fn2(q*1.1+vec2(-tm*.022,tm*.016)+h*.2+11.),pb=fn2(q*2.4+vec2(tm*.028,-tm*.022)+h*.4+3.);pt=mix(1.,.45+1.2*smoothstep(.15,.85,pa*.75+pb*.25),s);}
+ float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.13*s,.74+.03*s,a*.62+b*.3+c*(.16-.08*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
 `;
 const GB_HEAD=COMMON+`in vec3 vW,vN;in vec2 vUV;in vec4 vE,vI;in float vH;
 layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
