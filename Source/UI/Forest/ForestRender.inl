@@ -256,7 +256,7 @@ void releaseWaters() { for (auto& kv : segCache) { auto& g = kv.second->gl; if (
 void clearChunks() { for (auto& kv : chunks) freeChunk (*kv.second); chunks.clear(); worldReset(); wdKey.clear(); poolNewWorld(); }
 
 // ---- programs and targets
-struct { Prog obj, ter, sh, light, pl, water, atmo, part, taa, shaft, blur, down, up, post, ups, cas; } PR;
+struct { Prog obj, ter, sh, light, pl, water, atmo, part, sheet, taa, shaft, blur, down, up, post, ups, cas; } PR;
 Tex shTex; Fbo fSh; M4 shM = m4::ortho (-1, 1, -1, 1, 0, 1), prevVP; V3 RO { 0, 0, 0 }; bool hasPrev = false; int frameN = 0, histI = 0, shFrame = 0;
 int SHN = 0;
 // the moon's shadow map: twice as fine on high and above
@@ -279,6 +279,7 @@ bool makePrograms()
     ok = makeProg (PR.water, S::WATER_VS, S::WATER_FS, { "aP" }, "water") && ok;
     ok = makeProg (PR.atmo, S::FSV, S::ATMO_FS, {}, "mist") && ok;
     ok = makeProg (PR.part, S::PART_VS, S::PART_FS, {}, "spores") && ok;
+    ok = makeProg (PR.sheet, S::OBJ_VS, S::SHEET_FS, ATTR, "laser sheets") && ok;
     ok = makeProg (PR.taa, S::FSV, S::TAA_FS, {}, "smoothing") && ok;
     ok = makeProg (PR.shaft, S::FSV, S::SHAFT_FS, {}, "rays") && ok;
     ok = makeProg (PR.blur, S::FSV, S::BLUR_FS, {}, "blur") && ok;
@@ -495,7 +496,12 @@ void draw (int w, int h)
     target (R.fScene); use (PR.atmo); U ("uPondL", rays ? E.pond : 0); U ("uPondH", E.pondH); U ("uLzK", V.lantern * 0); UT ("uLit", R.lit.id); UT ("uShaftT", R.sA.id); UT ("uSoft", R.up[3].id); U ("uFogC", E.fogC); U ("uFogC2", E.fogC2); U ("uShaftC", E.shaftC); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground);
     U ("uShaft", rays && Q.shadow ? V.shafts * 2 : 0); U ("uWMist", rays ? V.wmist * 1.6 : 0); U ("uFest", rays ? E.fest * (1 + E.show * 1.8) : 0); U ("uBack", std::min (1.0, V.back + .4 * E.tw) * 1.6); G (w, h); SK(); pal(); fsq();
     // spores and fireflies
-    glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); glBindVertexArray (emptyVAO);
+    glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE);
+    {   // the laser sheets, added over the finished picture
+        use (PR.sheet); U ("uShow", E.pond); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); U ("uSway", E.sway); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); pal(); wv();
+        U ("uTerrain", 0); U ("uDens", 1); U ("uFar", 0); U ("uFly", 0); U ("uCull", 0); drawMesh (MESH[(size_t) TI.f2[FLFAN]].gl);
+    }
+    glBindVertexArray (emptyVAO);
     use (PR.part); UT ("uSoft", R.up[3].id); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); U ("uPx", h / (2 * std::tan (fov / 2))); U ("uHi", M.hi); U ("uHiAmt", E.hiAmt); U ("uDrift", .3 + V.sporedrift * 3); U ("uSize", .5 + V.sporesz * 2.2); U ("uStartle", W.startle); pal();
     const D vk = 1 - .7 * E.vil;   // the village has fewer spores and fireflies
     U ("uKind", 0); U ("uCount", jsRound (V.spores * V.spores * 5200 * vk)); glDrawArrays (GL_POINTS, 0, 5200); U ("uKind", 3); U ("uCount", jsRound (V.leaves * 260)); glDrawArrays (GL_POINTS, 0, 260); U ("uKind", 1); U ("uCount", jsRound (V.flies * 170 * vk)); glDrawArrays (GL_POINTS, 0, 170);
