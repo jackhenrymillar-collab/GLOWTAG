@@ -272,7 +272,7 @@ float pulseF(float mode,float dc,vec2 xz){if(mode<.5)return 1.;
 void main(){int ix=IX[gl_VertexID];vec3 q=vec3(ix&1,(ix>>1)&1,(ix>>2)&1)*2.-1.;float R=lA.w*(.45+uReach*1.1);if(lB.x<1.5)R*=mix(.7,1.,smoothstep(.04,.3,abs(lB.w)));vS=(lB.x>5.5&&lB.x<6.5)||lB.x>8.9995?0.:1.-smoothstep(3.,5.5,lA.w);R*=1.+.7*vS;vec4 vp=uV*vec4(lA.xyz-uO,1.);float dz=-vp.z;
  if((lB.x>6.5&&lB.x<7.9995?lB.z>uIvyD:lB.z>uDens)||dz<-R||dz>100.){gl_Position=vec4(2.,2.,2.,1.);return;}
  float dc=distance(lA.xz,uCam.xz),wv=0.;for(int i=0;i<4;i++){float wq=(dc-uWv[i].x)*.16;wv+=uWv[i].y*exp(-wq*wq);}
- vU=lB.x>10.9995?1.:0.;vec3 lc=lB.x>10.9995?(lB.w<.15?hsv(lB.x-11.,1.,1.)*hsv(lB.x-11.,1.,1.):hsv(lB.x-11.,.9,1.))*uLantern*1.5*pulseF(uPM.w,dc,lA.xz):lB.x>9.9995?pal(lB.x-10.)*uFlowerGlow*.5*pulseF(uPM.y,dc,lA.xz):lB.x>8.9995?pal(lB.x-9.)*uRoots*pulseF(uPM.y,dc,lA.xz):lB.x>7.9995?hsv(lB.x-8.,.88,1.)*uLantern*1.5*pulseF(uPM.w,dc,lA.xz):lB.x>6.5?pal(lB.x-7.)*uIvy*1.5*pulseF(uPM.z,dc,lA.xz):lB.x>5.5?pal(h11(floor(lA.x*.07)+floor(lA.z*.07)*7.))*uGGrass*1.6*pulseF(uPM.y,dc,lA.xz):lB.x>4.9995?vec3(.7,.85,1.)*uLantern*1.3*pulseF(uPM.w,dc,lA.xz):lB.x>3.5?mix(vec3(1.,.66,.32),pal(lB.x-4.),uVineCol)*uVines*1.2*pulseF(uPM.w,dc,lA.xz):lB.x>2.5?vec3(1.,.5,.18)*uLantern*1.7*pulseF(uPM.w,dc,lA.xz):lB.x>1.5?vec3(1.,.38,.08)*uEmber*1.5*pulseF(uPE,dc,lA.xz):pal(lB.x)*uGlowAmt*uMusG*(1.+uWaveAmt*wv)*pulseF(uPM.x,dc,lA.xz);float tiny=(lB.x<1.5||(lB.x>7.9995&&lB.x<8.9995))&&lB.w!=0.?smoothstep(.62,1.3,lA.w):1.;vL=vec4(lA.xyz,R);vC=vec4(lc*tiny*lB.y*(1.-smoothstep(78.,100.,dz)),lB.x>1.5?-lB.w:lB.w);vN=1.-smoothstep(20.,30.,dz);
+ vU=lB.x>10.9995?1.:0.;vec3 lc=lB.x>10.9995?(lB.w<.15?hsv(lB.x-11.,1.,1.)*(.35+.65*hsv(lB.x-11.,1.,1.)):hsv(lB.x-11.,.9,1.))*uLantern*1.5*pulseF(uPM.w,dc,lA.xz):lB.x>9.9995?pal(lB.x-10.)*uFlowerGlow*.5*pulseF(uPM.y,dc,lA.xz):lB.x>8.9995?pal(lB.x-9.)*uRoots*pulseF(uPM.y,dc,lA.xz):lB.x>7.9995?hsv(lB.x-8.,.88,1.)*uLantern*1.5*pulseF(uPM.w,dc,lA.xz):lB.x>6.5?pal(lB.x-7.)*uIvy*1.5*pulseF(uPM.z,dc,lA.xz):lB.x>5.5?pal(h11(floor(lA.x*.07)+floor(lA.z*.07)*7.))*uGGrass*1.6*pulseF(uPM.y,dc,lA.xz):lB.x>4.9995?vec3(.7,.85,1.)*uLantern*1.3*pulseF(uPM.w,dc,lA.xz):lB.x>3.5?mix(vec3(1.,.66,.32),pal(lB.x-4.),uVineCol)*uVines*1.2*pulseF(uPM.w,dc,lA.xz):lB.x>2.5?vec3(1.,.5,.18)*uLantern*1.7*pulseF(uPM.w,dc,lA.xz):lB.x>1.5?vec3(1.,.38,.08)*uEmber*1.5*pulseF(uPE,dc,lA.xz):pal(lB.x)*uGlowAmt*uMusG*(1.+uWaveAmt*wv)*pulseF(uPM.x,dc,lA.xz);float tiny=(lB.x<1.5||(lB.x>7.9995&&lB.x<8.9995))&&lB.w!=0.?smoothstep(.62,1.3,lA.w):1.;vL=vec4(lA.xyz,R);vC=vec4(lc*tiny*lB.y*(1.-smoothstep(78.,100.,dz)),lB.x>1.5?-lB.w:lB.w);vN=1.-smoothstep(20.,30.,dz);
  vM=0.;
  if(dot(vC.rgb,vec3(1.))<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
  gl_Position=uVPj*vec4(lA.xyz+q*R-uO,1.);}`;
@@ -292,7 +292,7 @@ void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.x
  float low=exp(-max(Pc.y-uMistY,0.)*.3);float dens=(.5+mn)*(.45+.9*low);
  float gl=hk*gi*win*ext*dens*.03,vis=1.;
  // a lamp set in the ground and aimed up: its glow in the mist stands above it as a cone
- if(vU>.5){vec3 pc=Pc-vL.xyz;float nar=step(cr,.15);gl*=mix(.1-.08*nar,1.,smoothstep(mix(-.1,.6,nar),mix(.5,.95,nar),pc.y/max(length(pc),.4)));}
+ if(vU>.5){vec3 pc=Pc-vL.xyz;float nar=step(cr,.15);gl*=mix(.1-.08*nar,1.,smoothstep(mix(-.1,.3,nar),mix(.5,.8,nar),pc.y/max(length(pc),.4)));}
  // What stands in the halo casts its shadow through it. A few points are taken along the line of sight, placed
  // where the glow gathers (so their average is the true share of the glow that is lit), and from each a short walk
  // is made towards the lamp against what the screen knows of depth. Near lamps only; smoothed over frames.
@@ -308,12 +308,13 @@ void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.x
   float dq=max(dist,r1*mix(.7,.25,vS));float att=win2/(1.+dq*dq/(r1*r1))*pow(r0/r1,.8)*mix(1.,.62,vS);
   {vec2 np=P.xz*1.9+vL.xz*.37,ni=floor(np),nf=fract(np);nf=nf*nf*(3.-2.*nf);float nz=mix(mix(h21(ni),h21(ni+vec2(1.,0.)),nf.x),mix(h21(ni+vec2(0.,1.)),h21(ni+vec2(1.,1.)),nf.x),nf.y);att*=mix(1.,.7+.6*nz,vS*smoothstep(.15,.6,dist/vL.w));}float nd=dot(N,Ld),nl=mix(max(nd,0.),.35+.65*abs(nd),trans),lsh=vU*uLeafSh;
   // upward lamp: light only inside its cone, and a leaf is bright on the face the lamp sees, dim on the other
-  if(vU>.5){float nar=step(cr,.15);att*=mix(.1-.08*nar,1.,smoothstep(mix(-.12,.66,nar),mix(.42,.93,nar),(P.y-vL.y)/dist));float same=step(0.,nd*dot(N,normalize(uCam-P)));nl=mix(max(nd,0.),abs(nd)*mix(.2,1.,same)+.04,step(.01,trans));}
+  if(vU>.5){float nar=step(cr,.15),ru=Ro*.45;att=win2/(1.+dist*dist/(ru*ru))*.55;   // a lamp with a lens throws its light far up the tree instead of pooling at its own foot
+   att*=mix(.1-.08*nar,1.,smoothstep(mix(-.12,.3,nar),mix(.42,.78,nar),(P.y-vL.y)/dist));float same=step(0.,nd*dot(N,normalize(uCam-P)));nl=mix(max(nd,0.),abs(nd)*mix(.2,1.,same)+.04,step(.01,trans));}
   float up=P.y-vL.y,hd=length(P.xz-vL.xz);float capsh=vC.a>0.&&up>0.?smoothstep(0.,cr*.9+.05+up*.6,hd-cr-up*1.3):1.;
   float sh=1.;if(uSteps>0.&&vN>0.&&att*nl>.004){int n=int(uSteps*(1.+lsh));float len=min(max(dist-cr*1.15,0.)*.9,mix(1.4,4.5,lsh));float j=h21(gl_FragCoord.xy);for(int i=0;i<n;i++){vec3 sp=P+N*.025+Ld*(.06*lsh+len*(float(i)+j+.3)/float(n));vec4 q=uVPj*vec4(sp-uO,1.);vec3 s=q.xyz/q.w*.5+.5;
-    float sd=lin(texture(gD,s.xy).r),zd=lin(s.z);if(zd>sd+.015&&zd<sd+.35+.9*lsh){sh-=(1.1+4.5*lsh)/float(n);}}sh=mix(1.,mix(max(sh,0.),1.,trans*.75*(1.-.8*lsh)),vN);}
+    float sd=lin(texture(gD,s.xy).r),zd=lin(s.z);if(zd>sd+.015&&zd<sd+.35+.25*lsh){sh-=(1.1+.9*lsh)/float(n);}}sh=max(sh,.4*lsh);sh=mix(1.,mix(max(sh,0.),1.,trans*.75*(1.-.8*lsh)),vN);}
   vec3 V=normalize(uCam-P),H=normalize(V+Ld);float rough=a.a;float sp2=pow(max(dot(N,H),0.),2./max(pow(rough,4.),.0004)-1.99)*(1.-rough)*(1.-rough)*3.;
-  vec3 Lc=vC.rgb*att*6.;Lc/=1.+dot(Lc,vec3(.45));col+=Lc*capsh*sh*(a.rgb*nl*(1.+trans*.5)+sp2*max(dot(N,Ld),0.));}
+  vec3 Lc=vC.rgb*att*6.;Lc/=1.+dot(Lc,vec3(.45));vec3 al=mix(a.rgb,vec3(dot(a.rgb,vec3(.3333)))*1.35,.7*vU);col+=Lc*capsh*sh*(al*nl*(1.+trans*.5)+sp2*max(dot(N,Ld),0.));}   // under a coloured festival lamp a leaf takes the lamp's colour, as in a photograph, instead of swallowing every colour but its own green
  if(any(isnan(col))){col=vec3(0.);hl=0.;}o=vec4(col,hl);}`;
 const WATER_VS=`in vec3 aP;uniform mat4 uVP;
 #ifndef UO

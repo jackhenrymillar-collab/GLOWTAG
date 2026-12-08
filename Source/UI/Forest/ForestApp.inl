@@ -100,7 +100,7 @@ struct Env
 };
 Env ENV()
 {
-    const LookDef& L = LOOKS[look]; const float* F = FORMS[form].f; const D mu = V.music; const auto& pe = W.pe; const D lfD = 1 - .62 * flfW (W.cz + 8), amb = 1 - V.dark * .9, mk = L.mk * V.moon * 2 * pe.moon * lfD;
+    const LookDef& L = LOOKS[look]; const float* F = FORMS[form].f; const D mu = V.music; const auto& pe = W.pe; const D lfD = 1 - .86 * flfW (W.cz + 8), amb = 1 - V.dark * .9, mk = L.mk * V.moon * 2 * pe.moon * lfD;
     auto sc = [] (const float* c, D k) { return V3 { c[0] * k, c[1] * k, c[2] * k }; };
     const D yaw = std::atan2 (CAM.fwd[0], CAM.fwd[2]), el = L.low ? .24 : .42, az = yaw + (look % 2 ? -.62 : .62);      // the moon stands off to one side and fairly low, so its light rakes across the trunks
     Env E; E.moonD = v3::norm ({ std::sin (az) * std::cos (el), std::sin (el), std::cos (az) * std::cos (el) });
