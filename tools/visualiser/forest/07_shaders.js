@@ -292,7 +292,7 @@ void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.x
  float low=exp(-max(Pc.y-uMistY,0.)*.3);float dens=(.5+mn)*(.45+.9*low);
  float gl=hk*gi*win*ext*dens*.03,vis=1.;
  // a lamp set in the ground and aimed up: its glow in the mist stands above it as a cone
- if(vU>.5){vec3 pc=Pc-vL.xyz;float nar=step(cr,.15);gl*=mix(.1-.08*nar,1.,smoothstep(mix(-.18,.18,nar),mix(.44,.7,nar),pc.y/max(length(pc),.4)));}
+ if(vU>.5){vec3 pc=Pc-vL.xyz;float nar=step(cr,.15);gl*=mix(.1-.08*nar,1.,smoothstep(mix(-.1,.3,nar),mix(.5,.8,nar),pc.y/max(length(pc),.4)));}
  // What stands in the halo casts its shadow through it. A few points are taken along the line of sight, placed
  // where the glow gathers (so their average is the true share of the glow that is lit), and from each a short walk
  // is made towards the lamp against what the screen knows of depth. Near lamps only; smoothed over frames.
@@ -309,7 +309,7 @@ void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.x
   {vec2 np=P.xz*1.9+vL.xz*.37,ni=floor(np),nf=fract(np);nf=nf*nf*(3.-2.*nf);float nz=mix(mix(h21(ni),h21(ni+vec2(1.,0.)),nf.x),mix(h21(ni+vec2(0.,1.)),h21(ni+vec2(1.,1.)),nf.x),nf.y);att*=mix(1.,.7+.6*nz,vS*smoothstep(.15,.6,dist/vL.w));}float nd=dot(N,Ld),nl=mix(max(nd,0.),.35+.65*abs(nd),trans),lsh=vU*uLeafSh;
   // upward lamp: light only inside its cone, and a leaf is bright on the face the lamp sees, dim on the other
   if(vU>.5){float nar=step(cr,.15),ru=Ro*.5;att=win2/(1.+dist*dist/(ru*ru))*.55;   // a lamp with a lens throws its light far up the tree instead of pooling at its own foot
-   att*=mix(.1-.08*nar,1.,smoothstep(mix(-.2,.18,nar),mix(.36,.68,nar),(P.y-vL.y)/dist));float same=step(0.,nd*dot(N,normalize(uCam-P)));nl=mix(max(nd,0.),abs(nd)*mix(.2,1.,same)+.04,step(.01,trans));}
+   att*=mix(.1-.08*nar,1.,smoothstep(mix(-.12,.3,nar),mix(.42,.78,nar),(P.y-vL.y)/dist));float same=step(0.,nd*dot(N,normalize(uCam-P)));nl=mix(max(nd,0.),abs(nd)*mix(.2,1.,same)+.04,step(.01,trans));}
   float up=P.y-vL.y,hd=length(P.xz-vL.xz);float capsh=vC.a>0.&&up>0.?smoothstep(0.,cr*.9+.05+up*.6,hd-cr-up*1.3):1.;
   float sh=1.;if(uSteps>0.&&vN>0.&&att*nl>.004){int n=int(uSteps*(1.+lsh));float len=min(max(dist-cr*1.15,0.)*.9,mix(1.4,4.5,lsh));float j=h21(gl_FragCoord.xy);for(int i=0;i<n;i++){vec3 sp=P+N*.025+Ld*(.06*lsh+len*(float(i)+j+.3)/float(n));vec4 q=uVPj*vec4(sp-uO,1.);vec3 s=q.xyz/q.w*.5+.5;
     float sd=lin(texture(gD,s.xy).r),zd=lin(s.z);if(zd>sd+.015&&zd<sd+.35+.25*lsh){sh-=(1.1+.9*lsh)/float(n);}}sh=max(sh,.4*lsh);sh=mix(1.,mix(max(sh,0.),1.,trans*.75*(1.-.8*lsh)),vN);}

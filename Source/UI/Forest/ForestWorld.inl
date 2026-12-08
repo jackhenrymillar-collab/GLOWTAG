@@ -6,7 +6,7 @@ int SEG = 56;
 
 D path (D z)   { return (std::sin (z * .045) * 3.2 + std::sin (z * .019 + 1.3) * 5.5 + std::sin (z * .083 + 2.1) * 1.5) * WP.wind * 1.4 + fwig (z); }
 // the light festival: its path winds more and rolls over low hills
-D fwig (D z)  { const D f = placeW (z, 14), b = placeW (z, 15), v = placeW (z, 7); return (v > 0 ? v * ((std::sin (z * .15 + .9) * 2.1 + std::sin (z * .33 + .2) * .8) * .6 + 9 * std::sin (3.14159265 * z / SEG)) : 0) + (f > 0 ? f * ((std::sin (z * .17 + .6) * 2.3 + std::sin (z * .31) * .9) * .55 + 13 * std::sin (3.14159265 * z / SEG)) : 0) + (b > 0 ? b * (std::sin (z * .12 + 1.1) * 3.6 + std::sin (z * .27 + .4) * 1.4) : 0); }
+D fwig (D z)  { const D f = placeW (z, 14), b = placeW (z, 15), v = placeW (z, 7); return (v > 0 ? v * ((std::sin (z * .15 + .9) * 2.1 + std::sin (z * .33 + .2) * .8) * .6 + 9 * std::sin (3.14159265 * z / SEG)) : 0) + (f > 0 ? f * ((std::sin (z * .17 + .6) * 2.3 + std::sin (z * .31) * .9) * .55 + 13 * std::sin (3.14159265 * z / SEG) + fisT (z)) : 0) + (b > 0 ? b * (std::sin (z * .12 + 1.1) * 3.6 + std::sin (z * .27 + .4) * 1.4) : 0); }
 // the festival path swings from side to side, once round each pond
 D fweave (D z) { const D f = placeW (z, 14); return f > 0 ? f * 13 * std::sin (3.14159265 * z / SEG) : 0; }
 D fhill (D z) { const D f = placeW (z, 14); return f > 0 ? f * (std::sin (z * .047 + 1.3) * 2.4 + std::sin (z * .085 + 2) * 1.3 + std::sin (z * .21 + .5) * .45) : 0; }
@@ -18,7 +18,7 @@ D fmound (D x, D z)
 {
     const D f = placeW (z, 14); if (f <= 0) return 0;
     const int s = (int) std::floor (z / SEG), sL = flakeSeg (s) ? s : flakeSeg (s - 1) ? s - 1 : -1; const D sdF = sL >= 0 ? (ih (sL + 7000, 3, 1701) < .5 ? 1 : -1) : s % 2 ? -1 : 1, X = x - path (z), zl = z - s * SEG; const bool im = fimmSeg (s), cross = sL < 0 && (ih (s, 38, 77) < .45 || fcpSeg (s) || fdrSeg (s));
-    const D one = cross ? sstep (26, 36, std::abs (X)) : std::max (sstep (4, 14, X * sdF), sstep (36, 46, -X * sdF)), a = (fdrA (s) || fdrSeg (s)) ? mix (sstep (4, 14, std::abs (X)), sstep (36, 48, std::abs (X)), sstep (2, 8, fdrA (s) ? zl : SEG - zl)) : mix (sstep (4, 14, std::abs (X)), one, sstep (2, 8, std::min (zl, SEG - zl))), n0 = vnoise (x * .04, z * .04, 61), n = im ? .42 + .58 * n0 : n0;
+    const D one = cross ? (fisSeg (s) ? sstep (50, 60, std::abs (X)) : sstep (26, 36, std::abs (X))) : std::max (sstep (4, 14, X * sdF), sstep (36, 46, -X * sdF)), a = (fdrA (s) || fdrSeg (s)) ? mix (sstep (4, 14, std::abs (X)), sstep (36, 48, std::abs (X)), sstep (2, 8, fdrA (s) ? zl : SEG - zl)) : mix (sstep (4, 14, std::abs (X)), one, sstep (2, 8, std::min (zl, SEG - zl))), n0 = vnoise (x * .04, z * .04, 61), n = im ? .42 + .58 * n0 : n0;
     return f * (im ? sstep (3.4, 11, std::abs (X)) : a) * n * std::sqrt (n) * 10 * .95;
 }
 // the village: its way swings round its ponds and rolls over low hills; hills and gullies lie a few metres off the way, so some houses stand high and others sit down in a hollow
@@ -190,7 +190,7 @@ struct Water
     bool pool = false, spring = false, garden = false, tight = false, fest = false, vil = false, bw = false, cross = false, flake = false, vlk = false, sky = false, cp = false, lz = false, clear = false, on = false, pond = false, hasG = false;
     D shade = 0, murk = 0, zc = 0, glow = .25, cur = 0, p1 = 0, p2 = 0, depth = 0, bk0 = 0, bk1 = 0, xc = 0, rx = 0, rz = 0, wlFix = 0, wl = 0, g0 = 0, g1 = 0, cu = 0, side = 1;
     D box[4] = { 0, 0, 0, 0 };
-    std::vector<V3> isl;
+    std::vector<V3> isl; std::vector<std::array<D, 7>> isl2; bool isd = false;
     std::function<D (D, D)> dist;
     std::function<D (D)> cx;      // the festival pond: the x of its middle at z
     WaterGL gl;                 // what the drawing side keeps for it
@@ -228,9 +228,13 @@ bool festSeg (int s) { return s >= 1 && placeId (std::floor ((s + .5) * SEG / pl
 bool flakeSeg (int s) { return s >= 3 && s % 4 == 2 && festSeg (s) && festSeg (s + 1); }
 // every second festival lake is a clearing under paper lanterns and a drone display
 // some festival ponds are large, lie right across the path and are ringed by trees lit in strong colours
-bool flzSeg (int s) { return fcpSeg (s) && ih (s, 40, 77) < .5; }       // the laser pond: a many-armed pond in thick moving mist, fans of lasers of one deep colour all round it
+// the islands: a boardwalk winding across wide water between many small islands
+bool fisSeg (int s) { return fcpSeg (s) && (ih (s, 39, 77) < .7 ? ih (s, 40, 77) >= .5 && ih (s, 42, 77) < .65 : true); }
+D fisT (D z) { const int s = (int) std::floor (z / SEG); if (! fisSeg (s)) return 0; const D zl = z - s * SEG; return 4.2 * std::sin (zl / SEG * 18.849556) * sstep (3, 10, zl) * (1 - sstep (SEG - 10, SEG - 3, zl)); }
+bool isC (D x, D z) { const int s = (int) std::floor (z / SEG); const D zl = z - s * SEG; return fisSeg (s) && zl > 4 && zl < SEG - 4 && std::abs (x - path (z)) < 47; }
+bool flzSeg (int s) { return fcpSeg (s) && ih (s, 39, 77) < .7 && ih (s, 40, 77) < .5; }       // the laser pond: a many-armed pond in thick moving mist, fans of lasers of one deep colour all round it
 D flzHue (int s) { static const D H[3] = { 0, .33, .64 }; return H[(int) std::floor (ih (s, 41, 77) * 3) % 3]; }
-bool fcpSeg (int s) { return festSeg (s) && ! fdrSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && s % 2 == 0 && ih (s, 39, 77) < .7; }
+bool fcpSeg (int s) { return festSeg (s) && ! fdrSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && s % 2 == 0 && (ih (s, 39, 77) < .7 || ih (s, 42, 77) < .5); }
 bool fdrSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ih (s, 5, 1750) >= .75; }
 bool fdrA (int s) { return festSeg (s) && fdrSeg (s + 1); }
 bool drC (D x, D z) { const int s = (int) std::floor (z / SEG); const D zl = z - s * SEG; return ((fdrA (s) && zl > 3) || fdrSeg (s) || (fdrSeg (s - 1) && zl < 50)) && std::abs (x - path (z)) < 34; }
@@ -363,9 +367,17 @@ WaterP waterSeg (int s)
             w.pond = true; w.kind = 0; w.depth = 1; w.glow = 0; const D zc = s * SEG + SEG / 2.0; w.zc = zc;
             // the path swings out round the pond and back, so the pond is seen from its end, along its side and from behind
             const bool cp = fcpSeg (s), cross = cp || r (38) < .45; w.cp = cp;   // 45% of ponds lie across the path, so the boardwalk runs over the middle
-            const D sdF = s % 2 ? -1 : 1, rz = std::min (17 + r (5) * 4, (SEG / 2.0 - 2) / 1.3), rx = (11 + r (6) * 3.5) * (cp ? 1.5 : 1.2 + r (37) * .22), c0 = cross ? fweave (zc) + sdF * rx * .12 : fweave (zc) - sdF * (rx + 3.9), bz = zc + (r (7) - .5) * rz * .9, iz = zc + rz * (r (34) < .5 ? -1 : 1) * (.35 + r (35) * .3);
+            const bool isd = cp && fisSeg (s); w.isd = isd;
+            const D sdF = s % 2 ? -1 : 1, rz = isd ? 20 : std::min (17 + r (5) * 4, (SEG / 2.0 - 2) / 1.3), rx = isd ? 42 : (11 + r (6) * 3.5) * (cp ? 1.5 : 1.2 + r (37) * .22), c0 = isd ? fweave (zc) : cross ? fweave (zc) + sdF * rx * .12 : fweave (zc) - sdF * (rx + 3.9), bz = zc + (r (7) - .5) * rz * .9, iz = zc + rz * (r (34) < .5 ? -1 : 1) * (.35 + r (35) * .3);
             std::vector<V3> isl { { c0 - fweave (iz) + sdF * rx * (r (33) - .4) * .5, iz, 1.8 + r (36) * 1.2 } };
             if (cp) isl.clear();
+            std::vector<std::array<D, 7>> isl2;
+            if (isd)
+            {
+                for (int k = 1; k < 5; ++k) { const D rr = 1.3 + ih (s, k, 2211) * .9; isl2.push_back ({ (k % 2 ? 1 : -1) * (1.7 * rr + 1.8 + ih (s, k, 2212)), s * SEG + 4.667 + 9.333 * k, rr, .75 + ih (s, k, 2213) * .65, 2 + std::floor (ih (s, k, 2214) * 3), .08 + ih (s, k, 2215) * .14, ih (s, k, 2216) * 6.28 }); }
+                for (int k = 0; k < 16; ++k) { const D h = ih (s, k, 2221), rr = 1.2 + h * h * 2.8; isl2.push_back ({ (k % 2 ? 1 : -1) * (1.7 * rr + 2.4 + ih (s, k, 2222) * (k < 3 ? 7 : 34)), zc + (ih (s, k, 2223) - .5) * 2 * rz * .85, rr, .75 + ih (s, k, 2224) * .65, 2 + std::floor (ih (s, k, 2225) * 3), .08 + ih (s, k, 2226) * .14, ih (s, k, 2227) * 6.28 }); }
+            }
+            w.isl2 = isl2;
             const bool lz = cp && flzSeg (s); std::vector<std::array<D, 4>> cov; w.lz = lz;
             if (lz) for (int k = 0; k < 5; ++k) cov.push_back ({ (k % 2 ? 1 : -1) * rx * (.7 + ih (s, k, 2101) * .35), zc + ((k + ih (s, k, 2102)) / 5.0 - .5) * rz * 1.5, 5 + ih (s, k, 2103) * 4.5, 4 + ih (s, k, 2104) * 3.5 });
             auto cx = [E, c0] (D z) { return E->path (z) - E->fweave (z) + c0; };
@@ -375,6 +387,7 @@ WaterP waterSeg (int s)
                 const D X = x - E->path (z); D d = std::min (ell (X + E->fweave (z) - c0, z, 0, zc, rx, rz), ell (X, z, -sdF * 2, bz, 6.5, 3.6));
                 for (auto& q : cov) d = std::min (d, ell (X + E->fweave (z) - c0, z, q[0], q[1], q[2], q[3]));
                 for (auto& q : isl) d = std::max (d, q[2] - std::hypot (X - q[0], z - q[1]) * (1 + .15 * std::sin (std::atan2 (z - q[1], X - q[0]) * 3 + p2)));
+                for (auto& q : isl2) { const D dx = (X - q[0]) * q[3], dz = z - q[1]; if (std::abs (dz) > q[2] * 1.4) continue; d = std::max (d, q[2] - std::hypot (dx, dz) * (1 + q[5] * std::sin (std::atan2 (dz, dx) * q[4] + q[6]))); }
                 return d;
             };
             D a = 1e9, b = -1e9;
