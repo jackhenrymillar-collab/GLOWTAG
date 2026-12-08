@@ -844,12 +844,12 @@ float fcl(vec3 p,float gy,float tm){float h=p.y-gy,s=uShow;vec2 q=p.xz*.06+vec2(
  if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.05*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
  float pt=1.;if(s>0.){float pa=fn2(q*1.1+vec2(-tm*.022,tm*.016)+h*.2+11.),pb=fn2(q*2.4+vec2(tm*.028,-tm*.022)+h*.4+3.);pt=mix(1.,.45+1.2*smoothstep(.15,.85,pa*.75+pb*.25),s);}
  float a=fn2(q+h*.09),b=fn2(q*2.6-vec2(tm*.017,-tm*.01)+h*.21+5.3),c=fn2(q*6.5+vec2(tm*.03,0.)+h*.5);return smoothstep(.47-.13*s,.74+.03*s,a*.62+b*.3+c*(.16-.08*s))*pt*exp(-max(h-3.,0.)*.15)*smoothstep(-1.5,.3,h);}
-void main(){if(!(vE.x>28.5&&vE.x<29.5&&vE.y>5.4&&vE.y<5.6&&vUV.x>4.))discard;if(texture(gD,gl_FragCoord.xy/uRes).r<gl_FragCoord.z)discard;float k=0.;
+void main(){if(!(vE.x>28.5&&vE.x<29.5&&vE.y>5.4&&vE.y<5.6&&vUV.x>4.))discard;if(texture(gD,gl_FragCoord.xy/uRes).r<gl_FragCoord.z)discard;float k=0.,ek=1.;
 float m=fcl(vW,uFestY,uT),tm=uT*.012;vec3 q=vW*.3+vec3(tm*.6,-tm*.25,tm*.4);
     vec3 w1=vec3(fn3(q*1.2),fn3(q*1.2+vec3(7.3,1.7,4.1)),fn3(q*1.2+vec3(2.9,9.2,5.5)))-.5;q+=w1*2.;vec3 w2=vec3(fn3(q*2.6+tm),fn3(q*2.6+vec3(3.1,6.3,1.2)-tm),fn3(q*2.6+vec3(8.4,.6,2.7)))-.5;q+=w2*.8;
     float d=fn3(q*2.3)*.55+fn3(q*5.9+2.)*.3+fn3(q*15.+4.)*.15,mar=smoothstep(.3,.7,d);
-    {float tw=vUV.x-5.;if(abs(tw-.5)<.1675||tw<.0008||tw>.9982)discard;float e=abs((tw<.5?tw:tw-.66667)*6.-1.);k=smoothstep(5.,14.,distance(vW,uCam))*(.06+.11*mar)*(.4+.6*smoothstep(.05,.6,m))*smoothstep(.95,.4,vUV.y)*smoothstep(.01,.06,vUV.y)*(1.+.6*smoothstep(.4,0.,vUV.y))*(.82+.45*e*e*e*e*e);}
- vec3 bc=hsv(fract(vI.x),.88,1.);bc=mix(bc,pow(bc,vec3(2.2)),min(uShow*2.,1.));o=vec4(bc*uLantern*.85*k*smoothstep(.015,.105,k)*(vI.y>0.?min(vI.y,1.):1.),0.);}
+    {float tw=vUV.x-5.;if(abs(tw-.5)<.16667)discard;float e=abs((tw<.5?tw:tw-.66667)*6.-1.);ek=smoothstep(0.,fwidth(tw)*1.5,min(min(tw,.999-tw),abs(tw-.5)-.16667));k=smoothstep(5.,14.,distance(vW,uCam))*(.06+.11*mar)*(.4+.6*smoothstep(.05,.6,m))*smoothstep(.95,.4,vUV.y)*smoothstep(.01,.06,vUV.y)*(1.+.6*smoothstep(.4,0.,vUV.y))*(.82+.45*e*e*e*e*e);}
+ vec3 bc=hsv(fract(vI.x),.88,1.);bc=mix(bc,pow(bc,vec3(2.2)),min(uShow*2.,1.));o=vec4(bc*uLantern*.85*ek*k*smoothstep(.015,.105,k)*(vI.y>0.?min(vI.y,1.):1.),0.);}
 )GLSL";
 
 static const char* const PART_FS =

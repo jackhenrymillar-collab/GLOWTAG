@@ -227,7 +227,7 @@ ChunkP buildChunk (int cx, int cz)
             if (WP.pgeo && ftwW (a[2]) > .3)      // under the tree walk the floor is set, whatever the faders say
             {
                 const D e = r0 / catK[(size_t) t];
-                if (cf == cGrass) { rank = e <= 1 ? 0 : 9; sc = sc0; } else if (cf == cFern || cf == cShrub || cf == cFlower) rank = e <= (cf == cFern ? 1.3 : 1.4) ? 0 : 9; else if (cf == cMush) rank = e <= .91 ? 0 : 9;
+                if (cf == cGrass) { rank = e <= 1 ? -1 : 9; sc = sc0; } else if (cf == cFern || cf == cShrub || cf == cFlower) rank = e <= (cf == cFern ? 1.3 : 1.4) ? -1 : 9; else if (cf == cMush) rank = e <= .91 ? -1 : 9;
             }
         }
         LR = rank; PUSH (t, { a[0], a[1], a[2], sc, a[4], a[5], a[6], a[7], a[8], sd, rank, a[10] }); return sd;
@@ -896,7 +896,7 @@ ChunkP buildChunk (int cx, int cz)
                                 PUSH (TI.f2[FTW0 + tk], { o[0], ty - .1, o[1], tsc, tyw, 1 - .3 * cw, 9, 0, 0, ih (zq, 7, 2301), 0, .8 + ih (zq, 8, 2301) * .35 });
                                 if (WP.pgeo && d < 34 && ih (zq, 15, 2301) < .5) PUSH (TI.f2[FTWI0 + tk], { o[0], ty - .1, o[1], tsc, tyw, 1 - .3 * cw, 0, 0, 0, ih (zq, 7, 2301), 0, .8 + ih (zq, 8, 2301) * .35 });   // plain ivy up half the trunks
                                 const D hl = ih (zq, 9, 2301), ref = dk > -1e8 ? std::max (dk, ty) : ty;
-                                if (cw > .5) { if (d < 20 || hl > .7) { const D hu = CH (sd, d), sx = o[0] - sd * .8 * cy, sz = o[1] + sd * .8 * sy; if (d < 18) PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, hu, 1, 0, 0, 0, 0 }); LT ({ sx, ty + .35, sz, 14, 11 + hu * .999, .6, 0, .1 }); } }   // the colour part: every tree has its own cone lamp at its foot, in the trail's lamp colours, the same colour for a whole cluster of trees
+                                if (cw > .5) { if (d < 20 || hl > .7) { const D hu = CH (sd, d), sx = o[0] - sd * .8 * cy, sz = o[1] + sd * .8 * sy; if (d < 18) PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, hu, 1, 0, 0, 0, 0 }); LT ({ sx, ty + .35, sz, 20, 11 + hu * .999, .7, 0, .1 }); if (d < 26 && ih (zq, 16, 2301) < .6) LT ({ sx, ty + 10 + ih (zq, 14, 2301) * 8, sz, 18, 11 + hu * .999, .8, 0, .1 }); } }   // the colour part: every tree has its own cone lamp at its foot, in the trail's lamp colours, the same colour for a whole cluster of trees
                                 else if (j < 2 && d > 5 && (d < 10 ? hl < .5 : hl < .2)) { const D ls = .8 + ih (zq, 11, 2301) * .4, ly = d < 9 ? ref + 3.9 + ih (zq, 10, 2301) * 2.2 : ty + 6 + ih (zq, 10, 2301) * 6; const auto q = O (sd, d - 1.25 * ls, dz); PUSH (TI.f2[FTWLANT], { o[0], ly, o[1], ls, yw + (sd > 0 ? 3.14159 : 0), 1, .095, .6, 0, h1, 0, 0 }); LT ({ q[0], ly - 1.9 * ls, q[1], 11, 3, .9, 0, .2 }); }
                                 else if (d > 6 && d < 44 && hl > .7) { static const D HU[6] = { .36, .62, .36, .6, .48, .8 }; const D hu = ih (zq, 12, 2301) < .72 ? .085 + ih (zq, 13, 2301) * .03 : HU[(int) std::floor (ih (zq, 13, 2301) * 6) % 6], sx = o[0] - sd * .9 * cy, sz = o[1] + sd * .9 * sy; if (hl < .77) { PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, hu, 1, 0, 0, 0, 0 }); LT ({ sx, ty + .35, sz, 34, 11 + hu * .999, 4.6, 0, .1 }); } else LT ({ sx, ty + 10 + ih (zq, 14, 2301) * 9, sz, 24, 11 + hu * .999, 2.5, 0, .1 }); }   // lamps stand well back from the walk: strong narrow ones at the foot that reach high up the trunk, and ones mounted up the trunk for the high leaves; most warm, some coloured
                             }

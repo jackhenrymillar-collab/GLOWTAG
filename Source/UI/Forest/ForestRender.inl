@@ -360,8 +360,8 @@ void drawScene (const std::vector<float>& dens, bool shadow)
     for (int t = 0; t < NT; ++t)
     {
         const size_t i = (size_t) t; if (shadow && shadowSkip[i]) continue;
-        const D d = dens[(size_t) lodOf[i]]; if (d <= 0) continue;
-        U ("uDens", d); U ("uFar", isG[i] || isFlower[i] ? 56 : 0); drawMesh (MESH[i].gl); drawMesh (farGL[i]);
+        const D d = dens[(size_t) lodOf[i]];
+        U ("uDens", d <= 0 ? -.5 : d); U ("uFar", isG[i] || isFlower[i] ? 56 : 0); drawMesh (MESH[i].gl); drawMesh (farGL[i]);
     }
 }
 
@@ -415,8 +415,8 @@ void draw (int w, int h)
     }
     for (int tyi : ORD)
     {
-        const size_t i = (size_t) tyi; const D d = E.dens[(size_t) lodOf[i]]; if (d <= 0) continue;
-        U ("uDens", d); U ("uFar", isG[i] || isFlower[i] ? 56 : smallP[i] ? 75 : 0); U ("uFly", flyCode[i]); U ("uRad", MESH[i].rad); U ("uH", MESH[i].hgt); drawMesh (MESH[i].gl); drawMesh (farGL[i]);
+        const size_t i = (size_t) tyi; const D d = E.dens[(size_t) lodOf[i]];      // a type is drawn even with its fader at zero: what a place sets by hand carries rank -1
+        U ("uDens", d <= 0 ? -.5 : d); U ("uFar", isG[i] || isFlower[i] ? 56 : smallP[i] ? 75 : 0); U ("uFly", flyCode[i]); U ("uRad", MESH[i].rad); U ("uH", MESH[i].hgt); drawMesh (MESH[i].gl); drawMesh (farGL[i]);
     }
     use (PR.ter); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("uA", texA); UT ("uN", texN); U ("uRelief", V.relief); U ("uPom", Q.pom); U ("uMossAmt", V.moss); pal(); U ("uTerrain", 1);
     for (auto& kv : chunks) { const Chunk& c = *kv.second; if (c.cz * CS + CS < CAM.pos[2] - 3) continue; drawTerrain (c); }
@@ -497,10 +497,6 @@ void draw (int w, int h)
     U ("uShaft", rays && Q.shadow ? V.shafts * 2 : 0); U ("uWMist", rays ? V.wmist * 1.6 : 0); U ("uFest", rays ? E.fest * (1 + E.show * 1.8) : 0); U ("uBack", std::min (1.0, V.back + .4 * E.tw) * 1.6); G (w, h); SK(); pal(); fsq();
     // spores and fireflies
     glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE);
-    {   // the laser sheets, added over the finished picture
-        use (PR.sheet); U ("uShow", E.pond); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); U ("uSway", E.sway); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); pal(); wv();
-        U ("uTerrain", 0); U ("uDens", 1); U ("uFar", 0); U ("uFly", 0); U ("uCull", 0); drawMesh (MESH[(size_t) TI.f2[FLFAN]].gl);
-    }
     glBindVertexArray (emptyVAO);
     use (PR.part); UT ("uSoft", R.up[3].id); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); U ("uPx", h / (2 * std::tan (fov / 2))); U ("uHi", M.hi); U ("uHiAmt", E.hiAmt); U ("uDrift", .3 + V.sporedrift * 3); U ("uSize", .5 + V.sporesz * 2.2); U ("uStartle", W.startle); pal();
     const D vk = 1 - .7 * E.vil;   // the village has fewer spores and fireflies
@@ -511,6 +507,15 @@ void draw (int w, int h)
     Tex src = R.scene;
     if (taa) { const int cur = histI, prev = 1 - histI; target (R.fHist[cur]); use (PR.taa); UT ("uCur", R.scene.id); UT ("uHist", R.hist[prev].id); U ("uPrevVP", hasPrev ? prevVP : VPu); U ("uBlend", hasPrev ? .9 : 0); G (w, h); fsq(); src = R.hist[cur]; histI = prev; }
     prevVP = VPu; hasPrev = true;
+    // the laser sheets go on after the smoothing: smoothing a wide soft light makes it trail behind its own beams when the lasers swing
+    if (const ShapeGL& fan = MESH[(size_t) TI.f2[FLFAN]].gl; fan.count > 0)
+    {
+        if (taa) { target (R.fScene); use (PR.taa); UT ("uCur", src.id); UT ("uHist", src.id); U ("uPrevVP", VPu); U ("uBlend", 0); G (w, h); fsq(); src = R.scene; } else target (R.fScene);
+        glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE);
+        use (PR.sheet); U ("uShow", E.pond); U ("uVP", VPu); U ("uCam", CAM.pos); U ("uT", t); U ("uSway", E.sway); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); pal(); wv();
+        U ("uTerrain", 0); U ("uDens", 1); U ("uFar", 0); U ("uFly", 0); U ("uCull", 0); drawMesh (fan);
+        glDisable (GL_BLEND);
+    }
     // glow and focus
     Tex s = src; for (int i = 0; i < 6; ++i) { target (R.fDown[i]); use (PR.down); UT ("uS", s.id); U ("uPx", { 1.0 / s.w, 1.0 / s.h }); U ("uFirst", i == 0 ? 1 : 0); fsq(); s = R.down[i]; }
     Tex u = R.down[5]; for (int i = 4; i >= 0; --i) { target (R.fUp[i]); use (PR.up); UT ("uS", u.id); UT ("uB", R.down[i].id); U ("uPx", { 1.0 / R.up[i].w, 1.0 / R.up[i].h }); U ("uMixK", .62); fsq(); u = R.up[i]; }
