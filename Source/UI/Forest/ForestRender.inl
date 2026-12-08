@@ -496,7 +496,7 @@ void draw (int w, int h)
     use (PR.part); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); U ("uPx", h / (2 * std::tan (fov / 2))); U ("uHi", M.hi); U ("uHiAmt", E.hiAmt); U ("uDrift", .3 + V.sporedrift * 3); U ("uSize", .5 + V.sporesz * 2.2); U ("uStartle", W.startle); pal();
     const D vk = 1 - .7 * E.vil;   // the village has fewer spores and fireflies
     U ("uKind", 0); U ("uCount", jsRound (V.spores * V.spores * 5200 * vk)); glDrawArrays (GL_POINTS, 0, 5200); U ("uKind", 3); U ("uCount", jsRound (V.leaves * 260)); glDrawArrays (GL_POINTS, 0, 260); U ("uKind", 1); U ("uCount", jsRound (V.flies * 170 * vk)); glDrawArrays (GL_POINTS, 0, 170);
-    for (auto& wp : segs) { const Water& ws = *wp; if (ws.zc > CAM.pos[2] + 95) continue; U ("uKind", 2); U ("uCount", jsRound (V.fire * 300 * vk)); U ("uWat", { ws.xc, ws.wl, ws.zc, ws.pond ? std::max (ws.rx, ws.rz) * 1.1 : 7 }); glDrawArrays (GL_POINTS, 0, 300); }
+    for (auto& wp : segs) { const Water& ws = *wp; if (ws.zc > CAM.pos[2] + 95) continue; U ("uKind", 2); U ("uCount", jsRound (V.fire * 300 * vk)); U ("uWat", { ws.xc, ws.wl, ws.zc, ws.pond ? std::max (ws.rx, ws.rz) * 1.1 : 7 }); glDrawArrays (GL_POINTS, 0, 300); if (ws.isd) { U ("uSwarm", 1); U ("uCount", jsRound (V.fire * 1100 * vk)); U ("uWat", { ws.xc, ws.wl, ws.zc, 44 }); glDrawArrays (GL_POINTS, 0, 1100); U ("uSwarm", 0); } }
     glDisable (GL_BLEND);
     // steady the edges over time
     Tex src = R.scene;
