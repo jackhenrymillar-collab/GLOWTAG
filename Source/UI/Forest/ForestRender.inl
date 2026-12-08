@@ -399,7 +399,7 @@ void draw (int w, int h)
         U ("uIvy", V.ivy); U ("uVines", .4 + V.vines); U ("uVineCol", V.vinecol); U ("uIvyD", V.ivyd * 1.25); U ("uT", t); UA ("uSk", sk);
         U ("uPu", { .25 + V.pbs * V.pbs * 5, V.pbd * .92, V.pdim * .9, shockSpeed (V.pspd) * (.04 + V.ptail * V.ptail * 5.84) }); U ("uPM", { (D) PMV[0], (D) PMV[1], (D) PMV[2], (D) PMV[3] }); U ("uPE", PMV[4]); U ("uBeat", W.beat); U ("uStartle", W.startle);
     };
-    use (PR.obj); U ("uShow", E.show); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); U ("uSway", E.sway); UT ("uA", texA); UT ("uN", texN); UT ("uC", texC); U ("uCapDark", E.capDark); U ("uGill", V.gill * 3); U ("uRim", V.rim); U ("uSpots", V.spots * E.spotK);
+    use (PR.obj); U ("uShow", E.pond); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); U ("uSway", E.sway); UT ("uA", texA); UT ("uN", texN); UT ("uC", texC); U ("uCapDark", E.capDark); U ("uGill", V.gill * 3); U ("uRim", V.rim); U ("uSpots", V.spots * E.spotK);
     U ("uCapGlow", V.cap * 2.2 + E.capGlow); U ("uMoss", V.moss); U ("uFlowerGlow", E.flowerGlow); U ("uDew", V.dew * 1.4); pal(); wv();
     U ("uTerrain", 0); U ("uDens", 1); U ("uFar", 0); U ("uFly", 0); U ("uCull", 0);
     if (V.roots > 0) for (auto& kv : chunks) { const Chunk& c = *kv.second; if (c.gl.roots.vao && c.cz * CS + CS > CAM.pos[2] - 3) drawMesh (c.gl.roots); }
@@ -477,7 +477,7 @@ void draw (int w, int h)
     const bool rays = (Q.shadow && V.shafts > 0) || V.wmist > 0 || E.fest > 0;
     if (rays)
     {
-        target (R.fSA); use (PR.shaft); U ("uShow", E.show); UT ("uSh", shTex.id); U ("uShM", shM); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground); U ("uShSteps", Q.shaftSteps); U ("uT", t); U ("uShOn", Q.shadow && V.shafts > 0 ? 1 : 0);
+        target (R.fSA); use (PR.shaft); U ("uShow", E.pond); UT ("uSh", shTex.id); U ("uShM", shM); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground); U ("uShSteps", Q.shaftSteps); U ("uT", t); U ("uShOn", Q.shadow && V.shafts > 0 ? 1 : 0);
         G (R.sA.w, R.sA.h); UA ("uWB", WBu); UA ("uWL", WLu); U ("uWMist", V.wmist * 1.6); U ("uFest", E.fest * (1 + E.show * 1.8)); UT ("uWD", wdTex); fsq();
         target (R.fSB); use (PR.blur); UT ("uS", R.sA.id); U ("uDir", { 1.0 / R.sA.w, 0 }); fsq(); target (R.fSA); use (PR.blur); UT ("uS", R.sB.id); U ("uDir", { 0, 1.0 / R.sA.h }); fsq();
     }

@@ -190,4 +190,5 @@ function cabin(j){let c=cabCache.get(j);if(c!==undefined)return c;c=null;const z
 const worldReset=()=>{pudCache=new Map();gbCache=new Map();gcum=[0];gcumC=new Map();cabCache=new Map();SEG=Math.round(56-14*Math.min(1,Math.max(0,(WP.wfreq-.6)/.4)));segCache=new Map();placeCache=new Map();lmCache=new Map()};
 
 // how much of the festival's mist show is around z (0 to 1): thickens the cloud mist there
-function fshow(z){let a=0;for(let k=-2;k<=4;k++){const q=z+k*3;if(placeW(q,14)>.5){const kq=fkind(Math.floor(q/12));a+=flzSeg(Math.floor(q/SEG))?.6:kq===11?1:kq===14?.1:0}}return a/7}
+function flzW(z){let a=0;for(let k=-2;k<=4;k++){const q=z+k*3;if(placeW(q,14)>.5&&flzSeg(Math.floor(q/SEG)))a++}return a/7}
+function fshow(z){let a=0;for(let k=-2;k<=4;k++){const q=z+k*3;if(placeW(q,14)>.5){const kq=fkind(Math.floor(q/12));a+=flzSeg(Math.floor(q/SEG))?.22:kq===11?1:kq===14?.1:0}}return a/7}
