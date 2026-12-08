@@ -100,7 +100,7 @@ struct Env
 };
 Env ENV()
 {
-    const LookDef& L = LOOKS[look]; const float* F = FORMS[form].f; const D mu = V.music; const auto& pe = W.pe; const D lfD = 1 - .86 * flfW (W.cz + 8), amb = 1 - V.dark * .9, mk = L.mk * V.moon * 2 * pe.moon * lfD;
+    const LookDef& L = LOOKS[look]; const float* F = FORMS[form].f; const D mu = V.music; const auto& pe = W.pe; const D twD = 1 - .8 * ftwW (W.cz + 8), lfD = (1 - .86 * flfW (W.cz + 8)) * twD, amb = 1 - V.dark * .9, mk = L.mk * V.moon * 2 * pe.moon * lfD;
     auto sc = [] (const float* c, D k) { return V3 { c[0] * k, c[1] * k, c[2] * k }; };
     const D yaw = std::atan2 (CAM.fwd[0], CAM.fwd[2]), el = L.low ? .24 : .42, az = yaw + (look % 2 ? -.62 : .62);      // the moon stands off to one side and fairly low, so its light rakes across the trunks
     Env E; E.moonD = v3::norm ({ std::sin (az) * std::cos (el), std::sin (el), std::cos (az) * std::cos (el) });
@@ -125,8 +125,8 @@ Env ENV()
     for (int k = 0; k < NF2; ++k) scaled[(size_t) TI.f2[k]] = 0;
     for (int ty = 0; ty < NT; ++ty) if (scaled[(size_t) ty]) E.dens[(size_t) ty] *= (float) md;
     GDENS *= md;
-    E.moonC = sc (L.moon, mk * .5 * (.35 + .65 * amb)); E.skyA = sc (L.skyA, amb * 1.6); E.skyB = sc (L.skyB, amb * 1.4); E.ambSky = sc (L.ambS, amb * 3.2 * lfD); E.ambGnd = sc (L.ambG, amb * 3.2 * lfD);
-    E.fogC = sc (L.fog, amb * 1.3 * pe.haze); E.fogC2 = sc (L.fog2, amb * 1.3 * pe.haze); for (size_t i = 0; i < 3; ++i) { E.fogC[i] *= pe.ft[i]; E.fogC2[i] *= pe.ft[i]; }
+    E.moonC = sc (L.moon, mk * .5 * (.35 + .65 * amb)); E.skyA = sc (L.skyA, amb * 1.6 * twD); E.skyB = sc (L.skyB, amb * 1.4 * twD); E.ambSky = sc (L.ambS, amb * 3.2 * lfD); E.ambGnd = sc (L.ambG, amb * 3.2 * lfD);
+    E.fogC = sc (L.fog, amb * 1.3 * pe.haze * twD); E.fogC2 = sc (L.fog2, amb * 1.3 * pe.haze); for (size_t i = 0; i < 3; ++i) { E.fogC[i] *= pe.ft[i]; E.fogC2[i] *= pe.ft[i]; }
     E.shaftC = sc (L.shaft, mk * .5 * pe.haze);
     E.fogD = (.0035 + V.fog * V.fog * .075) * pe.fog; E.fest = std::max (placeW (W.cz + 8, 14) * (1 - .8 * drW (W.cz + 8)) * (1 - .88 * flfW (W.cz + 8)), (D) V.cmist); E.vil = placeW (W.cz + 8, 7); E.show = fshow (W.cz); E.pond = flzW (W.cz); E.pondH = flzHue ((int) std::floor ((W.cz + 6) / SEG)); E.mistD = V.gmist * V.gmist * .22 * pe.mist * (1 - E.fest); E.capDark = L.capDark; E.capGlow = (1 - L.capDark) * .5; E.exposure = L.exp; E.neon = L.neon; E.spotK = L.spotK;
     E.hue = (L.hue + V.hue - .5) + W.hueK + W.drift; E.spread = V.spread; E.sat = V.sat; E.sway = V.sway * 1.6 * (1 + mu * V.mmid * M.mi * 2.5); E.waveAmt = mu * V.mhit * .12;

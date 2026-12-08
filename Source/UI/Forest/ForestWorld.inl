@@ -234,7 +234,7 @@ bool fisSeg (int s) { return s % 2 == 0 && festSeg (s) && festSeg (s + 1) && ! f
 int fisAt (int s) { return fisSeg (s) ? s : fisSeg (s - 1) ? s - 1 : -1; }
 D fisT (D z) { const int s = fisAt ((int) std::floor (z / SEG)); if (s < 0) return 0; const D zl = z - s * SEG; return 6 * std::sin (zl * .08415) * sstep (3, 10, zl) * (1 - sstep (2 * SEG - 10, 2 * SEG - 3, zl)); }
 // tree boardwalks: two stretches where the land falls away and the walk climbs gently onto boards hung among very tall, slim trees
-bool ftwSeg (int s) { return false && s % 2 == 0 && festSeg (s) && festSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && ! fdrRaw (s - 1) && ! fisSeg (s) && ! (ih (s, 39, 77) < .7 && ih (s, 40, 77) < .5) && ih (s, 43, 77) < .6; }
+bool ftwSeg (int s) { return s % 2 == 0 && festSeg (s) && festSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && ! fdrRaw (s - 1) && ! fisSeg (s) && ! (ih (s, 39, 77) < .7 && ih (s, 40, 77) < .5) && ! (ih (s + 1, 5, 1750) >= .5 && ih (s + 1, 5, 1750) < .75) && ih (s, 43, 77) < .7; }
 int ftwAt (int s) { return ftwSeg (s) ? s : ftwSeg (s - 1) ? s - 1 : -1; }
 D ftwW (D z) { const int s = ftwAt ((int) std::floor (z / SEG)); if (s < 0) return 0; const D zl = z - s * SEG; return sstep (6, 40, zl) * (1 - sstep (2 * SEG - 40, 2 * SEG - 6, zl)); }
 bool twC (D x, D z) { const int s = ftwAt ((int) std::floor (z / SEG)); if (s < 0) return false; const D zl = z - s * SEG; return zl > 2 && zl < 2 * SEG - 2 && std::abs (x - path (z)) < 70; }

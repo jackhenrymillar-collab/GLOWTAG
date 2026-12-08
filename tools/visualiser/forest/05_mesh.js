@@ -125,6 +125,17 @@ function treeMesh(kind,seed){const R=rng(seed*7919+kind*131+5),mb=new MB();let T
   crown(tp,{nb:13,t0:.13,t1:.99,el:[-.05,.75],len:[2.3,3.6],lenT:t=>(.7+.6*Math.sin(Math.min(1,t*1.15)*3.1416))*(.3+.7*sstep(.15,.62,t)),br:.42,lift:.1,wig:.06,up:.35,nbr:4,ntw:3,nlf:9,nbl:4,ls:.9,fs:1,layer:0});roots(tp,5,1);mound(tp,1.7)}
  else if(kind===8){H=rr(10,13);const r0=rr(.3,.4);const tp=TP=trunkPts(H,r0,.05,.02,16);tube(mb,tp,12,0,.22,{uRep:3,flare:FL=flare(.9,5,rr(0,6))});   // a tall tree clothed in leaf clumps from near the ground up, widest low down
   crown(tp,{nb:15,t0:.1,t1:.99,el:[-.1,.5],len:[2.2,3.4],lenT:t=>(1.3-t*.85)*(.3+.7*sstep(.12,.55,t)),br:.4,lift:.08,wig:.05,up:.3,nbr:4,ntw:3,nlf:9,nbl:4,ls:.85,fs:1,layer:6});roots(tp,5,1);mound(tp,1.7)}
+ else if(kind===9){H=rr(30,37);const r0=rr(.42,.56);const tp=TP=trunkPts(H,r0,.09,.006,22);tube(mb,tp,12,0,.16,{uRep:3,flare:FL=flare(.8,6,rr(0,6))});   // a very tall, slim trunk: a few short sprays of foliage dotted down it with bare lengths between, a narrow crown at the very top
+  const TT=y=>Math.pow((y+.6)/(H+.6),1/1.15);let y=seed<3?rr(13,15):rr(3.5,6),ph=rr(0,6);   // seeds 1 and 2 stand by the walk: bare to well above head height on the boards
+  while(y<H-.3){const t=y/H,top=sstep(.74,.86,t),len=mix(rr(1.7,3.5),mix(3.6,.5,sstep(.76,1,t)),top),o=at(tp,TT(y)),nb=top>.5?4:2+Math.floor(rr(0,2.6));ph+=2.1;
+   for(let b=0;b<nb;b++){const an=b/nb*6.283+ph+rr(-.5,.5),dir=D3(an,rr(-.05,.22)),bl=len*rr(.75,1.1),bp=limb([o.p[0],o.p[1]+rr(-.3,.3),o.p[2]],dir,bl,Math.max(.014,o.r*.22),.006,4,4,{droop:.22+.1*(1-t),sw1:.35,vs:.4});
+    const side=v3.norm([-dir[2],0,dir[0]]),ns=Math.max(3,Math.round(bl*2.6));{const fp=bp.map(q=>q.p);strip(mb,fp,u=>bl*.5*(1-.25*u)+.05,[0,1,0],1,dir,.45,.4+.4*t,false,0);strip(mb,fp.map(p=>[p[0],p[1]-.05*bl,p[2]]),u=>bl*.32,side,1,dir,.45,.3+.35*t,false,1)}
+    for(let s=0;s<=ns;s++){const u=s===ns?1:mix(.2,.96,(s+rr(0,.6))/ns),q=at(bp,u),sg=s%2?1:-1,ll=(bl*.36*(1-.45*u)+.4)*rr(.85,1.15),last=s===ns;
+     const ay=last?q.tg:v3.norm([q.tg[0]*.62+side[0]*sg*.8,q.tg[1]*.62-.2,q.tg[2]*.62+side[2]*sg*.8]);let ax=v3.cross(ay,[0,1,0]);ax=v3.len(ax)<.05?side:v3.norm(ax);
+     lcard(mb,q.p,v3.mul(ax,ll*.7),v3.mul(ay,ll),1,v3.norm([dir[0]*.4,1,dir[2]*.4]),q.sw,q.sw+.12,(.45+.55*t)*(.6+.4*u),2);
+     if(!last&&s%2){const hy=v3.norm([q.tg[0]*.8+rr(-.25,.25),-.8,q.tg[2]*.8+rr(-.25,.25)]),hl=ll*rr(.6,1.05);lcard(mb,q.p,v3.mul(side,hl*.42),v3.mul(hy,hl),1,v3.norm([dir[0],.5,dir[2]]),q.sw,q.sw+.12,(.4+.5*t)*(.5+.5*u),0)}}}
+   y+=top>.5?rr(.8,1.2):rr(1.3,2.9)}
+  for(let b=0;b<7;b++){const o=at(tp,rr(.08,.6));limb(o.p,D3(rr(0,6.28),rr(-.25,.1)),rr(.4,1.1),.025,.008,2,4,{wig:.05})}roots(tp,5,.9);mound(tp,1.8)}
  else if(kind===0){H=rr(15,21);const r0=rr(.7,1.05);const tp=TP=trunkPts(H,r0,r0*.38,.02,18);tube(mb,tp,16,0,.16,{uRep:5,flare:FL=flare(1.5,6,rr(0,6))});
   crown(tp,{nb:8,t0:.58,t1:.99,el:[.15,.7],len:[3.6,6.2],br:.4,lift:.16,wig:.06,up:.4,nbr:4,ntw:3,nlf:9,nbl:4,ls:1.05,fs:1.15,layer:6});
   for(let b=0;b<5;b++){const y=rr(.8,5),an=rr(0,6.28),o=at(tp,(y+.6)/(H+.6));const c=[o.p[0]+Math.cos(an)*o.r*.92,y,o.p[2]+Math.sin(an)*o.r*.92];const w=rr(.25,.5);  // shelf fungus as a small bracket
@@ -521,6 +532,22 @@ function bivyMesh(seed){const R=rng(seed*57+11),rr=(a,b)=>a+(b-a)*R(),mb=new MB(
  for(let k=0;k<46;k++){const a=rr(0,6.28),y=rr(0,.5)*rr(.3,1);gleaf(mb,R,[Math.cos(a)*.055,y,Math.sin(a)*.055],[Math.cos(a),.6,Math.sin(a)],rr(.03,.055),1)}return mb.build()}
 // a timber frame over the path, 3 m of rail to the next one: lanterns on cords, small lights wound up the posts, leaves climbing them
 // tunnels of light over the festival path, in pieces 2 m long: 0 close hoops of neon, 1 arches of single bulbs, 2 a net of tiny bulbs in winding bands of colour
+// tree boardwalks: 2 m of hung deck with rails and netting; a round platform about a trunk with its braces and hanger ropes; a woven lantern on an arm
+function ftwdeckMesh(){const mb=new MB(),B=(c,h,k)=>boxM(mb,c,h,23,k);for(let k=0;k<8;k++)B([(k%2?.012:-.01),-.03,.125+k*.25],[.78-(k%3)*.015,.022,.112],0);
+ for(const sx of[-.66,.66]){B([sx,-.1,1],[.05,.05,1],4);const rx=sx*1.24;B([rx,.5,.03],[.03,.58,.03],4);B([rx,1.06,1],[.03,.028,1],0);B([rx,.56,1],[.014,.014,1],4);B([rx,.06,1],[.014,.014,1],4);for(let i=0;i<10;i++)B([rx,.56,.2+i*.2],[.005,.5,.005],4)}return mb.build()}
+function ftwplatMesh(){const mb=new MB(),RO=2,S=18;ringP(mb,[[.42,0,0],[RO,0,1]],S,23,0,6);ringP(mb,[[RO,0,0],[RO,-.14,.2]],S,23,4,6);ringP(mb,[[RO,-.14,1],[.42,-.14,0]],S,23,4,6);
+ for(let k=0;k<8;k++){const a=k/8*6.283+.2,c=Math.cos(a),s=Math.sin(a);tube(mb,[{p:[c*.4,-.2,s*.4],r:.05},{p:[c*1.9,-.18,s*1.9],r:.04}],4,23,1);tube(mb,[{p:[c*1.5,-.2,s*1.5],r:.04},{p:[c*.42,-1.5,s*.42],r:.04}],4,23,1)}
+ // the rail runs round the far side only: the walk passes on the near side (x<0)
+ const A0=-2.05,A1=2.05,NP=9;for(let i=0;i<=NP;i++){const a=mix(A0,A1,i/NP);boxM(mb,[Math.cos(a)*1.93,.52,Math.sin(a)*1.93],[.03,.56,.03],23,4)}
+ for(const yy of[1.06,.56,.08]){const pts=[];for(let i=0;i<=18;i++){const a=mix(A0,A1,i/18);pts.push({p:[Math.cos(a)*1.93,yy,Math.sin(a)*1.93],r:yy>1?.03:.014})}tube(mb,pts,4,yy>1?23:25,1)}
+ for(let i=0;i<40;i++){const a=mix(A0,A1,(i+.5)/40);boxM(mb,[Math.cos(a)*1.93,.56,Math.sin(a)*1.93],[.005,.5,.005],23,4)}
+ for(const sz of[-1,1])for(const dx of[-.93,.93]){const pts=[];for(let i=0;i<=6;i++){const u=i/6;pts.push({p:[mix(-.3,-1.75+dx,u),mix(5.2,1.08,u)-1.1*Math.sin(u*3.1416)*.6,sz*6.5*u],r:.012})}tube(mb,pts,3,25,1)}
+ boxM(mb,[0,5.2,0],[.5,.05,.5],23,4);return mb.build()}
+function ftwlantMesh(){const mb=new MB(),AX=1.25,Y0=-2.5,HH=1.15,RM=.42,P=(t,a)=>{const r=RM*Math.pow(Math.sin(3.1416*Math.pow(mix(.06,.97,t),.8)),.85);return[AX+Math.cos(a)*r,Y0+HH*t,Math.sin(a)*r]};
+ tube(mb,[{p:[.2,0,0],r:.03},{p:[AX+.1,.06,0],r:.022}],4,23,1);tube(mb,[{p:[AX,.05,0],r:.006},{p:[AX,Y0+HH,0],r:.006}],3,25,1);
+ for(let k=0;k<11;k++)for(const sg of[-1,1]){const pts=[];for(let i=0;i<=9;i++){const t=i/9;pts.push({p:P(t,k/11*6.283+sg*t*3.6),r:.011})}ftube(mb,pts,3,0,1)}
+ for(const t of[.03,.5,.97]){const pts=[];for(let i=0;i<=12;i++)pts.push({p:P(t,i/12*6.283),r:.012});ftube(mb,pts,3,0,1)}
+ bulbM(mb,[AX,Y0+HH*.48,0],.15,29,0,0);return mb.build()}
 function ftunMesh(kind){const R=rng(kind*53+9),mb=new MB(),RR=2.05,CY=.55,A0=-.24,A1=3.14159+.24,P=(a,z,r)=>[Math.cos(a)*(r||RR),CY+Math.sin(a)*(r||RR),z];
  if(kind===0){for(let k=0;k<4;k++){const z=.25+k*.5,pts=[];for(let i=0;i<=26;i++)pts.push({p:P(mix(A0,A1,i/26),z),r:.032});ftube(mb,pts,5,(k/4)*.99,1);for(const a of[A0,A1])boxM(mb,[Math.cos(a)*RR,.03,z],[.07,.05,.07],23,4)}}
  else if(kind===1){for(let k=0;k<2;k++){const z=.5+k,pts=[];for(let i=0;i<=20;i++)pts.push({p:P(mix(A0,A1,i/20),z,RR+.02),r:.008});tube(mb,pts,3,25,1);for(let i=0;i<34;i++)bulbM(mb,P(mix(A0,A1,(i+.5)/34),z),.034,29,(i%3===0?2:0)+(k?.495:0),R())}}
