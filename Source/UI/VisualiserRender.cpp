@@ -40,7 +40,7 @@ static const char* const choiceNames[] = {
     VIS_CHOICES (Y)
    #undef Y
 };
-static const char* const styleNames[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv", "inkwell" };
+static const char* const styleNames[] = { "ink", "liquid", "sand", "bloom", "kaleido", "lotus", "picture", "tv", "inkwell", "forest" };
 
 const char* faderLabel (int fader) { return faderLabels[fader]; }
 int faderByName (const juce::String& name) { for (int i = 0; i < F::count; ++i) if (name == faderNames[i]) return i; return -1; }
@@ -163,7 +163,7 @@ void Settings::fromVar (const juce::var& var)
     for (int i = 0; i < F::count; ++i)
         if (var["faders"].hasProperty (faderNames[i])) v[(size_t) i] = clamp01 ((float) var["faders"][faderNames[i]]);
     for (int i = 0; i < C::count; ++i)
-        if (var["choices"].hasProperty (choiceNames[i])) w[(size_t) i] = juce::jlimit (0, 6, (int) var["choices"][choiceNames[i]]);
+        if (var["choices"].hasProperty (choiceNames[i])) w[(size_t) i] = juce::jlimit (0, i >= C::flook ? 16 : 6, (int) var["choices"][choiceNames[i]]);      // the forest has more waters and places than any other choice has words
     if (auto* wires = var["wires"].getArray())
     {
         for (auto& row : route) row.fill (0.0f);
@@ -198,18 +198,19 @@ void Settings::fromVar (const juce::var& var)
 }
 
 // Kaleidoscope and lotus have no mirror of their own (their mirrors are their form), so they answer with ink's.
-// TV does not spin: it answers with ink's spin and idle, which are not used while it is on show
-int Settings::hueKey() const       { static const int k[] = { F::hue, F::lhue, F::shue, F::bhue, F::khue, F::zhue, F::phue, F::vhue, F::whue };                         return k[style]; }
-int Settings::tintKey() const      { static const int k[] = { F::tint, F::ltint, F::stint, F::btint, F::ktint, F::ztint, F::ptint, F::vtint, F::wtint };                  return k[style]; }
-int Settings::psyKey() const       { static const int k[] = { F::psy, F::lpsy, F::spsy, F::bpsy, F::kpsy, F::zpsy, F::ppsy, F::vpsy, F::wpsy };                         return k[style]; }
-int Settings::trailsKey() const    { static const int k[] = { F::trails, F::ltrails, F::strails, F::btrails, F::ktrails, F::ztrails, F::ptrails, F::vtrails, F::wtrails };    return k[style]; }
-int Settings::spinKey() const      { static const int k[] = { F::spin, F::lspin, F::sspin, F::bspin, F::kspin, F::zspin, F::pspin, F::spin, F::wspin };                  return k[style]; }
-int Settings::idleKey() const      { static const int k[] = { F::idle, F::lidle, F::sidle, F::bidle, F::kidle, F::zidle, F::pidle, F::idle, F::widle };                  return k[style]; }
-int Settings::tonesKey() const     { static const int k[] = { C::tones, C::ltones, C::stones, C::btones, C::ktones, C::ztones, C::ptones, C::vtones, C::wtones };           return k[style]; }
-int Settings::trailModeKey() const { static const int k[] = { C::trails, C::ltrails, C::strails, C::btrails, C::ktrails, C::ztrails, C::ptrails, C::vtrails, C::wtrail };    return k[style]; }
-int Settings::surfaceKey() const   { static const int k[] = { C::surface, C::lsurface, C::ssurface, C::bsurface, C::ksurface, C::zsurface, C::psurface, C::vsurface, C::wsurface }; return k[style]; }
-int Settings::mirrorKey() const    { static const int k[] = { C::mirror, C::lmirror, C::smirror, C::bmirror, C::mirror, C::mirror, C::pmirror, C::vmirror, C::wmtype };      return k[style]; }
-int Settings::formKey() const      { static const int k[] = { C::form, C::lform, C::sform, C::btype, C::kform, C::zform, C::pform, C::vform, C::wform };                  return k[style]; }
+// TV does not spin: it answers with ink's spin and idle, which are not used while it is on show.
+// Forest has none of these (its controls are all its own): it answers with ink's, which it never reads
+int Settings::hueKey() const       { static const int k[] = { F::hue, F::lhue, F::shue, F::bhue, F::khue, F::zhue, F::phue, F::vhue, F::whue, F::hue };                         return k[style]; }
+int Settings::tintKey() const      { static const int k[] = { F::tint, F::ltint, F::stint, F::btint, F::ktint, F::ztint, F::ptint, F::vtint, F::wtint, F::tint };                  return k[style]; }
+int Settings::psyKey() const       { static const int k[] = { F::psy, F::lpsy, F::spsy, F::bpsy, F::kpsy, F::zpsy, F::ppsy, F::vpsy, F::wpsy, F::psy };                         return k[style]; }
+int Settings::trailsKey() const    { static const int k[] = { F::trails, F::ltrails, F::strails, F::btrails, F::ktrails, F::ztrails, F::ptrails, F::vtrails, F::wtrails, F::trails };    return k[style]; }
+int Settings::spinKey() const      { static const int k[] = { F::spin, F::lspin, F::sspin, F::bspin, F::kspin, F::zspin, F::pspin, F::spin, F::wspin, F::spin };                  return k[style]; }
+int Settings::idleKey() const      { static const int k[] = { F::idle, F::lidle, F::sidle, F::bidle, F::kidle, F::zidle, F::pidle, F::idle, F::widle, F::idle };                  return k[style]; }
+int Settings::tonesKey() const     { static const int k[] = { C::tones, C::ltones, C::stones, C::btones, C::ktones, C::ztones, C::ptones, C::vtones, C::wtones, C::tones };           return k[style]; }
+int Settings::trailModeKey() const { static const int k[] = { C::trails, C::ltrails, C::strails, C::btrails, C::ktrails, C::ztrails, C::ptrails, C::vtrails, C::wtrail, C::trails };    return k[style]; }
+int Settings::surfaceKey() const   { static const int k[] = { C::surface, C::lsurface, C::ssurface, C::bsurface, C::ksurface, C::zsurface, C::psurface, C::vsurface, C::wsurface, C::flook }; return k[style]; }
+int Settings::mirrorKey() const    { static const int k[] = { C::mirror, C::lmirror, C::smirror, C::bmirror, C::mirror, C::mirror, C::pmirror, C::vmirror, C::wmtype, C::mirror };      return k[style]; }
+int Settings::formKey() const      { static const int k[] = { C::form, C::lform, C::sform, C::btype, C::kform, C::zform, C::pform, C::vform, C::wform, C::fform };                  return k[style]; }
 
 static juce::Colour hsl (float h, float s, float l)
 {
@@ -390,6 +391,9 @@ void Renderer::destroy()
     for (auto* p : { &inkStep, &inkShow, &trail, &liquidProg, &sandProg, &bloomStep, &bloomShow, &kalProg, &lotusProg, &picStep, &picShow, &tvSrc, &tvShow, &iwVelProg, &iwJacProg, &iwProjProg, &iwDyeProg, &iwShowProg, &iwTrailProg, &out })
         if (p->id != 0) { glDeleteProgram (p->id); p->id = 0; }
     for (auto* t : { &sim[0], &sim[1], &trails[0], &trails[1], &fresh, &tvPicture[0], &tvPicture[1], &tvBeam, &iwVel[0], &iwVel[1], &iwPr[0], &iwPr[1], &iwDye[0], &iwDye[1] }) t->release();
+    if (forestScene != nullptr) { forestScene->destroy(); forestScene.reset(); }
+    if (forestOut.id != 0) { glDeleteProgram (forestOut.id); forestOut.id = 0; }
+    forestFailed = false;
     if (beamProgram != 0) glDeleteProgram (beamProgram);
     if (beamVbo != 0) glDeleteBuffers (1, &beamVbo);
     if (beamVao != 0) glDeleteVertexArrays (1, &beamVao);
@@ -656,6 +660,7 @@ void Renderer::hitSignal (int source, float strength, const Settings& S)
     if (source == sTrans) lastTransient = T;
     if (source == sBig && S.style == ink) inkLow (strength, S);
     if (source == sBig && S.style == inkwell) iwLow (strength, S);
+    if (source == sBig && S.style == forest) forestHit = juce::jmax (forestHit, strength);
     for (int d = 0; d < numDests; ++d)
     {
         const float amount = S.route[(size_t) source][(size_t) d];
@@ -1422,6 +1427,7 @@ void Renderer::frame (const Settings& given, VisListener& ear, double latency, c
     }
     else if (S.style == tvStyle) drawTv (S, dt, W, H, aspect, o, readout);
     else if (S.style == inkwell) { drawInkwell (S, dt, W, H, aspect, o, drag); readout.glow.store (iw.lev); }
+    else if (S.style == forest) drawForest (S, dt, o, readout);
     else if (S.style == bloom)
     {
         // Bloom: growth that forms, glows, dims and dissolves. Big hits plant new growth.

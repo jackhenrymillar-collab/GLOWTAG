@@ -4,7 +4,7 @@
 #include "Widgets.h"
 
 // Top bar, all neon: the logo, the arrange / mix / edit words, play stop rec as words,
-// the LCD (tempo, signature, position, time), theme swatches and the command button.
+// the LCD (tempo, signature, position, time), the cpu and gpu meters, theme swatches and the command button.
 class TopBar : public juce::Component
 {
 public:
@@ -43,7 +43,8 @@ private:
     juce::TextButton settingsButton { "Settings" };
     juce::TextButton backButton { "Back to auto" };     // shows while lanes rest because a control was moved by hand
 
-    juce::Rectangle<int> logoArea, lcdArea, tempoArea, swatchArea;
+    juce::Rectangle<int> logoArea, lcdArea, tempoArea, swatchArea, meterArea;
+    int loadTicks = 0, cpuShown = 0, gpuShown = -1;      // the cpu and gpu meters, in percent (gpu below 0: not known)
     juce::int64 shownReadout = -1;
     double dragStartBpm = 0.0;
 

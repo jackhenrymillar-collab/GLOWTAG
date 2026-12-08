@@ -1,4 +1,5 @@
 #include "TopBar.h"
+#include "SystemLoad.h"
 
 TopBar::TopBar (AppContext& c) : ctx (c)
 {
@@ -79,7 +80,7 @@ void TopBar::tick()
     rainbowButton.setToggleState (Theme::get().isRainbow(), juce::dontSendNotification);
     autoButton.setToggleState (ctx.lanesShown, juce::dontSendNotification);
     const bool resting = ctx.restingLanes() > 0;
-    if (backButton.isVisible() != resting) backButton.setVisible (resting);
+    if (backButton.isVisible() != resting) { backButton.setVisible (resting); resized(); repaint(); }
     backButton.setToggleState (resting, juce::dontSendNotification);
 
     // Only what changed is drawn again
@@ -87,6 +88,16 @@ void TopBar::tick()
     if (! juce::approximatelyEqual (recButton.glow, rec)) { recButton.glow = rec; recButton.repaint(); }
     const float pulse = ctx.engine.getPulse();
     if (std::abs (playButton.glow - pulse) > 0.01f || (pulse == 0.0f && playButton.glow != 0.0f)) { playButton.glow = pulse; playButton.repaint(); }
+
+    // The meters are read twice a second, and drawn again only when a number changes
+    if (++loadTicks >= 15)
+    {
+        loadTicks = 0;
+        const int cpu = juce::roundToInt (SystemLoad::cpuShare() * 100.0);
+        const double g = SystemLoad::gpuShare();
+        const int gpu = g < 0.0 ? -1 : juce::roundToInt (g * 100.0);
+        if (cpu != cpuShown || gpu != gpuShown) { cpuShown = cpu; gpuShown = gpu; repaint (meterArea); }
+    }
 
     // The readouts change when the shown bar, beat, time (to the hundredth) or tempo does
     const double beats = ctx.playheadBeats();
@@ -114,8 +125,7 @@ void TopBar::resized()
     const int modeW[] = { 92, 52, 54 };
     for (int i = 0; i < 3; ++i)
         modeButtons[i].setBounds (r.removeFromLeft (modeW[i]));
-    r.removeFromLeft (8);
-    backButton.setBounds (r.removeFromLeft (112));
+    if (backButton.isVisible()) { r.removeFromLeft (8); backButton.setBounds (r.removeFromLeft (112)); }      // takes room only while it shows
 
     commandButton.setBounds (r.removeFromRight (66));
     r.removeFromRight (6);
@@ -128,6 +138,9 @@ void TopBar::resized()
     visualButton.setBounds (r.removeFromRight (64));
     r.removeFromRight (6);
     swatchArea = r.removeFromRight (Theme::get().choices().size() * 22);
+    r.removeFromRight (10);
+    meterArea = r.removeFromRight (58);
+    r.removeFromRight (8);
 
     // Transport words and the readouts sit together in the middle
     const int transportW = 72 + 76 + 58 + 22 + 380 + 16 + 56 + 62;
@@ -179,6 +192,23 @@ void TopBar::paint (juce::Graphics& g)
             Neon::text (gg, cell.value, x, base, 21.0f, c, 0.8f);
             Neon::label (gg, cell.caption, x + 1.0f, base + 13.0f, Neon::Align::left, juce::Colour (0xff6d7077), 11.0f);
             x += cell.width;
+        }
+
+        // The meters: how much of the processor this app is using, and how busy the graphics card is
+        {
+            const int vals[] = { cpuShown, gpuShown };
+            const char* names[] = { "cpu", "gpu" };
+            for (int i = 0; i < 2; ++i)
+            {
+                const float mx = (float) meterArea.getX(), my = (float) meterArea.getCentreY() - 5.0f + (float) i * 18.0f;
+                const float lv = juce::jlimit (0.0f, 1.0f, (float) vals[i] * 0.01f);
+                const auto mc = lv > 0.9f ? juce::Colour (0xffff5c7a) : lv > 0.75f ? juce::Colour (0xffffb347) : c;
+                Neon::label (gg, names[i], mx, my, Neon::Align::left, juce::Colour (0xff6d7077), 11.0f);
+                Neon::text (gg, vals[i] < 0 ? juce::String ("--") : juce::String (vals[i]) + "%", mx + (float) meterArea.getWidth(), my, 13.0f, mc, 0.8f, Neon::Align::right);
+                const juce::Rectangle<float> bar (mx, my + 3.0f, (float) meterArea.getWidth(), 2.5f);
+                gg.setColour (juce::Colour (0xff6d7077).withAlpha (0.35f)); gg.fillRoundedRectangle (bar, 1.25f);
+                if (lv > 0.0f) { gg.setColour (mc); gg.fillRoundedRectangle (bar.withWidth (juce::jmax (2.0f, bar.getWidth() * lv)), 1.25f); }
+            }
         }
 
         // Theme colours as bulbs; the chosen one lit

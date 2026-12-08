@@ -49,9 +49,12 @@ target_sources(Glowtag PRIVATE
     Source/UI/VisualiserInkwell.cpp
     Source/UI/VisualiserPicture.cpp
     Source/UI/VisualiserVideo.cpp
+    Source/UI/VisualiserForest.cpp
+    Source/UI/Forest/Forest.cpp
     Source/UI/GlowLookAndFeel.cpp
     Source/UI/Icons.cpp
     Source/UI/TopBar.cpp
+    Source/UI/SystemLoad.cpp
     Source/UI/BrowserPanel.cpp
     Source/UI/TrackList.cpp
     Source/UI/ArrangerView.cpp
@@ -78,7 +81,7 @@ target_sources(Glowtag PRIVATE
 if(APPLE)
     target_sources(Glowtag PRIVATE Source/UI/VisualiserMac.mm)   # keeps the picture's window under the app's
     target_sources(Glowtag PRIVATE Source/UI/VisualiserVideoMac.mm)   # plays the tv's video channel
-    target_link_libraries(Glowtag PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo" "-framework QuartzCore")
+    target_link_libraries(Glowtag PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo" "-framework QuartzCore" "-framework IOKit" "-framework CoreFoundation")
 endif()
 
 # Lettering for the device wall (SIL Open Font License, see Source/Fonts)
@@ -86,6 +89,10 @@ juce_add_binary_data(GlowtagFonts SOURCES
     Source/Fonts/SedgwickAveDisplay-Regular.ttf
     Source/Fonts/Monoton-Regular.ttf
     Source/Fonts/BowlbyOne-Regular.ttf)
+
+# The forest visualiser's fixed shapes, baked from its mockup by tools/visualiser/forest/bake.js
+juce_add_binary_data(GlowtagForest HEADER_NAME ForestData.h NAMESPACE ForestData SOURCES
+    Source/UI/Forest/ForestMeshes.bin)
 
 target_include_directories(Glowtag PRIVATE Source)
 
@@ -107,6 +114,7 @@ target_link_libraries(Glowtag
         juce::juce_gui_extra
         juce::juce_opengl
         GlowtagFonts
+        GlowtagForest
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
