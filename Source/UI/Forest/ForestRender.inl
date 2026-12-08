@@ -459,7 +459,7 @@ void draw (int w, int h)
     {
         glBindFramebuffer (GL_READ_FRAMEBUFFER, R.fLit.id); glBindFramebuffer (GL_DRAW_FRAMEBUFFER, R.fLit2.id); glBlitFramebuffer (0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
         target (R.fLit); glEnable (GL_BLEND); glBlendFunc (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        use (PR.water); U ("uVP", VP); UT ("uLit", R.lit2.id); U ("uT", t); U ("uRefl", V.refl); U ("uRip", V.rip * 2.2 + .25); U ("uSsr", Q.ssr); U ("uWGlow", V.wglow * 1.6); U ("uCamZ", CAM.pos[2]); G (w, h); SK(); pal();
+        use (PR.water); U ("uVP", VP); U ("uPondL", E.pond); U ("uPondH", E.pondH); UT ("uLit", R.lit2.id); U ("uT", t); U ("uRefl", V.refl); U ("uRip", V.rip * 2.2 + .25); U ("uSsr", Q.ssr); U ("uWGlow", V.wglow * 1.6); U ("uCamZ", CAM.pos[2]); G (w, h); SK(); pal();
         for (auto& wp : segs)
         {
             Water& ws = *wp;

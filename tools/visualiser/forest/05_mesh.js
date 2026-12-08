@@ -121,6 +121,10 @@ function treeMesh(kind,seed){const R=rng(seed*7919+kind*131+5),mb=new MB();let T
      if(!last){const hy=v3.norm([q.tg[0]*.8+rr(-.25,.25),-.8,q.tg[2]*.8+rr(-.25,.25)]),hl=ll*rr(.6,1.05);lcard(mb,q.p,v3.mul(side,hl*.42),v3.mul(hy,hl),1,v3.norm([dir[0],.5,dir[2]]),q.sw,q.sw+.12,(.4+.5*t)*(.5+.5*u),s%2?2:0)}}}
    y+=mix(1.25,.6,t)}
   for(let b=0;b<5;b++){const o=at(tp,rr(.08,.2));limb(o.p,D3(rr(0,6.28),rr(-.2,.1)),rr(.5,1.3),.03,.01,2,4,{wig:.05})}roots(tp,5,.8);mound(tp,1.7)}
+ else if(kind===7){H=rr(7,9.5);const r0=rr(.3,.42);const tp=TP=trunkPts(H,r0,.06,.04,14);tube(mb,tp,12,0,.22,{uRep:3,flare:FL=flare(1.1,5,rr(0,6))});   // a round, full tree: leafy boughs from low on a short trunk right to the top
+  crown(tp,{nb:13,t0:.13,t1:.99,el:[-.05,.75],len:[2.3,3.6],lenT:t=>.7+.6*Math.sin(Math.min(1,t*1.15)*3.1416),br:.42,lift:.1,wig:.06,up:.35,nbr:4,ntw:3,nlf:9,nbl:4,ls:.9,fs:1,layer:0});roots(tp,5,1);mound(tp,1.7)}
+ else if(kind===8){H=rr(10,13);const r0=rr(.3,.4);const tp=TP=trunkPts(H,r0,.05,.02,16);tube(mb,tp,12,0,.22,{uRep:3,flare:FL=flare(.9,5,rr(0,6))});   // a tall tree clothed in leaf clumps from near the ground up, widest low down
+  crown(tp,{nb:15,t0:.1,t1:.99,el:[-.1,.5],len:[2.2,3.4],lenT:t=>1.3-t*.85,br:.4,lift:.08,wig:.05,up:.3,nbr:4,ntw:3,nlf:9,nbl:4,ls:.85,fs:1,layer:6});roots(tp,5,1);mound(tp,1.7)}
  else if(kind===0){H=rr(15,21);const r0=rr(.7,1.05);const tp=TP=trunkPts(H,r0,r0*.38,.02,18);tube(mb,tp,16,0,.16,{uRep:5,flare:FL=flare(1.5,6,rr(0,6))});
   crown(tp,{nb:8,t0:.58,t1:.99,el:[.15,.7],len:[3.6,6.2],br:.4,lift:.16,wig:.06,up:.4,nbr:4,ntw:3,nlf:9,nbl:4,ls:1.05,fs:1.15,layer:6});
   for(let b=0;b<5;b++){const y=rr(.8,5),an=rr(0,6.28),o=at(tp,(y+.6)/(H+.6));const c=[o.p[0]+Math.cos(an)*o.r*.92,y,o.p[2]+Math.sin(an)*o.r*.92];const w=rr(.25,.5);  // shelf fungus as a small bracket
