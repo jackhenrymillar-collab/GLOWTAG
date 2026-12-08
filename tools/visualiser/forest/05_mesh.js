@@ -216,13 +216,13 @@ function bracketMesh(kind){const mb=new MB();const XF=(tilt,off)=>{const c=Math.
  return mb.build()}
 
 // real ivy: stems that creep up one tree's trunk and carry leaf cards. style 0 few big lobed leaves, 1 a dense mat, 2 a spiral climber
-function ivyMesh(m,seed,style){const R=rng(seed*977+style*31+11),rr=(a,b)=>a+(b-a)*R(),mb=new MB();
+function ivyMesh(m,seed,style,ng){const R=rng(seed*977+style*31+11),rr=(a,b)=>a+(b-a)*R(),mb=new MB();
  const P=(y,an,off)=>{const t=m.trunk(y,an),r=t[2]+off;return[t[0]-Math.cos(an)*r,y,t[1]+Math.sin(an)*r]};
- const top=Math.min(m.H*.7,[rr(4,7.5),rr(3,6.5),rr(5,9)][style]),shape=style===1?1:style===0?(R()<.5?2:0):(R()<.5?1:0);
+ const top=ng?[rr(6,11),rr(5,9),rr(8,14)][style]:Math.min(m.H*.7,[rr(4,7.5),rr(3,6.5),rr(5,9)][style]),shape=style===1?1:style===0?(R()<.5?2:0):(R()<.5?1:0);
  const lsize=()=>style===0?rr(.2,.36):style===1?rr(.09,.2):rr(.12,.25);
  const leaf=(y,an,size)=>{if(y<.05||y>top+.3)return;const N=[-Math.cos(an),0,Math.sin(an)],T=[Math.sin(an),0,Math.cos(an)],ph=-1.5708+rr(-1.35,1.35),c=Math.cos(ph),sn=Math.sin(ph);
   const lift=rr(.15,.5),ay=[(T[0]*c+N[0]*lift)*size,sn*size,(T[2]*c+N[2]*lift)*size],ax=[-T[0]*sn*size*.95,c*size*.95,-T[2]*sn*size*.95];
-  const b=P(y,an,rr(.02,.06));card(mb,[b[0]-ay[0]*.25,b[1]-ay[1]*.25,b[2]-ay[2]*.25],ax,ay,shape,v3.norm([N[0],.45,N[2]]),0,rr(.6,1),17)};
+  const b=P(y,an,rr(.02,.06));card(mb,[b[0]-ay[0]*.25,b[1]-ay[1]*.25,b[2]-ay[2]*.25],ax,ay,ng?shape+4:shape,v3.norm([N[0],.45,N[2]]),0,rr(.6,1),17)};
  const stem=(y0,an0,len,r0,depth,th0)=>{const pts=[];let y=y0,an=an0,th=th0;const n=Math.ceil(len/.14),bias=depth?th0:style===2?rr(.35,.75)*(R()<.5?-1:1):rr(-.12,.12);
   for(let k=0;k<=n&&y<top&&y>-.2;k++){const u=k/n,tr=Math.max(.06,m.trunk(y,an)[2]);pts.push({p:P(y,an,.012),r:mix(r0,r0*.3,u)});
    const nl=style===1?3:style===0?(k%2):1+(R()<.4?1:0),sp=style===1?.3:.09;for(let q=0;q<nl;q++)leaf(y+rr(-.07,.07),an+rr(-sp,sp)/tr,lsize()*(1-.35*u));

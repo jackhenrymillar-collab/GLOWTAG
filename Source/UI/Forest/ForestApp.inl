@@ -41,7 +41,7 @@ void applyWorld()
 {
     const float* F = FORMS[form].f;
     WP.hills = V.hills * F[5]; WP.mounds = V.mounds; WP.wind = V.wind; WP.wfreq = std::min (1.0, V.wfreq + std::max (0.0, (D) F[4])); WP.wmix = V.wmix; WP.wbig = V.wbig; WP.theme = V.ptheme;
-    WQ.mh = V.mheight < .5 ? .5 + V.mheight : 1 + (V.mheight - .5) * 2.4; WQ.th = V.theight < .5 ? .6 + V.theight * .8 : 1 + (V.theight - .5) * 1.6; WQ.size = (.45 + V.size * 1.1) * F[2]; WQ.sizevar = V.sizevar; WP.plen = V.plen; WP.lm = V.lm; WP.place = placeLock; WP.ench = form == 5 ? 1 : 0; { const float cw[8] = { V.capw0, V.capw1, V.capw2, V.capw3, V.capw4, V.capw5, V.capw6, V.capw7 }; for (int k = 0; k < 8; ++k) WQ.capw[k] = cw[k]; } WP.tmush = V.tmush; WP.clog = V.logs > 0 ? V.clog : 0;
+    WQ.mh = V.mheight < .5 ? .5 + V.mheight : 1 + (V.mheight - .5) * 2.4; WQ.th = V.theight < .5 ? .6 + V.theight * .8 : 1 + (V.theight - .5) * 1.6; WQ.size = (.45 + V.size * 1.1) * F[2]; WQ.sizeMax = 1.55 * F[2]; WQ.sizevar = V.sizevar; WP.plen = V.plen; WP.lm = V.lm; WP.place = placeLock; WP.ench = form == 5 ? 1 : 0; { const float cw[8] = { V.capw0, V.capw1, V.capw2, V.capw3, V.capw4, V.capw5, V.capw6, V.capw7 }; for (int k = 0; k < 8; ++k) WQ.capw[k] = cw[k]; } WP.tmush = V.tmush; WP.clog = V.logs > 0 ? V.clog : 0;
     WP.treeD = std::min (1.0, V.trees * 1.25 * F[1]); WP.wpick = wpick; WQ.cap = capKind; WQ.tree = treeKind;
     clearChunks(); W.hasGy = false;
 }
@@ -95,7 +95,7 @@ void tick (D dt, D lo, D mi, D hi, D hit)
 struct Env
 {
     V3 moonD, moonC, skyA, skyB, ambSky, ambGnd, fogC, fogC2, shaftC;
-    D fest = 0, vil = 0, show = 0, pond = 0, pondH = 0, fogD, mistD, capDark, capGlow, exposure, neon, spotK, hue, spread, sat, sway, waveAmt, hiAmt, glowAmt, lightDens, flowerGlow, bloomK;
+    D fest = 0, vil = 0, show = 0, pond = 0, pondH = 0, tw = 0, twA = 0, twB = 0, fogD, mistD, capDark, capGlow, exposure, neon, spotK, hue, spread, sat, sway, waveAmt, hiAmt, glowAmt, lightDens, flowerGlow, bloomK;
     float mus[4]; std::vector<float> dens;
 };
 Env ENV()
@@ -128,7 +128,8 @@ Env ENV()
     E.moonC = sc (L.moon, mk * .5 * (.35 + .65 * amb)); E.skyA = sc (L.skyA, amb * 1.6 * twD); E.skyB = sc (L.skyB, amb * 1.4 * twD); E.ambSky = sc (L.ambS, amb * 3.2 * lfD); E.ambGnd = sc (L.ambG, amb * 3.2 * lfD);
     E.fogC = sc (L.fog, amb * 1.3 * pe.haze * twD); E.fogC2 = sc (L.fog2, amb * 1.3 * pe.haze); for (size_t i = 0; i < 3; ++i) { E.fogC[i] *= pe.ft[i]; E.fogC2[i] *= pe.ft[i]; }
     E.shaftC = sc (L.shaft, mk * .5 * pe.haze);
-    E.fogD = (.0035 + V.fog * V.fog * .075) * pe.fog; E.fest = std::max (placeW (W.cz + 8, 14) * (1 - .8 * drW (W.cz + 8)) * (1 - .88 * flfW (W.cz + 8)), (D) V.cmist); E.vil = placeW (W.cz + 8, 7); E.show = fshow (W.cz); E.pond = flzW (W.cz); E.pondH = flzHue ((int) std::floor ((W.cz + 6) / SEG)); E.mistD = V.gmist * V.gmist * .22 * pe.mist * (1 - E.fest); E.capDark = L.capDark; E.capGlow = (1 - L.capDark) * .5; E.exposure = L.exp; E.neon = L.neon; E.spotK = L.spotK;
+    E.tw = ftwW (W.cz + 8); E.twA = 0; E.twB = 0; if (WP.pgeo) { const int s0 = (int) std::floor (W.cz / SEG); for (int s = s0 - 3; s <= s0 + 3; ++s) if (ftwSeg (s)) { E.twA = s * SEG + 6; E.twB = s * SEG + 3 * SEG - 6; break; } }
+    E.fogD = (.0035 + V.fog * V.fog * .075) * pe.fog * (1 + 1.5 * E.tw); E.fest = std::max (placeW (W.cz + 8, 14) * (1 - .8 * drW (W.cz + 8)) * (1 - .88 * flfW (W.cz + 8)), (D) V.cmist); E.vil = placeW (W.cz + 8, 7); E.show = fshow (W.cz); E.pond = flzW (W.cz); E.pondH = flzHue ((int) std::floor ((W.cz + 6) / SEG)); E.mistD = V.gmist * V.gmist * .22 * pe.mist * (1 - E.fest); E.capDark = L.capDark; E.capGlow = (1 - L.capDark) * .5; E.exposure = L.exp; E.neon = L.neon; E.spotK = L.spotK;
     E.hue = (L.hue + V.hue - .5) + W.hueK + W.drift; E.spread = V.spread; E.sat = V.sat; E.sway = V.sway * 1.6 * (1 + mu * V.mmid * M.mi * 2.5); E.waveAmt = mu * V.mhit * .12;
     for (int k = 0; k < 4; ++k) { const int src = MG[k]; const D e = src == 1 ? M.eLo : src == 2 ? M.mi : src == 3 ? M.eHi : src == 4 ? M.swell : 0; E.mus[k] = (float) (1 + (src == 0 ? 0 : mu * V.mglow * 2.4 * e)); }
     E.hiAmt = mu * V.mhigh; E.glowAmt = .55 + V.gill * .9; E.lightDens = dm * md; E.flowerGlow = V.gflower * 2.2; E.bloomK = 1;

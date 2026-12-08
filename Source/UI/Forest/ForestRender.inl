@@ -395,7 +395,7 @@ void draw (int w, int h)
     auto wv = [&]
     {
         float wvs[8], sk[Walk::NSH * 2]; for (int i = 0; i < 4; ++i) { wvs[i * 2] = (float) W.waves[i][0]; wvs[i * 2 + 1] = (float) W.waves[i][1]; } for (int i = 0; i < Walk::NSH; ++i) { sk[i * 2] = (float) W.sh[i][0]; sk[i * 2 + 1] = (float) W.sh[i][1]; }
-        UA ("uWv", wvs); U ("uWaveAmt", E.waveAmt); U ("uEmber", V.ember * 1.6); U ("uLantern", V.lantern * 1.5); U ("uFestY", CAM.ground); UA ("uMus", E.mus); U ("uMusG", E.mus[3]); U ("uCreat", 1); U ("uGGrass", V.ggrass); U ("uRoots", V.roots * 1.6);
+        UA ("uWv", wvs); U ("uWaveAmt", E.waveAmt); U ("uEmber", V.ember * 1.6); U ("uLantern", V.lantern * 1.5); U ("uFestY", CAM.ground); UA ("uMus", E.mus); U ("uMusG", E.mus[3]); U ("uCreat", 1); U ("uGGrass", V.ggrass); U ("uTwA", E.twA); U ("uTwB", E.twB); U ("uRoots", V.roots * 1.6);
         U ("uIvy", V.ivy); U ("uVines", .4 + V.vines); U ("uVineCol", V.vinecol); U ("uIvyD", V.ivyd * 1.25); U ("uT", t); UA ("uSk", sk);
         U ("uPu", { .25 + V.pbs * V.pbs * 5, V.pbd * .92, V.pdim * .9, shockSpeed (V.pspd) * (.04 + V.ptail * V.ptail * 5.84) }); U ("uPM", { (D) PMV[0], (D) PMV[1], (D) PMV[2], (D) PMV[3] }); U ("uPE", PMV[4]); U ("uBeat", W.beat); U ("uStartle", W.startle);
     };
@@ -493,7 +493,7 @@ void draw (int w, int h)
         target (R.fSB); use (PR.blur); UT ("uS", R.sA.id); U ("uDir", { 1.0 / R.sA.w, 0 }); fsq(); target (R.fSA); use (PR.blur); UT ("uS", R.sB.id); U ("uDir", { 0, 1.0 / R.sA.h }); fsq();
     }
     target (R.fScene); use (PR.atmo); U ("uPondL", rays ? E.pond : 0); U ("uPondH", E.pondH); U ("uLzK", V.lantern * 0); UT ("uLit", R.lit.id); UT ("uShaftT", R.sA.id); UT ("uSoft", R.up[3].id); U ("uFogC", E.fogC); U ("uFogC2", E.fogC2); U ("uShaftC", E.shaftC); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground);
-    U ("uShaft", rays && Q.shadow ? V.shafts * 2 : 0); U ("uWMist", rays ? V.wmist * 1.6 : 0); U ("uFest", rays ? E.fest * (1 + E.show * 1.8) : 0); U ("uBack", V.back * 1.6); G (w, h); SK(); pal(); fsq();
+    U ("uShaft", rays && Q.shadow ? V.shafts * 2 : 0); U ("uWMist", rays ? V.wmist * 1.6 : 0); U ("uFest", rays ? E.fest * (1 + E.show * 1.8) : 0); U ("uBack", std::min (1.0, V.back + .4 * E.tw) * 1.6); G (w, h); SK(); pal(); fsq();
     // spores and fireflies
     glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); glBindVertexArray (emptyVAO);
     use (PR.part); UT ("uSoft", R.up[3].id); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); U ("uPx", h / (2 * std::tan (fov / 2))); U ("uHi", M.hi); U ("uHiAmt", E.hiAmt); U ("uDrift", .3 + V.sporedrift * 3); U ("uSize", .5 + V.sporesz * 2.2); U ("uStartle", W.startle); pal();
