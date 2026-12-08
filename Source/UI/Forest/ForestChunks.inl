@@ -922,7 +922,7 @@ ChunkP buildChunk (int cx, int cz)
                     const auto o = O (sd, 2.7 + ih (zi, e, 1861) * 2.3, ih (zi, e, 1862) - .5); const D hh = height (o[0], o[1]);
                     if (H_wd > .3)
                     {
-                        const int bl = (int) std::floor ((zi + e * 2) / 4.0); const bool pick = ih (bl, e, 1871) < .85 && (zi + e * 2) - bl * 4 == (int) std::floor (ih (bl, e, 1870) * 4) % 4; const D pk = pick ? .3 + ih (zi, e, 1864) * .7 : ih (zi, e, 1864), sc = std::max (pick ? 1.05 : 0.0, .6 + std::pow (ih (zi, e, 1865), 1.5) * 1.25); const bool lf = pk >= .62; const int nm = pk < .24 ? FPALM0 : pk < .46 ? FPALM1 : FTFERN;
+                        const int bl = (int) std::floor ((zi + e * 4) / 8.0); const bool pick = ih (bl, e, 1871) < .85 && (zi + e * 4) - bl * 8 == (int) std::floor (ih (bl, e, 1870) * 8) % 8; const D pk = pick ? .3 + ih (zi, e, 1864) * .7 : ih (zi, e, 1864), sc = std::max (pick ? 1.05 : 0.0, .6 + std::pow (ih (zi, e, 1865), 1.5) * 1.25); const bool lf = pk >= .62; const int nm = pk < .24 ? FPALM0 : pk < .46 ? FPALM1 : FTFERN;
                         if (lf) TREE (o[0], o[1], 7, sc * .42, 90 + e); else PUSH (TI.f2[nm], { o[0], hh - .05, o[1], sc, yw + (sd > 0 ? 3.14159 : 0) + (ih (zi, e, 1866) - .5) * 1.6, 1, 0, 0, .015 + ih (zi, e, 1867) * .03, ih (zi, e, 1868), 0, .42 + ih (zi, e, 1869) * .2 });
                         if (pick) { const D sx = o[0] - sd * .34 * cy, sz = o[1] + sd * .34 * sy; PUSH (TI.fspot, { sx, height (sx, sz), sz, .8, 0, 1, h, 1, 0, 0, 0, 0 }); LT ({ sx, hh + .25, sz, 8 + 5.5 * sc, 11 + h * .999, 6, 0, .1 }); }
                     }
