@@ -143,7 +143,7 @@ D fshow (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; 
 D fhue (int k, int n)
 {
     static const D FH1[7] = { .33, .6, 0, .1, .78, .5, .9 }, FH2[3][2] = { { 0, .62 }, { .33, .85 }, { .1, .6 } };
-    if (fleafK (k)) { static const D FLH[6] = { 0, .8, .33, .04, .88, .62 }; return FLH[(int) std::floor (ih (k, n, 1821) * 6) % 6]; }
+    if (fleafK (k)) { static const D FLH[6] = { 0, .333, .66, .15, 0, .66 }; return FLH[(int) std::floor (ih (k, n, 1821) * 6) % 6]; }
     if (fimmK (k)) { const int s = (int) std::floor ((k * 12 + 6) / (D) SEG); return ih (s, 6, 1750) < .6 ? FH1[(int) std::floor (ih (s, 7, 1750) * 7) % 7] : FH2[(int) std::floor (ih (s, 8, 1750) * 3) % 3][n & 1]; }
     const int g = (int) std::floor (k / 3.0); const D h = ih (g, 3, 1505); const int m = fkind (k) == 13 ? 2 : WP.theme > .25 ? (h < .3 ? 1 : h < .45 ? 2 : 0) : 0;
     if (m == 1) return FH1[(int) std::floor (ih (g, 4, 1505) * 7) % 7];

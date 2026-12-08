@@ -60,7 +60,7 @@ const PLACES=[
  {n:'boardwalk',th:[.45,.35],ft:[.85,1.1,.95],bk:.6,haze:.6,tree:1.3,mush:.9,fern:1.5,shrub:1,grass:1.3,flower:.8,rock:.7,log:.8,ms:.9,rs:1,tk:[.15,.1,.25,.35,.1,.03,.02],fog:.8,mist:1.2,moon:1,moss:.7}];const NP=10,NPA=PLACES.length;
 // the festival is set out in sections of 12 m, each one kind of display with its own pair of colours
 const FHP=[[.62,.78],[.36,.47],[.9,.97],[.08,0],[.78,.36],[.6,.07],[.5,.85],[.12,.55]];
-const fimmSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)<.5,fimmK=k=>fimmSeg(Math.floor((k*12+6)/SEG)),fleafSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)>=.5&&ih(s,5,1750)<.75,fleafK=k=>fleafSeg(Math.floor((k*12+6)/SEG)),FLH=[0,.8,.33,.04,.88,.62],fpn=z=>{const s=Math.floor(z/SEG);if(!fleafSeg(s))return 1;const zl=z-s*SEG;return 1-.36*sstep(0,5,zl)*(1-sstep(SEG-5,SEG,zl))};   // the leafy trail's path is narrower
+const fimmSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)<.5,fimmK=k=>fimmSeg(Math.floor((k*12+6)/SEG)),fleafSeg=s=>festSeg(s)&&!flakeSeg(s)&&!flakeSeg(s-1)&&(s&1)===1&&ih(s,5,1750)>=.5&&ih(s,5,1750)<.75,fleafK=k=>fleafSeg(Math.floor((k*12+6)/SEG)),FLH=[0,.333,.66,.15,0,.66],fpn=z=>{const s=Math.floor(z/SEG);if(!fleafSeg(s))return 1;const zl=z-s*SEG;return 1-.36*sstep(0,5,zl)*(1-sstep(SEG-5,SEG,zl))};   // the leafy trail's path is narrower
 
 const fkind=k=>fleafK(k)?14:fimmK(k)?(k%2?13:0):(k*5+Math.floor(ih(Math.floor(k/28),1,1500)*14))%14;   // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
 // runs of three sections share a theme when Place colours is up: one colour only, or two; the hanging lights walk is always two
