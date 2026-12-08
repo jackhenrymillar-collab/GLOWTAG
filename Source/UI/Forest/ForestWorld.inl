@@ -18,7 +18,7 @@ D fmound (D x, D z)
 {
     const D f = placeW (z, 14); if (f <= 0) return 0;
     const int s = (int) std::floor (z / SEG), sL = flakeSeg (s) ? s : flakeSeg (s - 1) ? s - 1 : -1; const D sdF = sL >= 0 ? (ih (sL + 7000, 3, 1701) < .5 ? 1 : -1) : s % 2 ? -1 : 1, X = x - path (z), zl = z - s * SEG; const bool im = fimmSeg (s), cross = sL < 0 && (ih (s, 38, 77) < .45 || fcpSeg (s) || fdrSeg (s));
-    const D one = cross ? (fisSeg (s) ? sstep (50, 60, std::abs (X)) : sstep (26, 36, std::abs (X))) : std::max (sstep (4, 14, X * sdF), sstep (36, 46, -X * sdF)), a = fisAt (s) >= 0 ? mix (sstep (4, 14, std::abs (X)), sstep (62, 72, std::abs (X)), sstep (2, 8, fisAt (s) == s ? zl : SEG - zl)) : (fdrA (s) || fdrSeg (s)) ? mix (sstep (4, 14, std::abs (X)), sstep (36, 48, std::abs (X)), sstep (2, 8, fdrA (s) ? zl : SEG - zl)) : mix (sstep (4, 14, std::abs (X)), one, sstep (2, 8, std::min (zl, SEG - zl))), n0 = vnoise (x * .04, z * .04, 61), n = im ? .42 + .58 * n0 : n0;
+    const D one = cross ? (fisSeg (s) ? sstep (50, 60, std::abs (X)) : sstep (26, 36, std::abs (X))) : std::max (sstep (4, 14, X * sdF), sstep (36, 46, -X * sdF)), a = fisAt (s) >= 0 ? mix (sstep (4, 14, std::abs (X)), sstep (92, 102, std::abs (X)), sstep (2, 8, fisAt (s) == s ? zl : SEG - zl)) : (fdrA (s) || fdrSeg (s)) ? mix (sstep (4, 14, std::abs (X)), sstep (36, 48, std::abs (X)), sstep (2, 8, fdrA (s) ? zl : SEG - zl)) : mix (sstep (4, 14, std::abs (X)), one, sstep (2, 8, std::min (zl, SEG - zl))), n0 = vnoise (x * .04, z * .04, 61), n = im ? .42 + .58 * n0 : n0;
     return f * (im ? sstep (3.4, 11, std::abs (X)) : a) * n * std::sqrt (n) * 10 * .95;
 }
 // the village: its way swings round its ponds and rolls over low hills; hills and gullies lie a few metres off the way, so some houses stand high and others sit down in a hollow
@@ -232,8 +232,8 @@ bool flakeSeg (int s) { return s >= 3 && s % 4 == 2 && festSeg (s) && festSeg (s
 bool fdrRaw (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ih (s, 5, 1750) >= .75; }
 bool fisSeg (int s) { return s % 2 == 0 && festSeg (s) && festSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && ! fdrRaw (s - 1) && (ih (s, 39, 77) < .7 ? ih (s, 40, 77) >= .5 && ih (s, 42, 77) < .65 : ih (s, 42, 77) < .5); }
 int fisAt (int s) { return fisSeg (s) ? s : fisSeg (s - 1) ? s - 1 : -1; }
-D fisT (D z) { const int s = fisAt ((int) std::floor (z / SEG)); if (s < 0) return 0; const D zl = z - s * SEG; return 4.2 * std::sin (zl / SEG * 18.849556) * sstep (3, 10, zl) * (1 - sstep (2 * SEG - 10, 2 * SEG - 3, zl)); }
-bool isC (D x, D z) { const int s = fisAt ((int) std::floor (z / SEG)); if (s < 0) return false; const D zl = z - s * SEG; return zl > 4 && zl < 2 * SEG - 4 && std::abs (x - path (z)) < 60; }
+D fisT (D z) { const int s = fisAt ((int) std::floor (z / SEG)); if (s < 0) return 0; const D zl = z - s * SEG; return 6 * std::sin (zl * .08415) * sstep (3, 10, zl) * (1 - sstep (2 * SEG - 10, 2 * SEG - 3, zl)); }
+bool isC (D x, D z) { const int s = fisAt ((int) std::floor (z / SEG)); if (s < 0) return false; const D zl = z - s * SEG; return zl > 4 && zl < 2 * SEG - 4 && std::abs (x - path (z)) < 90; }
 bool flzSeg (int s) { return fcpSeg (s) && ih (s, 39, 77) < .7 && ih (s, 40, 77) < .5; }       // the laser pond: a many-armed pond in thick moving mist, fans of lasers of one deep colour all round it
 D flzHue (int s) { static const D H[3] = { 0, .33, .64 }; return H[(int) std::floor (ih (s, 41, 77) * 3) % 3]; }
 bool fcpSeg (int s) { return fisSeg (s) || (festSeg (s) && ! fdrSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && s % 2 == 0 && ! fisSeg (s - 1) && ih (s, 39, 77) < .7); }
@@ -370,15 +370,15 @@ WaterP waterSeg (int s)
             // the path swings out round the pond and back, so the pond is seen from its end, along its side and from behind
             const bool cp = fcpSeg (s), cross = cp || r (38) < .45; w.cp = cp;   // 45% of ponds lie across the path, so the boardwalk runs over the middle
             const bool isd = cp && fisSeg (s); w.isd = isd;
-            const D sdF = s % 2 ? -1 : 1, rz = isd ? 46 : std::min (17 + r (5) * 4, (SEG / 2.0 - 2) / 1.3), rx = isd ? 54 : (11 + r (6) * 3.5) * (cp ? 1.5 : 1.2 + r (37) * .22), c0 = isd ? fweave (zc) : cross ? fweave (zc) + sdF * rx * .12 : fweave (zc) - sdF * (rx + 3.9), bz = zc + (r (7) - .5) * rz * .9, iz = zc + rz * (r (34) < .5 ? -1 : 1) * (.35 + r (35) * .3);
+            const D sdF = s % 2 ? -1 : 1, rz = isd ? 50 : std::min (17 + r (5) * 4, (SEG / 2.0 - 2) / 1.3), rx = isd ? 84 : (11 + r (6) * 3.5) * (cp ? 1.5 : 1.2 + r (37) * .22), c0 = isd ? fweave (zc) : cross ? fweave (zc) + sdF * rx * .12 : fweave (zc) - sdF * (rx + 3.9), bz = zc + (r (7) - .5) * rz * .9, iz = zc + rz * (r (34) < .5 ? -1 : 1) * (.35 + r (35) * .3);
             std::vector<V3> isl { { c0 - fweave (iz) + sdF * rx * (r (33) - .4) * .5, iz, 1.8 + r (36) * 1.2 } };
             if (cp) isl.clear();
             std::vector<std::array<D, 8>> isl2;
             if (isd)
             {
-                for (int k = 0; k < 4; ++k) { const D rr = 6 + ih (s, k, 2261) * 2.5; isl2.push_back ({ (k % 2 ? 1 : -1) * (1.7 * rr + 5 + ih (s, k, 2262) * 14), zc + ((k + .5) / 4.0 - .5) * 2 * rz * .7, rr, .8 + ih (s, k, 2263) * .4, 2 + std::floor (ih (s, k, 2264) * 3), .08 + ih (s, k, 2265) * .12, ih (s, k, 2266) * 6.28, 1 }); }
-                for (int k = 1; k < 11; ++k) { const D rr = 1.3 + ih (s, k, 2211) * .9; isl2.push_back ({ (k % 2 ? 1 : -1) * (1.7 * rr + 1.8 + ih (s, k, 2212)), s * SEG + 4.667 + 9.333 * k, rr, .75 + ih (s, k, 2213) * .65, 2 + std::floor (ih (s, k, 2214) * 3), .08 + ih (s, k, 2215) * .14, ih (s, k, 2216) * 6.28 }); }
-                for (int k = 0; k < 34; ++k) { const D h = ih (s, k, 2221), rr = 1.2 + h * h * 2.8; isl2.push_back ({ (k % 2 ? 1 : -1) * (1.7 * rr + 2.4 + ih (s, k, 2222) * (k < 6 ? 7 : 46)), zc + (ih (s, k, 2223) - .5) * 2 * rz * .85, rr, .75 + ih (s, k, 2224) * .65, 2 + std::floor (ih (s, k, 2225) * 3), .08 + ih (s, k, 2226) * .14, ih (s, k, 2227) * 6.28 }); }
+                for (int k = 0; k < 4; ++k) { const D rr = 6 + ih (s, k, 2261) * 2.5; isl2.push_back ({ (k % 2 ? 1 : -1) * (1.7 * rr + 7 + ih (s, k, 2262) * 30), zc + ((k + .5) / 4.0 - .5) * 2 * rz * .7, rr, .8 + ih (s, k, 2263) * .4, 2 + std::floor (ih (s, k, 2264) * 3), .08 + ih (s, k, 2265) * .12, ih (s, k, 2266) * 6.28, 1 }); }
+                for (int k = 0; k < 3; ++k) { const D rr = 2.4 + ih (s, k, 2211) * 1.4; isl2.push_back ({ (k % 2 ? 1 : -1) * (1.7 * rr + 3.6 + ih (s, k, 2212)), s * SEG + 18.667 + 37.333 * k, rr, .75 + ih (s, k, 2213) * .65, 2 + std::floor (ih (s, k, 2214) * 3), .08 + ih (s, k, 2215) * .14, ih (s, k, 2216) * 6.28 }); }
+                for (int k = 0; k < 46; ++k) { const D h = ih (s, k, 2221), rr = 1.2 + h * h * 2.8; isl2.push_back ({ (k % 2 ? 1 : -1) * (1.7 * rr + 4.5 + ih (s, k, 2222) * (k < 8 ? 10 : 70)), zc + (ih (s, k, 2223) - .5) * 2 * rz * .85, rr, .75 + ih (s, k, 2224) * .65, 2 + std::floor (ih (s, k, 2225) * 3), .08 + ih (s, k, 2226) * .14, ih (s, k, 2227) * 6.28 }); }
             }
             w.isl2 = isl2;
             const bool lz = cp && flzSeg (s); std::vector<std::array<D, 4>> cov; w.lz = lz;
