@@ -455,18 +455,21 @@ void draw (int w, int h)
         glEnable (GL_CULL_FACE); glCullFace (GL_BACK); glBindVertexArray (lightVAO); glDrawArraysInstanced (GL_TRIANGLES, 0, 36, lightCount); glDisable (GL_CULL_FACE); glDisable (GL_BLEND);
     }
     // water: mirrors what is on screen, shows the floor beneath
+    float la[48] = {}, lb[48] = {}; size_t lzn = 0;
+    {       // the laser fans nearest the camera, for their mirror image in the water and their sheets of lit mist
+        std::vector<std::pair<D, const float*>> L; const size_t ft = (size_t) TI.f2[FLFAN];
+        for (auto& kv : chunks) { const auto& p = kv.second->inst[ft]; for (size_t i = 0; i + 12 <= p.size(); i += 12) { const D dx = p[i] - CAM.pos[0], dz = p[i + 2] - CAM.pos[2]; L.push_back ({ dx * dx + dz * dz, &p[i] }); } }
+        std::sort (L.begin(), L.end(), [] (const auto& x, const auto& y) { return x.first < y.first; });
+        lzn = std::min<size_t> (12, L.size());
+        for (size_t k = 0; k < lzn; ++k) { const float* q = L[k].second; la[k * 4] = q[0]; la[k * 4 + 1] = q[1]; la[k * 4 + 2] = q[2]; la[k * 4 + 3] = q[4]; lb[k * 4] = q[6]; lb[k * 4 + 1] = q[8]; lb[k * 4 + 2] = q[9]; }
+    }
     if (! segs.empty())
     {
         glBindFramebuffer (GL_READ_FRAMEBUFFER, R.fLit.id); glBindFramebuffer (GL_DRAW_FRAMEBUFFER, R.fLit2.id); glBlitFramebuffer (0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
         target (R.fLit); glEnable (GL_BLEND); glBlendFunc (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         use (PR.water); U ("uVP", VP); U ("uPondL", E.pond); U ("uShow", E.pond);
-        {       // the laser fans nearest the camera, for their mirror image in the water
-            std::vector<std::pair<D, const float*>> L; const size_t ft = (size_t) TI.f2[FLFAN];
-            for (auto& kv : chunks) { const auto& p = kv.second->inst[ft]; for (size_t i = 0; i + 12 <= p.size(); i += 12) { const D dx = p[i] - CAM.pos[0], dz = p[i + 2] - CAM.pos[2]; L.push_back ({ dx * dx + dz * dz, &p[i] }); } }
-            std::sort (L.begin(), L.end(), [] (const auto& x, const auto& y) { return x.first < y.first; });
-            float la[48] = {}, lb[48] = {}; const size_t n = std::min<size_t> (12, L.size());
-            for (size_t k = 0; k < n; ++k) { const float* q = L[k].second; la[k * 4] = q[0]; la[k * 4 + 1] = q[1]; la[k * 4 + 2] = q[2]; la[k * 4 + 3] = q[4]; lb[k * 4] = q[6]; lb[k * 4 + 1] = q[8]; lb[k * 4 + 2] = q[9]; }
-            UA ("uLzA", la); UA ("uLzB", lb); U ("uLzN", (D) n); U ("uFestY", CAM.ground); U ("uLantern", V.lantern * 1.5);
+        {
+            UA ("uLzA", la); UA ("uLzB", lb); U ("uLzN", (D) lzn); U ("uFestY", CAM.ground); U ("uLantern", V.lantern * 1.5);
         } UT ("uLit", R.lit2.id); U ("uT", t); U ("uRefl", V.refl); U ("uRip", V.rip * 2.2 + .25); U ("uSsr", Q.ssr); U ("uWGlow", V.wglow * 1.6); U ("uCamZ", CAM.pos[2]); G (w, h); SK(); pal();
         for (auto& wp : segs)
         {
@@ -485,15 +488,15 @@ void draw (int w, int h)
     const bool rays = (Q.shadow && V.shafts > 0) || V.wmist > 0 || E.fest > 0;
     if (rays)
     {
-        target (R.fSA); use (PR.shaft); U ("uShow", E.pond); UT ("uSh", shTex.id); U ("uShM", shM); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground); U ("uShSteps", Q.shaftSteps); U ("uT", t); U ("uShOn", Q.shadow && V.shafts > 0 ? 1 : 0);
+        target (R.fSA); use (PR.shaft); UA ("uLzA", la); UA ("uLzB", lb); U ("uLzN", (D) lzn); U ("uPondL", E.pond); U ("uShow", E.pond); UT ("uSh", shTex.id); U ("uShM", shM); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground); U ("uShSteps", Q.shaftSteps); U ("uT", t); U ("uShOn", Q.shadow && V.shafts > 0 ? 1 : 0);
         G (R.sA.w, R.sA.h); UA ("uWB", WBu); UA ("uWL", WLu); U ("uWMist", V.wmist * 1.6); U ("uFest", E.fest * (1 + E.show * 1.8)); UT ("uWD", wdTex); fsq();
         target (R.fSB); use (PR.blur); UT ("uS", R.sA.id); U ("uDir", { 1.0 / R.sA.w, 0 }); fsq(); target (R.fSA); use (PR.blur); UT ("uS", R.sB.id); U ("uDir", { 0, 1.0 / R.sA.h }); fsq();
     }
-    target (R.fScene); use (PR.atmo); UT ("uLit", R.lit.id); UT ("uShaftT", R.sA.id); UT ("uSoft", R.up[3].id); U ("uFogC", E.fogC); U ("uFogC2", E.fogC2); U ("uShaftC", E.shaftC); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground);
+    target (R.fScene); use (PR.atmo); U ("uPondL", rays ? E.pond : 0); U ("uPondH", E.pondH); U ("uLzK", V.lantern * .6); UT ("uLit", R.lit.id); UT ("uShaftT", R.sA.id); UT ("uSoft", R.up[3].id); U ("uFogC", E.fogC); U ("uFogC2", E.fogC2); U ("uShaftC", E.shaftC); U ("uFogD", E.fogD); U ("uMistD", E.mistD); U ("uMistY", CAM.ground);
     U ("uShaft", rays && Q.shadow ? V.shafts * 2 : 0); U ("uWMist", rays ? V.wmist * 1.6 : 0); U ("uFest", rays ? E.fest * (1 + E.show * 1.8) : 0); U ("uBack", V.back * 1.6); G (w, h); SK(); pal(); fsq();
     // spores and fireflies
     glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); glBindVertexArray (emptyVAO);
-    use (PR.part); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); U ("uPx", h / (2 * std::tan (fov / 2))); U ("uHi", M.hi); U ("uHiAmt", E.hiAmt); U ("uDrift", .3 + V.sporedrift * 3); U ("uSize", .5 + V.sporesz * 2.2); U ("uStartle", W.startle); pal();
+    use (PR.part); UT ("uSoft", R.up[3].id); U ("uVP", VP); U ("uCam", CAM.pos); U ("uT", t); UT ("gD", R.gD.id); U ("uRes", { (D) w, (D) h }); U ("uPx", h / (2 * std::tan (fov / 2))); U ("uHi", M.hi); U ("uHiAmt", E.hiAmt); U ("uDrift", .3 + V.sporedrift * 3); U ("uSize", .5 + V.sporesz * 2.2); U ("uStartle", W.startle); pal();
     const D vk = 1 - .7 * E.vil;   // the village has fewer spores and fireflies
     U ("uKind", 0); U ("uCount", jsRound (V.spores * V.spores * 5200 * vk)); glDrawArrays (GL_POINTS, 0, 5200); U ("uKind", 3); U ("uCount", jsRound (V.leaves * 260)); glDrawArrays (GL_POINTS, 0, 260); U ("uKind", 1); U ("uCount", jsRound (V.flies * 170 * vk)); glDrawArrays (GL_POINTS, 0, 170);
     for (auto& wp : segs) { const Water& ws = *wp; if (ws.zc > CAM.pos[2] + 95) continue; U ("uKind", 2); U ("uCount", jsRound (V.fire * 300 * vk)); U ("uWat", { ws.xc, ws.wl, ws.zc, ws.pond ? std::max (ws.rx, ws.rz) * 1.1 : 7 }); glDrawArrays (GL_POINTS, 0, 300); if (ws.isd) { U ("uSwarm", 1); U ("uCount", jsRound (V.fire * 1100 * vk)); U ("uWat", { ws.xc, ws.wl, ws.zc, 60 }); glDrawArrays (GL_POINTS, 0, 1100); U ("uSwarm", 0); } }

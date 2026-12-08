@@ -138,7 +138,7 @@ bool fimmK (int k) { return fimmSeg ((int) std::floor ((k * 12 + 6) / (D) SEG));
 int fkind (int k) { return fleafK (k) ? 14 : fimmK (k) ? (k % 2 ? 13 : 0) : (k * 5 + (int) std::floor (ih (std::floor (k / 28.0), 1, 1500) * 14)) % 14; }      // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
 // how much of the festival's mist show is around z (0 to 1): thickens the cloud mist there
 D flzW (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 && flzSeg ((int) std::floor (q / SEG))) a += 1; } return a / 7.0; }
-D fshow (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 ) { const int kq = fkind ((int) std::floor (q / 12.0)); a += flzSeg ((int) std::floor (q / SEG)) ? .22 : kq == 11 ? 1 : kq == 14 ? .1 : 0; } } return a / 7.0; }
+D fshow (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 ) { const int kq = fkind ((int) std::floor (q / 12.0)); a += flzSeg ((int) std::floor (q / SEG)) ? .3 : kq == 11 ? 1 : kq == 14 ? .1 : 0; } } return a / 7.0; }
 // runs of three sections share a theme when Place colours is up: one colour only, or two; the hanging lights walk is always two
 D fhue (int k, int n)
 {
