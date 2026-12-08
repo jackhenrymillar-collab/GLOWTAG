@@ -304,7 +304,7 @@ function triP(mb,a,b,c,part,kind,hint){let n=v3.norm(v3.cross(v3.sub(b,a),v3.sub
 function ringP(mb,prof,S,part,kind,uRep,cx,cz){cx=cx||0;cz=cz||0;const base=mb.v.length/12,n=prof.length;for(let k=0;k<n;k++){const a=prof[Math.max(0,k-1)],b=prof[Math.min(n-1,k+1)];const dr=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dr,dy)||1,nr=dy/l,ny=-dr/l;
   for(let j=0;j<=S;j++){const t=j/S*6.28318,c=Math.cos(t),s=Math.sin(t);mb.vert([prof[k][0]*c+cx,prof[k][1],prof[k][0]*s+cz],[nr*c,ny,nr*s],j/S*uRep,prof[k][2],part,kind,0,1)}}
  for(let k=0;k<n-1;k++)for(let j=0;j<S;j++){const a=base+k*(S+1)+j;mb.quad(a,a+S+1,a+S+2,a+1)}}
-function bulbM(mb,c,r,part,e1,sw){const S=6,T=4,base=mb.v.length/12;for(let j=0;j<=T;j++){const ph=j/T*3.14159;for(let i=0;i<=S;i++){const a=i/S*6.28318,n=[Math.cos(a)*Math.sin(ph),Math.cos(ph),Math.sin(a)*Math.sin(ph)];mb.vert([c[0]+n[0]*r,c[1]+n[1]*r*1.35,c[2]+n[2]*r],n,i/S,j/T,part,e1,sw||0,1)}}
+function bulbM(mb,c,r,part,e1,sw){const S=6,T=4,base=mb.v.length/12;for(let j=0;j<=T;j++){const ph=j/T*3.14159;for(let i=0;i<=S;i++){const a=i/S*6.28318,n=[Math.cos(a)*Math.sin(ph),Math.cos(ph),Math.sin(a)*Math.sin(ph)];mb.vert([c[0]+n[0]*r,c[1]+n[1]*r*1.35,c[2]+n[2]*r],n,i/S,j/T,part,e1,sw||0,part===29&&e1<5?2:1)}}
  for(let j=0;j<T;j++)for(let i=0;i<S;i++){const a=base+j*(S+1)+i;mb.quad(a,a+S+1,a+S+2,a+1)}}
 function stringMesh(seed,Ls){const mb=new MB(),L=Ls||12,n=22,pts=[],sag=t=>-(Ls?1.5:3.4)*t*(1-t),sw=t=>Math.sin(t*3.14159)*.5;for(let k=0;k<=n;k++){const t=k/n;pts.push({p:[t*L,sag(t),0],r:.012})}
  const b0=mb.v.length;tube(mb,pts,3,25,1,{sway:sw});const cols=[0,.09,.33,.6,.85],nb=Ls?26:40;for(let k=0;k<nb;k++){const t=(k+.5)/nb;bulbM(mb,[t*L,sag(t)-.06,0],Ls?.024:.036,24,cols[(k*(seed+1)+seed)%5],sw(t))}return mb.build()}
