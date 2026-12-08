@@ -38,7 +38,7 @@ int ty (const std::string& n) const { auto f = typeIx.find (n); return f == type
 struct TypeIx
 {
     int m[8], mL[8], b[4], t[7][4], iv[7][4][2], grass[6], rock[4], plants[9], canopy[2], bough[2], cabin[11], paver[2], string[2], tarch[2], tvault[2], rarch, rcol[2], rblock, rwall, lbox, garch, bench, gvine[2], gvspan[2], topi[3], hedge, rhod[2], gstep, gwall, kerb, gclump[2], solar, rootarch[2], bpost, strs[2], lantern2, grassW[2], rockR[2];
-    int fern, shrub, log, stump, pad, lily, flower, lantern, bfly, moth, vine, arch, twig, cone, leafpile, proot, boat, plank, stone, frog, dfly, bat, lamppost, hlamp, tubel, bridge, bridgeA, pier, hollow, fmet[2], fneon[2], fwrap, ffib, fstake, fflwr, fspot, fpic[3], frope, ffount, flaser, f2[46];
+    int fern, shrub, log, stump, pad, lily, flower, lantern, bfly, moth, vine, arch, twig, cone, leafpile, proot, boat, plank, stone, frog, dfly, bat, lamppost, hlamp, tubel, bridge, bridgeA, pier, hollow, fmet[2], fneon[2], fwrap, ffib, fstake, fflwr, fspot, fpic[3], frope, ffount, flaser, f2[53];
 } TI;
 std::vector<int> catField; std::vector<D> catK;      // which of a place's amounts thins this kind, and by how much
 enum { cNone, cGrass, cMush, cFern, cShrub, cFlower, cRock, cLog };
@@ -46,7 +46,7 @@ static D placeAmount (const Place& p, int f) { switch (f) { case cGrass: return 
 const int PLANTK[NP][9] = { { 2, 1, 0, 1, 2, 1, 2, 1, 1 }, { 0, 0, 0, 1, 3, 2, 1, 1, 0 }, { 1, 5, 0, 0, 3, 1, 2, 0, 0 }, { 3, 0, 0, 3, 2, 0, 0, 5, 3 }, { 2, 2, 0, 0, 2, 0, 1, 1, 3 },
                             { 0, 1, 0, 1, 4, 3, 2, 0, 0 }, { 1, 0, 3, 4, 1, 0, 0, 1, 3 }, { 2, 3, 0, 0, 2, 1, 2, 0, 1 }, { 3, 1, 2, 2, 2, 0, 1, 3, 3 }, { 3, 0, 0, 1, 3, 2, 0, 4, 2 },
                             { 2, 3, 0, 0, 3, 2, 1, 1, 1 }, { 3, 0, 0, 1, 3, 1, 0, 4, 2 }, { 3, 1, 3, 3, 2, 0, 0, 3, 3 }, { 3, 3, 0, 0, 3, 0, 0, 1, 2 }, { 3, 1, 1, 1, 3, 0, 1, 3, 2 }, { 3, 1, 3, 2, 2, 0, 1, 3, 3 } };
-enum { BIVY, BIVY2, FLROPE, FLROPE2, FPERG, FNTREE0, FNTREE1, FNTREE2, FRING, FORB, FLOTUS, FPIC3, FPIC4, FPIC5, FPIC6, FBIRD, FPROJ, FBEAM, FPAV, FCOVER, FRAIL, FMOVE, FTUN0, FTUN1, FTUN2, VFENCE, VBARREL, VWOOD, VWELL, VFIRE, FSKY, FDRONE, FPALM0, FPALM1, FTFERN, FLFAN, FLT0, FLT1, FLT2, FTUN3, FTW0, FTW1, FTW2, FTWDECK, FTWPLAT, FTWLANT, NF2 };
+enum { BIVY, BIVY2, FLROPE, FLROPE2, FPERG, FNTREE0, FNTREE1, FNTREE2, FRING, FORB, FLOTUS, FPIC3, FPIC4, FPIC5, FPIC6, FBIRD, FPROJ, FBEAM, FPAV, FCOVER, FRAIL, FMOVE, FTUN0, FTUN1, FTUN2, VFENCE, VBARREL, VWOOD, VWELL, VFIRE, FSKY, FDRONE, FPALM0, FPALM1, FTFERN, FLFAN, FLT0, FLT1, FLT2, FTUN3, FTW0, FTW1, FTW2, FTW3, FTW4, FTW5, FTW6, FTW7, FTW8, FTW9, FTWDECK, FTWPLAT, FTWLANT, NF2 };
 struct MorePicks { int tree = 0, cap = 0; D size = 1, sizevar = .5, mh = 1, th = 1, capw[8] = { 1, 1, 1, 1, 1, 1, 1, 1 }; } WQ;
 // how tall trees stand at z: with places geometry on, the tallest by the great lakes
 D thAt (D z)
@@ -107,7 +107,7 @@ bool loadShapes (std::vector<uint8_t>&& bytes)
     TI.bpost = T ("bpost"); TI.lbox = T ("lbox"); TI.garch = T ("garch"); TI.bench = T ("bench"); TI.gvine[0] = T ("gvine"); TI.gvine[1] = T ("gvine2"); TI.gvspan[0] = T ("gvspan"); TI.gvspan[1] = T ("gvspan2"); TI.topi[0] = T ("topi0"); TI.topi[1] = T ("topi1"); TI.topi[2] = T ("topi2"); TI.hedge = T ("hedge"); TI.rhod[0] = T ("rhod"); TI.rhod[1] = T ("rhod2"); TI.gstep = T ("gstep"); TI.gwall = T ("gwall"); TI.kerb = T ("kerb"); TI.gclump[0] = T ("gclump"); TI.gclump[1] = T ("gclump2"); TI.solar = T ("solar"); TI.strs[0] = T ("strs"); TI.strs[1] = T ("strs2"); TI.lantern2 = T ("lantern"); TI.grassW[0] = T ("grass3"); TI.grassW[1] = T ("grass6"); TI.rockR[0] = T ("rock4"); TI.rockR[1] = T ("rock3");
     TI.fern = T ("fern"); TI.shrub = T ("shrub"); TI.log = T ("log"); TI.stump = T ("stump"); TI.pad = T ("pad"); TI.lily = T ("lily"); TI.flower = T ("flower"); TI.lantern = T ("lantern");
     TI.bfly = T ("bfly"); TI.moth = T ("moth"); TI.vine = T ("vine"); TI.arch = T ("arch"); TI.twig = T ("twig"); TI.cone = T ("cone"); TI.leafpile = T ("leafpile"); TI.proot = T ("proot");
-    { static const char* const F2N[NF2] = { "bivy", "bivy2", "flrope", "flrope2", "fperg", "fntree0", "fntree1", "fntree2", "fring", "forb", "flotus", "fpic3", "fpic4", "fpic5", "fpic6", "fbird", "fproj", "fbeam", "fpav", "fcover", "frail", "fmove", "ftun0", "ftun1", "ftun2", "vfence", "vbarrel", "vwood", "vwell", "vfire", "fsky", "fdrone", "fpalm0", "fpalm1", "ftfern", "flfan", "flt0", "flt1", "flt2", "ftun3", "ftw0", "ftw1", "ftw2", "ftwdeck", "ftwplat", "ftwlant" }; for (int k = 0; k < NF2; ++k) TI.f2[k] = T (F2N[k]); }
+    { static const char* const F2N[NF2] = { "bivy", "bivy2", "flrope", "flrope2", "fperg", "fntree0", "fntree1", "fntree2", "fring", "forb", "flotus", "fpic3", "fpic4", "fpic5", "fpic6", "fbird", "fproj", "fbeam", "fpav", "fcover", "frail", "fmove", "ftun0", "ftun1", "ftun2", "vfence", "vbarrel", "vwood", "vwell", "vfire", "fsky", "fdrone", "fpalm0", "fpalm1", "ftfern", "flfan", "flt0", "flt1", "flt2", "ftun3", "ftw0", "ftw1", "ftw2", "ftw3", "ftw4", "ftw5", "ftw6", "ftw7", "ftw8", "ftw9", "ftwdeck", "ftwplat", "ftwlant" }; for (int k = 0; k < NF2; ++k) TI.f2[k] = T (F2N[k]); }
     TI.fmet[0] = T ("fmet"); TI.fmet[1] = T ("fmet2"); TI.fneon[0] = T ("fneon"); TI.fneon[1] = T ("fneon2"); TI.fwrap = T ("fwrap"); TI.ffib = T ("ffib"); TI.fstake = T ("fstake"); TI.fflwr = T ("fflwr"); TI.fspot = T ("fspot"); TI.fpic[0] = T ("fpic0"); TI.fpic[1] = T ("fpic1"); TI.fpic[2] = T ("fpic2"); TI.frope = T ("frope"); TI.ffount = T ("ffount"); TI.flaser = T ("flaser");
     TI.boat = T ("boat"); TI.plank = T ("plank"); TI.stone = T ("stone"); TI.frog = T ("frog"); TI.dfly = T ("dfly"); TI.bat = T ("bat"); TI.lamppost = T ("lamppost"); TI.hlamp = T ("hlamp");
     TI.tubel = T ("tubel"); TI.bridge = T ("bridge"); TI.bridgeA = T ("bridgeA"); TI.pier = T ("pier"); TI.hollow = T ("hollow");
@@ -876,19 +876,21 @@ ChunkP buildChunk (int cx, int cz)
                     if (pl)
                     {
                         const auto o = O (ps, 1.8); const D ty = height (o[0], o[1]);
-                        PUSH (TI.f2[FTW0 + (zl >> 4) % 2], { o[0], ty - .1, o[1], 1.2 * th, ih (zi, 6, 2302) * 6.28, 1, 0, 0, 0, 0, 0, .9 }); PUSH (TI.f2[FTWPLAT], { o[0], dk - .03, o[1], 1, yw + (ps > 0 ? 0 : 3.14159), 1, 0, 0, 0, h1, 0, .85 }); LT ({ o[0] - ps * .75 * cy, dk + .25, o[1] + ps * .75 * sy, 13, 11.08, 2.6, 0, .1 });
+                        PUSH (TI.f2[FTW0 + (zl >> 4) % 4], { o[0], ty - .1, o[1], 1.2 * th, ih (zi, 6, 2302) * 6.28, 1, 9, 0, 0, 0, 0, .9 }); PUSH (TI.f2[FTWPLAT], { o[0], dk - .03, o[1], 1, yw + (ps > 0 ? 0 : 3.14159), 1, 0, 0, 0, h1, 0, .85 }); LT ({ o[0] - ps * .75 * cy, dk + .25, o[1] + ps * .75 * sy, 13, 11.08, 2.6, 0, .1 });
                     }
+                    for (int j = 0; j < 3; ++j)
                     {
-                        const D sd = zi % 2 ? 1 : -1, hd = ih (zi, 2, 2301), d = 2.6 + hd * hd * 46; const bool nearP = std::abs ((zl % 16) - 8) <= 3 && sd == ps && d < 4.8;
-                        if (ih (zi, 1, 2301) < (zl < 6 || zl > 2 * SEG - 6 ? .4 : .8) && ! nearP)
+                        const int zq = zi * 3 + j; const D sd = (zi + j) % 2 ? 1 : -1, hd = ih (zq, 2, 2301), d = j == 0 ? 2.6 + hd * hd * 18 : j == 1 ? 8 + hd * 30 : 20 + hd * 46; const bool nearP = std::abs ((zl % 16) - 8) <= 3 && sd == ps && d < 4.8;
+                        if (ih (zq, 1, 2301) < (zl < 6 || zl > 2 * SEG - 6 ? .4 : .82) && ! nearP)
                         {
-                            const auto o = O (sd, d, (ih (zi, 3, 2301) - .5) * 1.4); const D ty = height (o[0], o[1]);
+                            const D dz = (ih (zq, 3, 2301) - .5) * 1.4; const auto o = O (sd, d, dz); const D ty = height (o[0], o[1]);
                             if (H_wd > 1.2 && ! lmHit (o[0], o[1], 3))
                             {
-                                PUSH (TI.f2[FTW0 + (d < 7.5 || ih (zi, 4, 2301) >= .6 ? (int) std::floor (ih (zi, 4, 2301) * 10) % 2 : 2)], { o[0], ty - .1, o[1], (.8 + ih (zi, 5, 2301) * .5) * th, ih (zi, 6, 2301) * 6.28, 1, 0, 0, 0, ih (zi, 7, 2301), 0, .85 + ih (zi, 8, 2301) * .25 });
-                                const D hl = ih (zi, 9, 2301), ref = dk > -1e8 ? std::max (dk, ty) : ty;
-                                if (d > 3.3 && (d < 9 ? hl < .42 : hl < .22)) { const D ls = .8 + ih (zi, 11, 2301) * .4, ly = d < 9 ? ref + 3.9 + ih (zi, 10, 2301) * 2.2 : ty + 6 + ih (zi, 10, 2301) * 6; const auto q = O (sd, d - 1.25 * ls, (ih (zi, 3, 2301) - .5) * 1.4); PUSH (TI.f2[FTWLANT], { o[0], ly, o[1], ls, yw + (sd > 0 ? 3.14159 : 0), 1, .095, .6, 0, h1, 0, 0 }); LT ({ q[0], ly - 1.9 * ls, q[1], 11, 3, .9, 0, .2 }); }
-                                else if (d > 7 && hl > .86) { static const D HU[6] = { .36, .62, .36, .6, .48, .8 }; const D hu = HU[(int) std::floor (ih (zi, 12, 2301) * 6) % 6], sx = o[0] - sd * .9 * cy, sz = o[1] + sd * .9 * sy; PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, hu, 1, 0, 0, 0, 0 }); LU (sx, ty + .35, sz, 26, hu, 3); }
+                                const D hk = ih (zq, 4, 2301);
+                                PUSH (TI.f2[FTW0 + (j == 2 ? 8 + (int) std::floor (hk * 2) % 2 : d < 7.5 ? (int) std::floor (hk * 4) % 4 : (int) std::floor (hk * 8) % 8)], { o[0], ty - .1, o[1], (.8 + ih (zq, 5, 2301) * .5) * th, ih (zq, 6, 2301) * 6.28, 1, 9, 0, 0, ih (zq, 7, 2301), 0, .8 + ih (zq, 8, 2301) * .35 });
+                                const D hl = ih (zq, 9, 2301), ref = dk > -1e8 ? std::max (dk, ty) : ty;
+                                if (j < 2 && d > 3.3 && (d < 9 ? hl < .42 : hl < .2)) { const D ls = .8 + ih (zq, 11, 2301) * .4, ly = d < 9 ? ref + 3.9 + ih (zq, 10, 2301) * 2.2 : ty + 6 + ih (zq, 10, 2301) * 6; const auto q = O (sd, d - 1.25 * ls, dz); PUSH (TI.f2[FTWLANT], { o[0], ly, o[1], ls, yw + (sd > 0 ? 3.14159 : 0), 1, .095, .6, 0, h1, 0, 0 }); LT ({ q[0], ly - 1.9 * ls, q[1], 11, 3, .9, 0, .2 }); }
+                                else if (j > 0 && d > 12 && d < 40 && hl > .94) { static const D HU[6] = { .36, .62, .36, .6, .48, .8 }; const D hu = HU[(int) std::floor (ih (zq, 12, 2301) * 6) % 6], sx = o[0] - sd * .9 * cy, sz = o[1] + sd * .9 * sy; PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, hu, 1, 0, 0, 0, 0 }); LU (sx, ty + .35, sz, 17, hu, 2.8); }
                             }
                         }
                     }

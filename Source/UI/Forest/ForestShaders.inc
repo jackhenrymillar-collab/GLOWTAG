@@ -281,6 +281,8 @@ void main(){int part=int(vE.x+.5);vec3 N=normalize(vN);vec3 alb=vec3(.5),emi=vec
  vec3 gc=vI.x>7.5?hsv(fract(vI.x),.9,1.):pal(vI.x);float wv=0.;float dc=distance(vW.xz,uCam.xz);for(int i=0;i<4;i++){float wq=(dc-uWv[i].x)*.16;wv+=uWv[i].y*exp(-wq*wq);}
  float p0=pulseF(uPM.x,dc,vW.xz),p1=pulseF(uPM.y,dc,vW.xz),p2=pulseF(uPM.z,dc,vW.xz),p3=pulseF(uPM.w,dc,vW.xz);float glow=vI.y*(1.+.07*sin(uT*.45+vI.z*40.)+uWaveAmt*wv)*p0;float emb=step(fract(vI.z*7.31),.4)*uEmber*pulseF(uPE,dc,vW.xz);
  if(part==0||part==27){if(part==27){float hy=vUV.y/.51,hu=abs(vUV.x/3.-.5),hc=clamp(hy,0.,1.);if(hy<1.&&hu<.1*sqrt(1.-hc*hc)*(1.+.25*sin(vUV.y*37.)))discard;}vec4 a=texture(uA,vec3(vUV,3.)),n=texture(uN,vec3(vUV,3.));alb=a.rgb*a.rgb*vI.w;vec3 Ng=N;N=bump(N,n.xy,vW,vUV,1.7);rough=n.z;ao*=n.w*n.w;
+  if(abs(vI.x-9.)<.3){float tv=fract(vI.z*7.31),tw=fract(vI.z*3.77);vec2 fu=vUV*vec2(1.6+tv*1.6,.22+tw*.12)+vI.z*5.;vec4 a2=texture(uA,vec3(fu,3.)),n2=texture(uN,vec3(fu,3.));float fib=texture(uA,vec3(vUV*vec2(11.,.9)+vI.z*3.,3.)).a,hh=a2.a;
+   vec3 rc=mix(vec3(.34,.13,.07),vec3(.2,.15,.115),tv)*(.7+.6*tw);alb=mix(rc*.12,rc,smoothstep(.15,.75,hh))*(.72+.5*fib)*(.7+.6*a.a)*vI.w;N=bump(Ng,mix(n.xy,n2.xy,.7),vW,vUV,3.4);ao*=mix(.4,1.,smoothstep(.1,.6,hh));rough=.92;}   // the tall boardwalk trees: deep, long furrows and fibres, red-brown to grey-brown from tree to tree
   {vec2 kq=vec2(vUV.x*.9,vUV.y*4.+vI.z*7.),ki=floor(kq),kf=fract(kq)-.5;if(h21(ki+vI.z*31.)>.7){vec2 kd=(kf-(vec2(h21(ki+3.),h21(ki+7.))-.5)*.5)*vec2(1.,1.2);float kr=length(kd),ks=.07+.07*h21(ki+11.),core=1.-smoothstep(ks*.35,ks*.6,kr),ring=smoothstep(ks*2.2,ks,kr)*(1.-core);
     alb*=mix(1.,.3,core)*(1.+.3*ring*sin(kr/ks*20.));ao*=1.-.55*core;N=normalize(N+Ng*ring*.6);rough=mix(rough,.95,core);}}
   float foot=1.-smoothstep(-.1,1.5,vH);alb*=1.-.45*foot;ao*=1.-.3*foot;
@@ -324,10 +326,10 @@ void main(){int part=int(vE.x+.5);vec3 N=normalize(vN);vec3 alb=vec3(.5),emi=vec
  else if(part==16){alb=vec3(.06,.05,.025);emi=p2*gc*uIvy*.1;rough=.9;}
  else if(part==15){gc=mix(vec3(1.,.7,.36),gc,uVineCol);alb=vec3(.02,.06,.025);float bd=smoothstep(.75,1.,sin(vUV.y*9.+vI.z*30.));emi=p3*gc*uVines*vI.y*(.05+.5*bd*vUV.y/6.);rough=.8;trans=.3;}
  else if(part==14){gc=mix(vec3(1.,.74,.42),gc,uVineCol);alb=gc*.5;emi=p3*gc*uVines*vI.y*4.5*(.8+.2*sin(uT*.5+vI.z*20.));rough=.4;trans=.5;}
- else if(part==11){alb=vec3(.8,.45,.25);emi=p3*vec3(1.,.5,.16)*uLantern*3.2*(.55+.45*sin(vE.y*3.1416));rough=.6;trans=.5;}
- else if(part==12){vec2 q=vUV;float sh=min(length((q-vec2(.42,.68))/vec2(.56,.33)),length((q-vec2(.32,.3))/vec2(.38,.3)));if(vE.y>1.5&&vE.y<2.5)sh=min(min(length((q-vec2(.5,.36))/vec2(.5,.1)),length((q-vec2(.5,.63))/vec2(.46,.09))),max(q.x/.07,abs(q.y-.45)/.5));if(sh>1.)discard;bool bf=vE.y<.5;vec3 wc=bf?gc:vE.y>2.5?vec3(.02):vE.y>1.5?mix(vec3(.5,.85,1.),gc,.5):vec3(.7,.66,.58);float ed=smoothstep(.55,1.,sh);
 )GLSL"
-R"GLSL(  float dots=step(.82,h21(floor(q*6.)+floor(vI.z*90.)));alb=mix(wc*.8,vec3(.03),ed*(bf?1.:.35))+dots*.15;emi=wc*(1.-ed)*uCreat*(bf?.8:vE.y>1.5?.55:.25);trans=.6;rough=.6;N=vec3(0.,1.,0.);}
+R"GLSL( else if(part==11){alb=vec3(.8,.45,.25);emi=p3*vec3(1.,.5,.16)*uLantern*3.2*(.55+.45*sin(vE.y*3.1416));rough=.6;trans=.5;}
+ else if(part==12){vec2 q=vUV;float sh=min(length((q-vec2(.42,.68))/vec2(.56,.33)),length((q-vec2(.32,.3))/vec2(.38,.3)));if(vE.y>1.5&&vE.y<2.5)sh=min(min(length((q-vec2(.5,.36))/vec2(.5,.1)),length((q-vec2(.5,.63))/vec2(.46,.09))),max(q.x/.07,abs(q.y-.45)/.5));if(sh>1.)discard;bool bf=vE.y<.5;vec3 wc=bf?gc:vE.y>2.5?vec3(.02):vE.y>1.5?mix(vec3(.5,.85,1.),gc,.5):vec3(.7,.66,.58);float ed=smoothstep(.55,1.,sh);
+  float dots=step(.82,h21(floor(q*6.)+floor(vI.z*90.)));alb=mix(wc*.8,vec3(.03),ed*(bf?1.:.35))+dots*.15;emi=wc*(1.-ed)*uCreat*(bf?.8:vE.y>1.5?.55:.25);trans=.6;rough=.6;N=vec3(0.,1.,0.);}
  else if(part==19){if(vE.y>.5){alb=vec3(.8,.6,.15);emi=alb*.3*uCreat;rough=.2;}else{float sp=h21(floor(vUV*vec2(16.,10.))+floor(vI.z*50.));alb=mix(vec3(.04,.2,.04),vec3(.15,.33,.06),sp);alb=mix(alb,vec3(.3,.34,.16),smoothstep(.75,1.,vUV.y));emi=gc*step(.86,sp)*.7*uCreat;rough=.28;}}
  else if(part==22){int sh=int(vE.y+.5);float x=abs(vUV.x-.5)*2.,t=vUV.y;float rib=smoothstep(.14,.0,x),vn=smoothstep(.6,1.,sin((t*9.-x*2.2)*6.2832))*smoothstep(.1,.5,x);float tn=h11(vI.z*37.);
   vec3 g=mix(vec3(.03,.1,.028),vec3(.1,.2,.04),vI.w*.6+tn*.4);trans=.7;rough=.5;
