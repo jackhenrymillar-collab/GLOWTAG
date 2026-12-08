@@ -367,7 +367,7 @@ R"GLSL( else if(part==14){gc=mix(vec3(1.,.74,.42),gc,uVineCol);alb=gc*.5;emi=p3*
   if(md>.5&&md<1.5){float ph=fract(vUV.y*.5-uT*.3+vI.z*7.+ho*5.);k=.07+1.7*ph*ph*ph*ph*ph;}else if(md>1.5&&md<2.5)k=.6+.4*sin(uT*1.1+vUV.y*40.+ho*60.+vI.z*20.);else if(md>5.5&&md<6.5){vec3 Vd=normalize(uCam-vW);float nv=max(dot(N,Vd),0.),lon=atan(N.z,N.x)/6.28318+vI.z*3.,seam=smoothstep(.006,.022,abs(fract(lon*6.)-.5)),cap=smoothstep(.93,.97,N.y*.92+.08*sin(lon*6.28318)),bulb=exp(-dot(N-normalize(Vd+vec3(0.,-.55,0.)),N-normalize(Vd+vec3(0.,-.55,0.)))*3.5);k=(.5+.28*nv+.4*bulb)*(.9+.1*seam)*(1.-.3*cap)*(.88+.12*fn2(vW.xz*9.+vW.y*7.));}else if(md>4.5&&md<5.5&&vUV.x>4.){float m=fcl(vW,uFestY,uT),tm=uT*.012;vec3 q=vW*.3+vec3(tm*.6,-tm*.25,tm*.4);
     vec3 w1=vec3(fn3(q*1.2),fn3(q*1.2+vec3(7.3,1.7,4.1)),fn3(q*1.2+vec3(2.9,9.2,5.5)))-.5;q+=w1*2.;vec3 w2=vec3(fn3(q*2.6+tm),fn3(q*2.6+vec3(3.1,6.3,1.2)-tm),fn3(q*2.6+vec3(8.4,.6,2.7)))-.5;q+=w2*.8;
     float d=fn3(q*2.3)*.55+fn3(q*5.9+2.)*.3+fn3(q*15.+4.)*.15,mar=smoothstep(.3,.7,d);
-    k=(.085+.15*mar)*(.4+.6*smoothstep(.05,.6,m))*smoothstep(.95,.4,vUV.y)*smoothstep(.01,.06,vUV.y)*(1.+.6*smoothstep(.4,0.,vUV.y));if(k<.02+.12*h21(gl_FragCoord.xy+fract(uT)*37.))discard;}   // a laser sheet: razor thin, so it shows a slice of the smoke. The smoke is a field in space that drifts slowly on its own: when the sheet swings it cuts through it and shows a new slice
+    {float e=abs((vUV.x-5.)*2.-1.);k=(.06+.11*mar)*(.4+.6*smoothstep(.05,.6,m))*smoothstep(.95,.4,vUV.y)*smoothstep(.01,.06,vUV.y)*(1.+.6*smoothstep(.4,0.,vUV.y))*(.82+.45*e*e*e*e*e);}if(k<.015+.09*h21(gl_FragCoord.xy+fract(uT)*37.))discard;}   // a laser sheet: razor thin, so it shows a slice of the smoke. The smoke is a field in space that drifts slowly on its own: when the sheet swings it cuts through it and shows a new slice
    else if(md>4.5&&md<5.5){float m=fcl(vW,uFestY,uT),sw=fn2(vW.xz*1.7+vW.y*1.3+uT*.06);k=m*(.45+1.7*sw*sw)*1.5;if(k<.025)discard;}   // 5 a laser: it shows only where it passes through mist, and shows the mist's own swirl
   else if(md>2.5&&md<4.5)k=.6+.4*sin(vUV.y*3.-uT*.7+ho*20.);
   if(md>4.5&&md<5.5&&uShow>0.)bc=mix(bc,pow(bc,vec3(2.2)),min(uShow*2.,1.));   // pond lasers: one deep colour
@@ -549,7 +549,7 @@ in vec4 lA,lB;uniform mat4 uV,uVPj;
 #define UO
 uniform vec3 uO;
 #endif
-const int IX[36]=int[36](0,2,6,0,6,4,1,5,7,1,7,3,0,4,5,0,5,1,2,3,7,2,7,6,0,1,3,0,3,2,4,6,7,4,7,5);uniform float uDens,uReach,uWaveAmt,uGlowAmt,uEmber,uLantern,uMusG,uVines,uVineCol,uGGrass,uIvy,uIvyD,uRoots,uFlowerGlow;uniform vec3 uCam;uniform vec2 uWv[4];out vec4 vL,vC;out float vN,vM,vS,vU;
+const int IX[36]=int[36](0,2,6,0,6,4,1,5,7,1,7,3,0,4,5,0,5,1,2,3,7,2,7,6,0,1,3,0,3,2,4,6,7,4,7,5);uniform float uDens,uReach,uWaveAmt,uGlowAmt,uEmber,uLantern,uMusG,uVines,uVineCol,uGGrass,uIvy,uIvyD,uRoots,uFlowerGlow;uniform vec3 uCam;uniform vec2 uWv[4];out vec4 vL,vC;out float vN,vM,vS,vU,vF;
 uniform float uT;
 uniform vec2 uSk[24];uniform vec4 uPu,uPM;uniform float uPE,uBeat;
 float pulseF(float mode,float dc,vec2 xz){if(mode<.5)return 1.;
@@ -561,7 +561,7 @@ void main(){int ix=IX[gl_VertexID];vec3 q=vec3(ix&1,(ix>>1)&1,(ix>>2)&1)*2.-1.;f
  if((lB.x>6.5&&lB.x<7.9995?lB.z>uIvyD:lB.z>uDens)||dz<-R||dz>100.){gl_Position=vec4(2.,2.,2.,1.);return;}
  float dc=distance(lA.xz,uCam.xz),wv=0.;for(int i=0;i<4;i++){float wq=(dc-uWv[i].x)*.16;wv+=uWv[i].y*exp(-wq*wq);}
  vU=lB.x>10.9995?1.:0.;vec3 lc=lB.x>10.9995?(lB.w<.15?hsv(lB.x-11.,1.,1.)*(.35+.65*hsv(lB.x-11.,1.,1.)):hsv(lB.x-11.,.9,1.))*uLantern*1.5*pulseF(uPM.w,dc,lA.xz):lB.x>9.9995?pal(lB.x-10.)*uFlowerGlow*.5*pulseF(uPM.y,dc,lA.xz):lB.x>8.9995?pal(lB.x-9.)*uRoots*pulseF(uPM.y,dc,lA.xz):lB.x>7.9995?hsv(lB.x-8.,.88,1.)*uLantern*1.5*pulseF(uPM.w,dc,lA.xz):lB.x>6.5?pal(lB.x-7.)*uIvy*1.5*pulseF(uPM.z,dc,lA.xz):lB.x>5.5?pal(h11(floor(lA.x*.07)+floor(lA.z*.07)*7.))*uGGrass*1.6*pulseF(uPM.y,dc,lA.xz):lB.x>4.9995?vec3(.7,.85,1.)*uLantern*1.3*pulseF(uPM.w,dc,lA.xz):lB.x>3.5?mix(vec3(1.,.66,.32),pal(lB.x-4.),uVineCol)*uVines*1.2*pulseF(uPM.w,dc,lA.xz):lB.x>2.5?vec3(1.,.5,.18)*uLantern*1.7*pulseF(uPM.w,dc,lA.xz):lB.x>1.5?vec3(1.,.38,.08)*uEmber*1.5*pulseF(uPE,dc,lA.xz):pal(lB.x)*uGlowAmt*uMusG*(1.+uWaveAmt*wv)*pulseF(uPM.x,dc,lA.xz);float tiny=(lB.x<1.5||(lB.x>7.9995&&lB.x<8.9995))&&lB.w!=0.?smoothstep(.62,1.3,lA.w):1.;vL=vec4(lA.xyz,R);vC=vec4(lc*tiny*lB.y*(1.-smoothstep(78.,100.,dz)),lB.x>1.5?-lB.w:lB.w);vN=1.-smoothstep(20.,30.,dz);
- vM=0.;
+ vM=0.;vF=(lB.x>2.5&&lB.x<3.5)||(lB.x>7.9995&&lB.x<8.9995)||lB.x>10.9995?step(2.4,lA.w):0.;   // festival lamps, lanterns and tree uplights throw real shadows
  if(dot(vC.rgb,vec3(1.))<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
  gl_Position=uVPj*vec4(lA.xyz+q*R-uO,1.);}
 )GLSL";
@@ -584,7 +584,7 @@ uniform vec3 uO;
 uniform vec3 uCam;uniform vec2 uRes;uniform float uFrame;
 vec3 wpos(vec2 uv,float d){vec4 p=uIVP*vec4(uv*2.-1.,d*2.-1.,1.);return p.xyz/p.w+uO;}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p+uFrame*5.588238,vec2(.06711056,.00583715))));}
-in vec4 vL,vC;in float vN,vM,vS,vU;uniform float uLeafSh,uSteps,uFogGlow,uFogD,uMistY,uT,uHaloSh,uFestP;out vec4 o;
+in vec4 vL,vC;in float vN,vM,vS,vU,vF;uniform float uLeafSh,uSteps,uFogGlow,uFogD,uMistY,uT,uHaloSh,uFestP;out vec4 o;
 void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.xyz-ro;{vec3 r1=normalize(wpos(uv,.5)-ro);float t1=dot(oc,r1);if(dot(oc,oc)-t1*t1>vL.w*vL.w)discard;}
  float d=texture(gD,uv).r;vec3 P=wpos(uv,min(d,.99999));vec3 rd=P-ro;float T=length(rd);rd/=T;
  // glow hanging in the mist round the light
@@ -619,8 +619,8 @@ void main(){float cr=abs(vC.a);vec2 uv=gl_FragCoord.xy/uRes;vec3 ro=uCam,oc=vL.x
   if(vU>.5){float nar=step(cr,.15),ru=Ro*mix(.7,.5,nar);att=win2/(1.+dist*dist/(ru*ru))*.55;   // a lamp with a lens throws its light far up the tree instead of pooling at its own foot
    att*=mix(.1-.08*nar,1.,smoothstep(mix(-.12,.3,nar),mix(.42,.78,nar),(P.y-vL.y)/dist));float same=step(0.,nd*dot(N,normalize(uCam-P)));nl=mix(max(nd,0.),abs(nd)*mix(.2,1.,same)+.04,step(.01,trans));}
   float up=P.y-vL.y,hd=length(P.xz-vL.xz);float capsh=vC.a>0.&&up>0.?smoothstep(0.,cr*.9+.05+up*.6,hd-cr-up*1.3):1.;
-  float sh=1.;if(uSteps>0.&&vN>0.&&att*nl>.004){int n=int(uSteps*(1.+lsh));float len=min(max(dist-cr*1.15,0.)*.9,mix(1.4,4.5,lsh));float j=h21(gl_FragCoord.xy);for(int i=0;i<n;i++){vec3 sp=P+N*.025+Ld*(.06*lsh+len*(float(i)+j+.3)/float(n));vec4 q=uVPj*vec4(sp-uO,1.);vec3 s=q.xyz/q.w*.5+.5;
-    float sd=lin(texture(gD,s.xy).r),zd=lin(s.z);if(zd>sd+.015&&zd<sd+.35+.25*lsh){sh-=(1.1+.9*lsh)/float(n);}}sh=max(sh,.4*lsh);sh=mix(1.,mix(max(sh,0.),1.,trans*.75*(1.-.8*lsh)),vN);}
+  float sh=1.;if((uSteps>0.||vF>.5)&&vN>0.&&att*nl>.004){float st=vF>.5?max(uSteps,5.)*1.2:uSteps;int n=int(st*(1.+lsh));float len=min(max(dist-cr*1.15,0.)*.9,max(mix(1.4,4.5,lsh),9.*vF));float j=h21(gl_FragCoord.xy+fract(uT)*61.);for(int i=0;i<n;i++){float fi=(float(i)+j+.3)/float(n);vec3 sp=P+N*.025+Ld*(.06*lsh+len*mix(fi,fi*fi,.5*vF));vec4 q=uVPj*vec4(sp-uO,1.);if(q.w<=0.)continue;vec3 s=q.xyz/q.w*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.)continue;
+    float sd=lin(texture(gD,s.xy).r),zd=lin(s.z);if(zd>sd+.015+.03*vF&&zd<sd+.35+.25*lsh+.55*vF){sh-=(1.1+.9*lsh+1.4*vF)/float(n);}}sh=max(sh,.4*lsh);sh=mix(1.,mix(max(sh,.08*vF),1.,trans*.75*(1.-.8*lsh)),vN);}   // a walk from the surface towards the lamp against the picture's own depth: posts, rails, trunks and boughs between the two throw their shadow. Festival lamps walk all the way (up to 9 m), with closer steps near the surface
   vec3 V=normalize(uCam-P),H=normalize(V+Ld);float rough=a.a;float sp2=pow(max(dot(N,H),0.),2./max(pow(rough,4.),.0004)-1.99)*(1.-rough)*(1.-rough)*3.;
   vec3 Lc=vC.rgb*att*6.;Lc/=1.+dot(Lc,vec3(.45));vec3 al=mix(a.rgb,vec3(dot(a.rgb,vec3(.3333)))*1.35,.7*vU);col+=Lc*capsh*sh*(al*nl*(1.+trans*.5)+sp2*max(dot(N,Ld),0.));}   // under a coloured festival lamp a leaf takes the lamp's colour, as in a photograph, instead of swallowing every colour but its own green
  if(any(isnan(col))){col=vec3(0.);hl=0.;}o=vec4(col,hl);}
@@ -711,15 +711,18 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float sd=texture(gD,uv).r;if(gl_FragCoo
    vec3 q=P-A.xyz,o=vec3(c*q.x-s*q.z,q.y,s*q.x+c*q.z),d=vec3(c*R.x-s*R.z,R.y,s*R.x+c*R.z);o=vec3(cn*o.x+sn*o.y,-sn*o.x+cn*o.y,o.z);d=vec3(cn*d.x+sn*d.y,-sn*d.x+cn*d.y,d.z);o.y-=.3;
    const vec3 pn=vec3(.29552,-.95534,.30571);float dn=dot(d,pn);if(abs(dn)<1e-4)continue;float t=-dot(o,pn)/dn;if(t<=0.||t>70.)continue;vec3 X=o+d*t;float al=X.x/.95534,be=X.z;if(al<=0.)continue;
    float a=atan(be,al),rho=length(X);if(abs(a)>.66||rho>40.)continue;float kk=(a/1.25+.5)*3.,dl=abs(fract(kk+.5)-.5)*(1.25/3.)*rho,w=.026+.0016*rho,w2=max(w,fp*(1.+t*.12));
-   vec3 Xw=P+R*t;float m=fcl(Xw,uFestY,uT),sw=fn2(Xw.xz*1.7+Xw.y*1.3+uT*.06),k=m*(.45+1.7*sw*sw)*1.5;if(k<.025)continue;
-   vec3 bc=hsv(B.x,.88,1.);bc=mix(bc,pow(bc,vec3(2.2)),min(uShow*2.,1.));float kb=smoothstep(.025,.12,k)*mix(.7,min(k,1.3),.3),gq=dl*dl/(w2*w2);refl+=bc*uLantern*.3*kb*exp(-gq*gq*1.4)*(w/w2)*smoothstep(40.,30.,rho)*(1.-.8*hit);}R=R0;}
+   vec3 Xw=P+R*t;float m=fcl(Xw,uFestY,uT),sw=fn2(Xw.xz*1.7+Xw.y*1.3+uT*.06),k=m*(.45+1.7*sw*sw)*1.5;vec3 bc=hsv(B.x,.88,1.);bc=mix(bc,pow(bc,vec3(2.2)),min(uShow*2.,1.));
+   {float e=abs(a)/.625,ry=rho/38.;if(e<1.&&ry<1.){vec3 q3=Xw*.3+vec3(uT*.0072,-uT*.003,uT*.0048);float d3=fn3(q3*2.3+(fn3(q3*1.2)-.5)*2.)*.6+fn3(q3*5.9+2.)*.4;refl+=bc*uLantern*1.3*(.06+.11*smoothstep(.3,.7,d3))*(.4+.6*smoothstep(.05,.6,m))*smoothstep(.95,.4,ry)*smoothstep(.01,.06,ry)*(1.+.6*smoothstep(.4,0.,ry))*(.82+.45*e*e*e*e*e)*(1.-.8*hit);}}   // the sheet of lit smoke between the beams, mirrored too
+   if(k<.025)continue;
+   float kb=smoothstep(.025,.12,k)*mix(.7,min(k,1.3),.3),gq=dl*dl/(w2*w2);refl+=bc*uLantern*.3*kb*exp(-gq*gq*1.4)*(w/w2)*smoothstep(40.,30.,rho)*(1.-.8*hit);}R=R0;}
  vec2 uvr=uv+N.xz*.035*clamp(thick,0.,1.);if(texture(gD,uvr).r<gl_FragCoord.z)uvr=uv;float th2=lin(texture(gD,uvr).r)-sl;vec3 under=texture(uLit,uvr).rgb;
  float cl=min(max(-uMurk,0.),1.),mk=max(uMurk,0.);vec3 spc=mix(vec3(.02,.25,.17),vec3(.008,.12,.3),clamp(-uMurk-1.,0.,1.));under*=exp(-max(th2,0.)*mix(vec3(2.6,1.5,1.3),vec3(1.1,.22,.2),cl));under=mix(under,under*vec3(.4,.58,.2)+vec3(.002,.007,.002)*(1.-exp(-max(th2,0.)*3.)),mk);if(cl>0.){float dp=1.-exp(-max(th2,0.)*1.1);vec2 bp=P.xz+N.xz*.3;float sand=smoothstep(.55,.8,n2(bp*.9+vec2(uT*.05,0.)))*(.6+.4*sin(uT*1.7+n2(bp*3.)*9.));under+=cl*(spc*dp+vec3(.05,.3,.27)*sand*dp*.5)*(.35+uWGlow*.9+uSkyB.g*4.)+spc*dp*.3;}under+=uSkyB*.15*(1.-exp(-max(th2,0.)*.8));
  if(uFish>0.){vec2 fp=P.xz+N.xz*.25;float dm=smoothstep(.25,.7,th2);for(int i=0;i<2;i++){vec2 g2=fp/5.5+float(i)*.5,c=floor(g2);float hs=h21(c+float(i)*13.);if(hs<.35)continue;vec2 cc=(c+.5-float(i)*.5)*5.5;float rad=1.+1.1*h21(c+3.),spd=(.25+.3*h21(c+5.))*(hs>.67?1.:-1.),sz=.7+.8*h21(c+9.);
    for(int j=0;j<3;j++){float a=uT*spd+hs*40.-float(j)*.42*sign(spd)*sz/rad,rr=rad+float(j)*.22*(float(j)-1.5);vec2 ctr=cc+vec2(cos(a),sin(a))*rr,tg=vec2(-sin(a),cos(a))*sign(spd),d=fp-ctr;float al=dot(d,tg)/sz,ac=dot(d,vec2(tg.y,-tg.x))/sz+sin(al*7.-uT*6.+float(j))*.035*(1.-al*2.);
     float body=exp(-(al*al/.05+ac*ac/.0035)),tail=exp(-((al+.3)*(al+.3)/.008+ac*ac/.012))*.6;under+=hsv(uHue+(h21(c+7.)-.5)*uSpread,uSat*.85,1.)*(body+tail+exp(-dot(d,d)/(sz*sz)*3.)*.05)*uFish*dm*.9;}}}
  if(bo>0.)under=mix(under,vec3(.42,.62,.6)*(.3+uWGlow*.8+uSkyB.g*4.),bo*(.25+.6*smoothstep(.45,.8,n2(P.xz*6.+vec2(uT*2.7,-uT*3.1)))));
-  float fr=.025+.975*pow(1.-max(dot(N,V),0.),5.);float kr=clamp(max(fr,.3+.35*uRefl)*(.45+uRefl*.9),0.,1.);kr=mix(kr,max(kr,.85),uFlat);kr*=smoothstep(0.,.12,thick)*(1.-.45*min(max(-uMurk,0.),1.));vec3 col=mix(under,refl,kr);
+)GLSL"
+R"GLSL(  float fr=.025+.975*pow(1.-max(dot(N,V),0.),5.);float kr=clamp(max(fr,.3+.35*uRefl)*(.45+uRefl*.9),0.,1.);kr=mix(kr,max(kr,.85),uFlat);kr*=smoothstep(0.,.12,thick)*(1.-.45*min(max(-uMurk,0.),1.));vec3 col=mix(under,refl,kr);
  col+=pal(.5)*(1.-.8*min(max(-uMurk,0.),1.))*uWGlow*uGlowK*(.03+.22*(1.-exp(-max(th2,0.)*2.5)))*(.8+.2*h0);float glint=pow(max(dot(reflect(-V,N),uMoonD),0.),350.);col+=uMoonC*glint*6.*(1.-.9*uFlat);
  o=vec4(col,clamp(thick*14.,0.,1.)*(1.-smoothstep(90.,106.,vW.z-uCamZ)));}
 )GLSL";
