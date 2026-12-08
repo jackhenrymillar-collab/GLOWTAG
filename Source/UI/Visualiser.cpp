@@ -3832,7 +3832,8 @@ struct Visualiser::Draw
             default:
                 stage ("the walk", x, y); y = bigDrags ({ F::f_speed, F::f_eye, F::f_tilt }, x, y + 12.0f, w, c);
                 y = fPics ("picture shape", C::fshape, { "window", "16:9", "21:9", "32:9" }, x, y + 8.0f, w * 0.62f, 4) - 16.0f;
-                fWords ("sharpness", C::fqual, { "auto", "low", "medium", "high", "extra", "native" }, x, y + 22.0f, w, c);
+                y = fWords ("sharpness", C::fqual, { "auto", "low", "medium", "high", "extra", "native" }, x, y + 22.0f, w, c);
+                fWords ("leaf shadows (festival lamps)", C::fleafsh, { "on", "off" }, x, y + 2.0f, w, c);
                 break;
         }
         fixCi = -1;
@@ -4418,7 +4419,7 @@ std::vector<AppContext::ParamInfo> Visualiser::automatableParams() const
     for (int k = F::whue; k <= F::wtshift; ++k) fader ("inkwell", k);
     for (int k = F::f_gill; k <= F::f_sharp; ++k) fader ("forest", k);
     choice ("forest", "look", C::flook, 5); choice ("forest", "form", C::fform, 6); choice ("forest", "caps", C::fcap, 9); choice ("forest", "trees", C::ftree, 8);
-    choice ("forest", "water", C::fwater, 17); choice ("forest", "place", C::fplace, 17); choice ("forest", "places geometry", C::fpgeo, 2); choice ("forest", "sharpness", C::fqual, 6); choice ("forest", "picture shape", C::fshape, 4);
+    choice ("forest", "water", C::fwater, 17); choice ("forest", "place", C::fplace, 17); choice ("forest", "places geometry", C::fpgeo, 2); choice ("forest", "leaf shadows", C::fleafsh, 2); choice ("forest", "sharpness", C::fqual, 6); choice ("forest", "picture shape", C::fshape, 4);
     choice ("forest", "mushrooms pulse", C::fpulse1, 4); choice ("forest", "small plants pulse", C::fpulse2, 4); choice ("forest", "ivy and roots pulse", C::fpulse3, 4);
     choice ("forest", "vines and lanterns pulse", C::fpulse4, 4); choice ("forest", "embers pulse", C::fpulse5, 4);
     choice ("forest", "rim with", C::fwith1, 5); choice ("forest", "spots with", C::fwith2, 5); choice ("forest", "cap with", C::fwith3, 5); choice ("forest", "gills with", C::fwith4, 5);

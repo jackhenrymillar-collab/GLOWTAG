@@ -843,8 +843,9 @@ ChunkP buildChunk (int cx, int cz)
             const D cy = std::cos (yw), sy = std::sin (yw), th = WQ.th; const int sk = (int) std::floor (zi / 12.0), u = zi - sk * 12, kd0 = fkind (sk), kd = drC (path (z), z) || (skyZ (z) && (kd0 == 8 || sk % 2)) ? -1 : kd0; const D fs = ih (sk, 4, 1530) < .5 ? -1 : 1;
             auto O = [&] (D sd, D d, D dz = 0) { const D zz = z + dz; return std::array<D, 2> { path (zz) + sd * d * cy, zz - sd * d * sy }; };
             auto FL = [&] (D px, D py, D pz, D r, D h, D g) { LT ({ px, py, pz, r, h < 0 ? 3.0 : 8 + std::fmod (std::fmod (h, 1.0) + 1, 1.0) * .999, g, 0, .2 }); };
+            auto LU = [&] (D px, D py, D pz, D r, D h, D g) { LT ({ px, py, pz, r, 11 + std::fmod (std::fmod (h, 1.0) + 1, 1.0) * .999, g, 0, .2 }); };
             auto TREE = [&] (D px, D pz, int kind, D sc, int n) -> D { const D ty = height (px, pz); if (H_wd < 1.2 || lmHit (px, pz, 7.5)) return -1e9; const D wd0 = H_wd, rb = .42 * sc * th; D lo = ty; lo = std::min (lo, height (px + rb, pz)); lo = std::min (lo, height (px - rb, pz)); lo = std::min (lo, height (px, pz + rb)); lo = std::min (lo, height (px, pz - rb)); H_wd = wd0; PUSH (TI.t[kind][(int) std::floor (ih (zi, n, 1511) * 4) % 4], { px, lo - .05, pz, sc * th, ih (zi, n, 1512) * 6.28, 1, (D) kind, 0, 0, ih (zi, n, 1513), 0, .85 + ih (zi, n, 1514) * .25 }); return ty; };
-            auto UP = [&] (D px, D pz, D ty, D h, D sd) { const D sx = px - sd * .9 * cy, sz = pz + sd * .9 * sy; PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, h, 1, 0, 0, 0, 0 }); FL (sx, ty + 1.3, sz, 5, h, .9); FL (px, ty + 5.5 * th, pz, 7.5, h, .75); };
+            auto UP = [&] (D px, D pz, D ty, D h, D sd) { const D sx = px - sd * .9 * cy, sz = pz + sd * .9 * sy; PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, h, 1, 0, 0, 0, 0 }); LU (sx, ty + .35, sz, 11.5, h, 1.5); };
             if (dn > .6) { const D sd = zi % 2 ? 1 : -1; const auto q = O (sd, 1.36 * fpn (z)); const D hh = height (q[0], q[1]); if (H_wd > .4) { PUSH (TI.fstake, { q[0], hh, q[1], 1, 0, 1, fhue (sk, 0), 1, 0, h1, 0, 0 }); if ((zi >> 1) % 2 == 0) FL (q[0], hh + .45, q[1], 3.4, fhue (sk, 0), .24); } }
             if (zi % 3 == 0 && dn > 1.2 && fpn (z) > .99 && fpn (z + 3) > .99)
             {
@@ -904,7 +905,7 @@ ChunkP buildChunk (int cx, int cz)
                     {
                         const D pk = ih (zi, e, 1834), sc = .8 + ih (zi, e, 1835) * .45; const int nm = pk < .3 ? FPALM0 : pk < .55 ? FPALM1 : FTFERN;
                         PUSH (TI.f2[nm], { o[0], hh - .05, o[1], sc, yw + (sd > 0 ? 3.14159 : 0) + (ih (zi, e, 1838) - .5) * .7, 1, 0, 0, .03 + ih (zi, e, 1839) * .03, ih (zi, e, 1840), 0, .42 + ih (zi, e, 1829) * .2 });
-                        if (zi % 2 == e && ih ((int) std::floor (z / SEG), (int) std::floor ((zi + e * 3) / 6.0) * 2 + e, 1823) < .5) { const D sx = o[0] - sd * .5 * cy, sz = o[1] + sd * .5 * sy; PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, h, 1, 0, 0, 0, 0 }); FL (sx, hh + 1, sz, 4.2, h, 1.25); FL (o[0] - sd * .6 * cy, hh + (nm == FTFERN ? 2.3 : 3.6) * sc, o[1] + sd * .6 * sy, 5, h, 1.5); }
+                        if (zi % 2 == e && ih ((int) std::floor (z / SEG), (int) std::floor ((zi + e * 3) / 6.0) * 2 + e, 1823) < .5) { const D sx = o[0] - sd * .5 * cy, sz = o[1] + sd * .5 * sy; PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, h, 1, 0, 0, 0, 0 }); LU (sx, hh + .3, sz, 8, h, 1.9); }
                     }
                 }
                 if (zi % 2 != e)

@@ -5,7 +5,7 @@ struct Vals {
     FOREST_FADERS (X)
    #undef X
 } V;
-int look = 0, form = 0, quality = 0, qAuto = 2, capKind = 0, treeKind = 0, wpick = 0, placeLock = 0;
+int look = 0, form = 0, quality = 0, qAuto = 2, capKind = 0, treeKind = 0, wpick = 0, placeLock = 0; bool leafSh = true;
 int PMV[5] = { 0, 0, 0, 0, 0 }, MG[4] = { 0, 3, 0, 4 };
 D scale = 1, t = 0, fpsA = 60, qT = 0;
 const Quality& QL() const { return QLV[quality == 0 ? qAuto : std::min (quality - 1, 3)]; }      // 5, native size, is drawn like extra
@@ -100,7 +100,7 @@ struct Env
 };
 Env ENV()
 {
-    const LookDef& L = LOOKS[look]; const float* F = FORMS[form].f; const D mu = V.music; const auto& pe = W.pe; const D amb = 1 - V.dark * .9, mk = L.mk * V.moon * 2 * pe.moon;
+    const LookDef& L = LOOKS[look]; const float* F = FORMS[form].f; const D mu = V.music; const auto& pe = W.pe; const D lfD = 1 - .62 * flfW (W.cz + 8), amb = 1 - V.dark * .9, mk = L.mk * V.moon * 2 * pe.moon * lfD;
     auto sc = [] (const float* c, D k) { return V3 { c[0] * k, c[1] * k, c[2] * k }; };
     const D yaw = std::atan2 (CAM.fwd[0], CAM.fwd[2]), el = L.low ? .24 : .42, az = yaw + (look % 2 ? -.62 : .62);      // the moon stands off to one side and fairly low, so its light rakes across the trunks
     Env E; E.moonD = v3::norm ({ std::sin (az) * std::cos (el), std::sin (el), std::cos (az) * std::cos (el) });
@@ -125,7 +125,7 @@ Env ENV()
     for (int k = 0; k < NF2; ++k) scaled[(size_t) TI.f2[k]] = 0;
     for (int ty = 0; ty < NT; ++ty) if (scaled[(size_t) ty]) E.dens[(size_t) ty] *= (float) md;
     GDENS *= md;
-    E.moonC = sc (L.moon, mk * .5 * (.35 + .65 * amb)); E.skyA = sc (L.skyA, amb * 1.6); E.skyB = sc (L.skyB, amb * 1.4); E.ambSky = sc (L.ambS, amb * 3.2); E.ambGnd = sc (L.ambG, amb * 3.2);
+    E.moonC = sc (L.moon, mk * .5 * (.35 + .65 * amb)); E.skyA = sc (L.skyA, amb * 1.6); E.skyB = sc (L.skyB, amb * 1.4); E.ambSky = sc (L.ambS, amb * 3.2 * lfD); E.ambGnd = sc (L.ambG, amb * 3.2 * lfD);
     E.fogC = sc (L.fog, amb * 1.3 * pe.haze); E.fogC2 = sc (L.fog2, amb * 1.3 * pe.haze); for (size_t i = 0; i < 3; ++i) { E.fogC[i] *= pe.ft[i]; E.fogC2[i] *= pe.ft[i]; }
     E.shaftC = sc (L.shaft, mk * .5 * pe.haze);
     E.fogD = (.0035 + V.fog * V.fog * .075) * pe.fog; E.fest = std::max (placeW (W.cz + 8, 14) * (1 - .8 * drW (W.cz + 8)) * (1 - .88 * flfW (W.cz + 8)), (D) V.cmist); E.vil = placeW (W.cz + 8, 7); E.show = fshow (W.cz); E.mistD = V.gmist * V.gmist * .22 * pe.mist * (1 - E.fest); E.capDark = L.capDark; E.capGlow = (1 - L.capDark) * .5; E.exposure = L.exp; E.neon = L.neon; E.spotK = L.spotK;
@@ -155,7 +155,7 @@ unsigned int step (const Params& p0, D dt, int outW, int outH)
     Params p = p0; p.hit = std::max (p.hit, heldHit); dt += heldDt; heldDt = 0; heldHit = 0; lastOutW = outW; lastOutH = outH;
     std::memcpy (&V, p.v, sizeof (V));
     look = std::min (std::max (p.look, 0), numLooks - 1); form = std::min (std::max (p.form, 0), numForms - 1); capKind = std::min (std::max (p.cap, 0), 8); treeKind = std::min (std::max (p.tree, 0), 7);
-    const int oldPick = wpick; wpick = std::min (std::max (p.water, 0), 16); placeLock = std::min (std::max (p.place, 0), NP); WP.pgeo = p.placeGeometry ? 1 : 0;
+    const int oldPick = wpick; wpick = std::min (std::max (p.water, 0), 16); placeLock = std::min (std::max (p.place, 0), NP); WP.pgeo = p.placeGeometry ? 1 : 0; leafSh = p.leafShadows;
     if (std::min (std::max (p.quality, 0), 5) != quality) { quality = std::min (std::max (p.quality, 0), 5); scale = 1; qAuto = 2; qT = t + 3; }
     for (int i = 0; i < 5; ++i) PMV[i] = std::min (std::max (p.pulse[i], 0), 3); for (int i = 0; i < 4; ++i) MG[i] = std::min (std::max (p.glowWith[i], 0), 4);
     testCam = p.testCamera; for (int i = 0; i < 6; ++i) camT[i] = p.camera[i];

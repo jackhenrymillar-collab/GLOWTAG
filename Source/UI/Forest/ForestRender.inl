@@ -451,7 +451,7 @@ void draw (int w, int h)
     target (R.fLit); use (PR.light); UT ("uSh", shTex.id); U ("uShM", shM); U ("uSkyC", E.ambSky); U ("uGndC", E.ambGnd); U ("uAO", Q.ao); U ("uNeon", E.neon); U ("uShTex", 1.6 / SHN); G (w, h); SK(); pal(); fsq();
     if (lightCount)
     {
-        glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); use (PR.pl); U ("uFlowerGlow", E.flowerGlow); U ("uV", view); U ("uDens", E.lightDens); U ("uReach", V.glow); U ("uGlowAmt", E.glowAmt); U ("uSteps", Q.steps); U ("uFogGlow", V.fglow * (.3 + V.fog * 2)); U ("uFestP", std::min (E.fest * (1 + E.show), 2.0)); U ("uFogD", E.fogD); U ("uMistY", CAM.ground); U ("uHaloSh", Q.steps > 5 ? 6 : Q.steps > 0 ? 4 : Q.taa ? 3 : 0); G (w, h); pal(); wv();
+        glEnable (GL_BLEND); glBlendFunc (GL_ONE, GL_ONE); use (PR.pl); U ("uFlowerGlow", E.flowerGlow); U ("uV", view); U ("uDens", E.lightDens); U ("uReach", V.glow); U ("uGlowAmt", E.glowAmt); U ("uSteps", Q.steps); U ("uFogGlow", V.fglow * (.3 + V.fog * 2)); U ("uFestP", std::min (E.fest * (1 + E.show), 2.0)); U ("uLeafSh", leafSh ? 1.0 : 0.0); U ("uFogD", E.fogD); U ("uMistY", CAM.ground); U ("uHaloSh", Q.steps > 5 ? 6 : Q.steps > 0 ? 4 : Q.taa ? 3 : 0); G (w, h); pal(); wv();
         glEnable (GL_CULL_FACE); glCullFace (GL_BACK); glBindVertexArray (lightVAO); glDrawArraysInstanced (GL_TRIANGLES, 0, 36, lightCount); glDisable (GL_CULL_FACE); glDisable (GL_BLEND);
     }
     // water: mirrors what is on screen, shows the floor beneath

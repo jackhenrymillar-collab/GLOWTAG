@@ -52,7 +52,7 @@ void Renderer::drawForest (const Settings& S, float dt, const Out& o, Readout& r
     Forest::Params p;
     for (int i = 0; i < Forest::K::count; ++i) p.v[i] = S.v[(size_t) (F::f_gill + i)];
     p.look = S.w[C::flook]; p.form = S.w[C::fform]; p.cap = S.w[C::fcap]; p.tree = S.w[C::ftree];
-    p.water = S.w[C::fwater]; p.place = S.w[C::fplace]; p.placeGeometry = S.w[C::fpgeo] == 0; p.quality = S.w[C::fqual];
+    p.water = S.w[C::fwater]; p.place = S.w[C::fplace]; p.placeGeometry = S.w[C::fpgeo] == 0; p.leafShadows = S.w[C::fleafsh] == 0; p.quality = S.w[C::fqual];
     for (int i = 0; i < 5; ++i) p.pulse[i] = S.w[(size_t) (C::fpulse1 + i)];
     for (int i = 0; i < 4; ++i) p.glowWith[i] = S.w[(size_t) (C::fwith1 + i)];
     p.lo = juce::jlimit (0.0f, 1.0f, band[0]); p.mid = juce::jlimit (0.0f, 1.0f, band[1]); p.hi = juce::jlimit (0.0f, 1.0f, band[2]);
