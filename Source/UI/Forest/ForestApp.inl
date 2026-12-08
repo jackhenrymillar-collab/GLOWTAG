@@ -35,7 +35,7 @@ bool testCam = false; D camT[6] = {};
 D groundAt (D z)
 {
     const D x = path (z), h = height (x, z);
-    return std::max ({ h, H_wl > -90 && H_wd < 0 ? H_wl + (V.walk > .02 ? .14 : 0) : -99, deckY (z) + .04 });
+    return std::max ({ h, H_wl > -90 && H_wd < 0 ? H_wl + (V.walk > .02 ? .14 : 0) : -99, deckY (z) + .04, ftwY (z) + .04 });
 }
 void applyWorld()
 {

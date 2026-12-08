@@ -38,7 +38,7 @@ D hillsAt (D z) { const D o = ownW (z); return o > 0 ? mix (WP.hills, .45, o) : 
 D moundsAt (D z) { const D o = ownW (z); return o > 0 ? mix (WP.mounds, .5, o) : WP.mounds; }
 D baseH (D x, D z)
 {
-    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * hillsAt (z) * 1.6 - gdip (x, z) + fhill (z) + fmound (x, z) + fbank (x, z) + vhill (z) + vmound (x, z);
+    return ((vnoise (x * .035, z * .035, 1) - .5) * 4.2 + (vnoise (x * .09, z * .09, 2) - .5) * 1.4 + (vnoise (z * .0065, .5, 3) - .5) * 5.5) * hillsAt (z) * 1.6 - gdip (x, z) + fhill (z) - 3.6 * ftwW (z) + fmound (x, z) * (1 - .7 * ftwW (z)) + fbank (x, z) + vhill (z) + vmound (x, z);
 }
 // the gardens step down in terraces of 8 m: a flat, then a flight of 4 to 10 timber steps on the path and planted walls beside it; the ground keeps its lower level afterwards
 static constexpr D GTL = 8, GSR = .45, GSH = .18;
@@ -129,16 +129,16 @@ const Place PLACES[NP] = {
     { "boardwalk", { .45, .35 },  { .85, 1.1, .95 },   .6,  .6,  1.3, .9, 1.5, 1, 1.3,  .8,  .7,  .8,  .9,   1,  { .15, .1, .25, .35, .1, .03, .02 },         .8,  1.2, 1,  .7 } };
 // the festival is set out in sections of 12 m, each one kind of display with its own pair of colours
 // some festival stretches are deep forest lit in one colour or two: no pond, hills close on both sides
-bool fimmSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ! fisSeg (s - 1) && ih (s, 5, 1750) < .5; }
+bool fimmSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ! fisSeg (s - 1) && ! ftwSeg (s - 1) && ih (s, 5, 1750) < .5; }
 // and some are a misty trail through short leafy trees lit from the ground
-bool fleafSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ! fisSeg (s - 1) && ih (s, 5, 1750) >= .5 && ih (s, 5, 1750) < .75; }
+bool fleafSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ! fisSeg (s - 1) && ! ftwSeg (s - 1) && ih (s, 5, 1750) >= .5 && ih (s, 5, 1750) < .75; }
 D fpn (D z) { const int s = (int) std::floor (z / SEG); if (! fleafSeg (s)) return 1; const D zl = z - s * SEG; return 1 - .36 * sstep (0, 5, zl) * (1 - sstep (SEG - 5, SEG, zl)); }     // the leafy trail's path is narrower
 bool fleafK (int k) { return fleafSeg ((int) std::floor ((k * 12 + 6) / (D) SEG)); }
 bool fimmK (int k) { return fimmSeg ((int) std::floor ((k * 12 + 6) / (D) SEG)); }
 int fkind (int k) { return fleafK (k) ? 14 : fimmK (k) ? (k % 2 ? 13 : 0) : (k * 5 + (int) std::floor (ih (std::floor (k / 28.0), 1, 1500) * 14)) % 14; }      // every fourteen sections in a row show all fourteen displays (11 the mist show, 12 the great lit tree, 13 the walk under hanging lights of two colours)
 // how much of the festival's mist show is around z (0 to 1): thickens the cloud mist there
 D flzW (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 && flzSeg ((int) std::floor (q / SEG))) a += 1; } return a / 7.0; }
-D fshow (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 ) { const int kq = fkind ((int) std::floor (q / 12.0)); a += flzSeg ((int) std::floor (q / SEG)) ? .3 : kq == 11 ? 1 : kq == 14 ? .1 : 0; } } return a / 7.0; }
+D fshow (D z) { D a = 0; for (int k = -2; k <= 4; ++k) { const D q = z + k * 3; if (placeW (q, 14) > .5 ) { const int kq = fkind ((int) std::floor (q / 12.0)); a += flzSeg ((int) std::floor (q / SEG)) ? .22 : kq == 11 ? 1 : kq == 14 ? .1 : 0; } } return a / 7.0; }
 // runs of three sections share a theme when Place colours is up: one colour only, or two; the hanging lights walk is always two
 D fhue (int k, int n)
 {
@@ -233,11 +233,24 @@ bool fdrRaw (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1)
 bool fisSeg (int s) { return s % 2 == 0 && festSeg (s) && festSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && ! fdrRaw (s - 1) && (ih (s, 39, 77) < .7 ? ih (s, 40, 77) >= .5 && ih (s, 42, 77) < .65 : ih (s, 42, 77) < .5); }
 int fisAt (int s) { return fisSeg (s) ? s : fisSeg (s - 1) ? s - 1 : -1; }
 D fisT (D z) { const int s = fisAt ((int) std::floor (z / SEG)); if (s < 0) return 0; const D zl = z - s * SEG; return 6 * std::sin (zl * .08415) * sstep (3, 10, zl) * (1 - sstep (2 * SEG - 10, 2 * SEG - 3, zl)); }
+// tree boardwalks: two stretches where the land falls away and the walk climbs gently onto boards hung among very tall, slim trees
+bool ftwSeg (int s) { return false && s % 2 == 0 && festSeg (s) && festSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && ! fdrRaw (s - 1) && ! fisSeg (s) && ! (ih (s, 39, 77) < .7 && ih (s, 40, 77) < .5) && ih (s, 43, 77) < .6; }
+int ftwAt (int s) { return ftwSeg (s) ? s : ftwSeg (s - 1) ? s - 1 : -1; }
+D ftwW (D z) { const int s = ftwAt ((int) std::floor (z / SEG)); if (s < 0) return 0; const D zl = z - s * SEG; return sstep (6, 40, zl) * (1 - sstep (2 * SEG - 40, 2 * SEG - 6, zl)); }
+bool twC (D x, D z) { const int s = ftwAt ((int) std::floor (z / SEG)); if (s < 0) return false; const D zl = z - s * SEG; return zl > 2 && zl < 2 * SEG - 2 && std::abs (x - path (z)) < 70; }
+D ftwY (D z)
+{
+    const int s = ftwAt ((int) std::floor (z / SEG)); if (s < 0) return -1e9;
+    const D zl = z - s * SEG; if (zl < 3 || zl > 2 * SEG - 3) return -1e9;
+    Water& w = *waterSeg (s);
+    if (! w.hasG) { w.hasG = true; w.g0 = 0; w.g1 = 0; const D za = s * SEG + 3, zb = s * SEG + 2 * SEG - 3, a = height (path (za), za) - fhill (za), b = height (path (zb), zb) - fhill (zb); w.g0 = a; w.g1 = b; }
+    return mix (w.g0, w.g1, (zl - 3) / (2 * SEG - 6)) + fhill (z) + 3.4 * sstep (3, 38, zl) * (1 - sstep (2 * SEG - 38, 2 * SEG - 3, zl));
+}
 bool isC (D x, D z) { const int s = fisAt ((int) std::floor (z / SEG)); if (s < 0) return false; const D zl = z - s * SEG; return zl > 4 && zl < 2 * SEG - 4 && std::abs (x - path (z)) < 90; }
 bool flzSeg (int s) { return fcpSeg (s) && ih (s, 39, 77) < .7 && ih (s, 40, 77) < .5; }       // the laser pond: a many-armed pond in thick moving mist, fans of lasers of one deep colour all round it
 D flzHue (int s) { static const D H[3] = { 0, .33, .64 }; return H[(int) std::floor (ih (s, 41, 77) * 3) % 3]; }
-bool fcpSeg (int s) { return fisSeg (s) || (festSeg (s) && ! fdrSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && s % 2 == 0 && ! fisSeg (s - 1) && ih (s, 39, 77) < .7); }
-bool fdrSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ! fisSeg (s - 1) && ih (s, 5, 1750) >= .75; }
+bool fcpSeg (int s) { return fisSeg (s) || (festSeg (s) && ! ftwSeg (s) && ! fdrSeg (s + 1) && ! flakeSeg (s) && ! flakeSeg (s - 1) && s % 2 == 0 && ! fisSeg (s - 1) && ih (s, 39, 77) < .7); }
+bool fdrSeg (int s) { return festSeg (s) && ! flakeSeg (s) && ! flakeSeg (s - 1) && (s & 1) == 1 && ! fisSeg (s - 1) && ! ftwSeg (s - 1) && ih (s, 5, 1750) >= .75; }
 bool fdrA (int s) { return festSeg (s) && fdrSeg (s + 1); }
 bool drC (D x, D z) { const int s = (int) std::floor (z / SEG); const D zl = z - s * SEG; return ((fdrA (s) && zl > 3) || fdrSeg (s) || (fdrSeg (s - 1) && zl < 50)) && std::abs (x - path (z)) < 34; }
 D drW (D z) { const int s = (int) std::floor (z / SEG); const D zl = z - s * SEG; return fdrA (s) ? sstep (0, 10, zl) : fdrSeg (s) ? 1 : fdrSeg (s - 1) ? 1 - sstep (40, 50, zl) : 0; }
@@ -276,7 +289,7 @@ WaterP waterSeg (int s)
     const bool fl = flakeSeg (s), fl2 = flakeSeg (s - 1), bw = bwSeg (s) || fl; const int pick = WP.wpick, big = bw ? 4 : bigAt (s);
     auto wp = std::make_shared<Water>(); Water& w = *wp;
     w.s = s; w.big = big; w.pool = poolSeg (s); w.spring = springSeg (s); w.garden = gardenSeg (s); w.fest = festSeg (s) && ! fl && ! fl2; w.vil = vilSeg (s); w.bw = bw; w.flake = fl; w.sky = fl && skySeg (s); w.murk = segSwamp (s) ? 1 : big == 2 ? .6 : 0;
-    w.on = (fl2 || fisSeg (s - 1) || fimmSeg (s) || fleafSeg (s) || fdrSeg (s) || fdrA (s)) ? false : fl ? true : (bwPlace (s) && ! bw) ? false : (w.pool || w.spring || w.garden || w.fest || w.vil || big == 4) ? true
+    w.on = (fl2 || fisSeg (s - 1) || ftwSeg (s) || ftwSeg (s - 1) || fimmSeg (s) || fleafSeg (s) || fdrSeg (s) || fdrA (s)) ? false : fl ? true : (bwPlace (s) && ! bw) ? false : (w.pool || w.spring || w.garden || w.fest || w.vil || big == 4) ? true
          : (! big && (bigAt (s - 1) || bigAt (s + 1) || nearGreat (s) || segTun (s) || pick > 12)) ? false
          : pick ? s >= 0
          : (s == 0 || (s > 0 && (r (1) < WP.wfreq * 1.05 || (WP.wfreq > 0 && placeId (std::floor ((s * SEG + 28) / placeLen())) == 6))));

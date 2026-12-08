@@ -69,7 +69,7 @@ document.getElementById('file').addEventListener('change',e=>{const f=e.target.f
 // ---------------------------------------------------------------- the walk
 const W={cz:12,v:0,imp:0,hueK:0,drift:0,waves:[[99,0],[99,0],[99,0],[99,0]],wi:0,pe:{fog:1,mist:1,moon:1,haze:1,init:0,ft:[1,1,1]},pn:'grove',sh:Array.from({length:24},()=>[999,0]),si:0,beat:0,gy:null,ty:null};
 const CAM={pos:[0,1,0],tgt:[0,1,1],up:[0,1,0],fwd:[0,0,1],ground:0};
-function groundAt(z){const x=path(z);const h=height(x,z);return Math.max(h,H_wl>-90&&H_wd<0?H_wl+(V.walk>.02?.14:0):-99,deckY(z)+.04)}
+function groundAt(z){const x=path(z);const h=height(x,z);return Math.max(h,H_wl>-90&&H_wd<0?H_wl+(V.walk>.02?.14:0):-99,deckY(z)+.04,ftwY(z)+.04)}
 function applyWorld(){const F=FORMS[form].f;WP.hills=V.hills*F[5];WP.mounds=V.mounds;WP.wind=V.wind;WP.wfreq=Math.min(1,V.wfreq+Math.max(0,F[4]));WP.wmix=V.wmix;WP.wbig=V.wbig;WP.theme=V.ptheme;WP.mh=V.mheight<.5?.5+V.mheight:1+(V.mheight-.5)*2.4;WP.th=V.theight<.5?.6+V.theight*.8:1+(V.theight-.5)*1.6;WP.size=(.45+V.size*1.1)*F[2];WP.sizevar=V.sizevar;WP.plen=V.plen;WP.lm=V.lm;WP.place=placeLock;WP.ench=form===5?1:0;WP.capw=[V.capw0,V.capw1,V.capw2,V.capw3,V.capw4,V.capw5,V.capw6,V.capw7];WP.tmush=V.tmush;WP.clog=V.logs>0?V.clog:0;WP.treeD=Math.min(1,V.trees*1.25*F[1]);WP.wpick=wpick;WP.cap=capKind;WP.tree=treeKind;clearChunks();W.gy=null}
 /* shockwave speed in metres a second: as it was up to the middle of the fader, then rising fast to 120 */
 function shockSpeed(p){const q=Math.max(p-.5,0);return 5+p*30+q*q*340}
