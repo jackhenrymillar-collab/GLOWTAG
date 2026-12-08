@@ -876,7 +876,7 @@ ChunkP buildChunk (int cx, int cz)
                     if (pl)
                     {
                         const auto o = O (ps, 1.8); const D ty = height (o[0], o[1]);
-                        PUSH (TI.f2[FTW0 + (zl >> 4) % 4], { o[0], ty - .1, o[1], 1.2 * th, ih (zi, 6, 2302) * 6.28, 1, 9, 0, 0, 0, 0, .9 }); PUSH (TI.f2[FTWPLAT], { o[0], dk - .03, o[1], 1, yw + (ps > 0 ? 0 : 3.14159), 1, 0, 0, 0, h1, 0, .85 }); LT ({ o[0] - ps * .75 * cy, dk + .25, o[1] + ps * .75 * sy, 13, 11.08, 2.6, 0, .1 });
+                        PUSH (TI.f2[FTW0 + (zl >> 4) % 4], { o[0], ty - .1, o[1], 1.2, ih (zi, 6, 2302) * 6.28, 1, 9, 0, 0, 0, 0, .9 }); PUSH (TI.f2[FTWPLAT], { o[0], dk - .03, o[1], 1, yw + (ps > 0 ? 0 : 3.14159), 1, 0, 0, 0, h1, 0, .85 }); LT ({ o[0] + ps * .75 * cy, dk - 1.6, o[1] - ps * .75 * sy, 16, 11.08, 3.4, 0, .1 });
                     }
                     for (int j = 0; j < 3; ++j)
                     {
@@ -887,10 +887,10 @@ ChunkP buildChunk (int cx, int cz)
                             if (H_wd > 1.2 && ! lmHit (o[0], o[1], 3))
                             {
                                 const D hk = ih (zq, 4, 2301);
-                                PUSH (TI.f2[FTW0 + (j == 2 ? 8 + (int) std::floor (hk * 2) % 2 : d < 7.5 ? (int) std::floor (hk * 4) % 4 : (int) std::floor (hk * 8) % 8)], { o[0], ty - .1, o[1], (.8 + ih (zq, 5, 2301) * .5) * th, ih (zq, 6, 2301) * 6.28, 1, 9, 0, 0, ih (zq, 7, 2301), 0, .8 + ih (zq, 8, 2301) * .35 });
+                                PUSH (TI.f2[FTW0 + (j == 2 || d > 16 ? 8 + (int) std::floor (hk * 2) % 2 : d < 7.5 ? (int) std::floor (hk * 4) % 4 : (int) std::floor (hk * 8) % 8)], { o[0], ty - .1, o[1], .8 + ih (zq, 5, 2301) * .5, ih (zq, 6, 2301) * 6.28, 1, 9, 0, 0, ih (zq, 7, 2301), 0, .8 + ih (zq, 8, 2301) * .35 });
                                 const D hl = ih (zq, 9, 2301), ref = dk > -1e8 ? std::max (dk, ty) : ty;
-                                if (j < 2 && d > 3.3 && (d < 9 ? hl < .42 : hl < .2)) { const D ls = .8 + ih (zq, 11, 2301) * .4, ly = d < 9 ? ref + 3.9 + ih (zq, 10, 2301) * 2.2 : ty + 6 + ih (zq, 10, 2301) * 6; const auto q = O (sd, d - 1.25 * ls, dz); PUSH (TI.f2[FTWLANT], { o[0], ly, o[1], ls, yw + (sd > 0 ? 3.14159 : 0), 1, .095, .6, 0, h1, 0, 0 }); LT ({ q[0], ly - 1.9 * ls, q[1], 11, 3, .9, 0, .2 }); }
-                                else if (j > 0 && d > 12 && d < 40 && hl > .94) { static const D HU[6] = { .36, .62, .36, .6, .48, .8 }; const D hu = HU[(int) std::floor (ih (zq, 12, 2301) * 6) % 6], sx = o[0] - sd * .9 * cy, sz = o[1] + sd * .9 * sy; PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, hu, 1, 0, 0, 0, 0 }); LU (sx, ty + .35, sz, 17, hu, 2.8); }
+                                if (j < 2 && d > 5 && (d < 10 ? hl < .5 : hl < .2)) { const D ls = .8 + ih (zq, 11, 2301) * .4, ly = d < 9 ? ref + 3.9 + ih (zq, 10, 2301) * 2.2 : ty + 6 + ih (zq, 10, 2301) * 6; const auto q = O (sd, d - 1.25 * ls, dz); PUSH (TI.f2[FTWLANT], { o[0], ly, o[1], ls, yw + (sd > 0 ? 3.14159 : 0), 1, .095, .6, 0, h1, 0, 0 }); LT ({ q[0], ly - 1.9 * ls, q[1], 11, 3, .9, 0, .2 }); }
+                                else if (d > 8 && d < 44 && hl > .86) { static const D HU[6] = { .36, .62, .36, .6, .48, .8 }; const D hu = ih (zq, 12, 2301) < .72 ? .085 + ih (zq, 13, 2301) * .03 : HU[(int) std::floor (ih (zq, 13, 2301) * 6) % 6], sx = o[0] - sd * .9 * cy, sz = o[1] + sd * .9 * sy; if (hl < .94) { PUSH (TI.fspot, { sx, height (sx, sz), sz, 1, 0, 1, hu, 1, 0, 0, 0, 0 }); LT ({ sx, ty + .35, sz, 34, 11 + hu * .999, 4.6, 0, .1 }); } else LT ({ sx, ty + 11 + ih (zq, 14, 2301) * 7, sz, 24, 11 + hu * .999, 3.6, 0, .1 }); }   // lamps stand well back from the walk: strong narrow ones at the foot that reach high up the trunk, and ones mounted up the trunk for the high leaves; most warm, some coloured
                             }
                         }
                     }

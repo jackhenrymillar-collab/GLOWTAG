@@ -223,6 +223,7 @@ in vec2 vUV;in vec4 vE;uniform sampler2DArray uC;uniform float uTerrain;void mai
 static const char* const FCL =
 R"GLSL(#version 330 core
 float fn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fn3(vec3 p){float z=floor(p.z),f=fract(p.z);f=f*f*(3.-2.*f);return mix(fn2(p.xy+z*17.31),fn2(p.xy+(z+1.)*17.31),f);}
 uniform float uShow;   // over the laser pond: the mist churns, the air folds it over itself, and it comes in strong banks and weak gaps that drift through the beams
 float fcl(vec3 p,float gy,float tm){float h=p.y-gy,s=uShow;vec2 q=p.xz*.06+vec2(tm*.011,tm*.006);
  if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.05*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
@@ -265,6 +266,7 @@ uniform sampler2DArray uA,uN,uC;uniform vec3 uCam;uniform float uT;
 vec3 bump(vec3 N,vec2 nxy,vec3 p,vec2 uv,float k){vec3 dp1=dFdx(p),dp2=dFdy(p);vec2 d1=dFdx(uv),d2=dFdy(uv);vec3 a=cross(dp2,N),b=cross(N,dp1);vec3 T=a*d1.x+b*d2.x,B=a*d1.y+b*d2.y;
  float im=inversesqrt(max(dot(T,T),dot(B,B))+1e-20);vec2 n=(nxy*2.-1.)*k;return normalize(T*im*n.x+B*im*n.y+N*sqrt(max(.08,1.-dot(n,n))));}
 float fn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fn3(vec3 p){float z=floor(p.z),f=fract(p.z);f=f*f*(3.-2.*f);return mix(fn2(p.xy+z*17.31),fn2(p.xy+(z+1.)*17.31),f);}
 uniform float uShow;   // over the laser pond: the mist churns, the air folds it over itself, and it comes in strong banks and weak gaps that drift through the beams
 float fcl(vec3 p,float gy,float tm){float h=p.y-gy,s=uShow;vec2 q=p.xz*.06+vec2(tm*.011,tm*.006);
  if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.05*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
@@ -325,9 +327,9 @@ void main(){int part=int(vE.x+.5);vec3 N=normalize(vN);vec3 alb=vec3(.5),emi=vec
   emi=lg*p2*gc*uIvy*(vn*1.7+edge*.45+.05)*(.35+.65*step(.4,hv))*(.85+.15*sin(uT*.5+hv*20.));trans=.6;rough=.45;ao=.6+.4*ao;}
  else if(part==16){alb=vec3(.06,.05,.025);emi=p2*gc*uIvy*.1;rough=.9;}
  else if(part==15){gc=mix(vec3(1.,.7,.36),gc,uVineCol);alb=vec3(.02,.06,.025);float bd=smoothstep(.75,1.,sin(vUV.y*9.+vI.z*30.));emi=p3*gc*uVines*vI.y*(.05+.5*bd*vUV.y/6.);rough=.8;trans=.3;}
- else if(part==14){gc=mix(vec3(1.,.74,.42),gc,uVineCol);alb=gc*.5;emi=p3*gc*uVines*vI.y*4.5*(.8+.2*sin(uT*.5+vI.z*20.));rough=.4;trans=.5;}
 )GLSL"
-R"GLSL( else if(part==11){alb=vec3(.8,.45,.25);emi=p3*vec3(1.,.5,.16)*uLantern*3.2*(.55+.45*sin(vE.y*3.1416));rough=.6;trans=.5;}
+R"GLSL( else if(part==14){gc=mix(vec3(1.,.74,.42),gc,uVineCol);alb=gc*.5;emi=p3*gc*uVines*vI.y*4.5*(.8+.2*sin(uT*.5+vI.z*20.));rough=.4;trans=.5;}
+ else if(part==11){alb=vec3(.8,.45,.25);emi=p3*vec3(1.,.5,.16)*uLantern*3.2*(.55+.45*sin(vE.y*3.1416));rough=.6;trans=.5;}
  else if(part==12){vec2 q=vUV;float sh=min(length((q-vec2(.42,.68))/vec2(.56,.33)),length((q-vec2(.32,.3))/vec2(.38,.3)));if(vE.y>1.5&&vE.y<2.5)sh=min(min(length((q-vec2(.5,.36))/vec2(.5,.1)),length((q-vec2(.5,.63))/vec2(.46,.09))),max(q.x/.07,abs(q.y-.45)/.5));if(sh>1.)discard;bool bf=vE.y<.5;vec3 wc=bf?gc:vE.y>2.5?vec3(.02):vE.y>1.5?mix(vec3(.5,.85,1.),gc,.5):vec3(.7,.66,.58);float ed=smoothstep(.55,1.,sh);
   float dots=step(.82,h21(floor(q*6.)+floor(vI.z*90.)));alb=mix(wc*.8,vec3(.03),ed*(bf?1.:.35))+dots*.15;emi=wc*(1.-ed)*uCreat*(bf?.8:vE.y>1.5?.55:.25);trans=.6;rough=.6;N=vec3(0.,1.,0.);}
  else if(part==19){if(vE.y>.5){alb=vec3(.8,.6,.15);emi=alb*.3*uCreat;rough=.2;}else{float sp=h21(floor(vUV*vec2(16.,10.))+floor(vI.z*50.));alb=mix(vec3(.04,.2,.04),vec3(.15,.33,.06),sp);alb=mix(alb,vec3(.3,.34,.16),smoothstep(.75,1.,vUV.y));emi=gc*step(.86,sp)*.7*uCreat;rough=.28;}}
@@ -362,10 +364,10 @@ R"GLSL( else if(part==11){alb=vec3(.8,.45,.25);emi=p3*vec3(1.,.5,.16)*uLantern*3
  else if(part==20){float fr=h21(vec2(floor(vUV.y*9.),vE.y*40.));if(abs(vUV.x-.5)>.5*(.45+.55*fr))discard;alb=vec3(.13,.2,.11)*(.6+.6*fr);rough=.9;trans=.7;ao*=.8;}
  else if(part==29){float md=floor(vE.y+.001),ho=fract(vE.y+.001);vec3 bc=md>3.5&&md<4.5?hsv(ho,.88,1.):vI.x<-.5?vec3(1.,.78,.45):hsv(fract(vI.x+ho*max(vI.w,0.)),.88,1.);float k=1.;if(vI.w<-.5&&md<4.5){float pq=vI.w<-1.5?floor(fract(vI.x+ho*.999+vI.z)*3.):floor(vI.x*3.+.5);bc=pow(hsv(pq<.5?0.:pq<1.5?.333:.66,1.,1.)*.97+.03,vec3(2.2));}if(md>7.5){bc=vI.w>.5?hsv(fract(floor(vI.z*6.)*.137+vI.z*.22+uT*.011+floor(uT/17.)*.19),.85,1.):hsv(fract(vI.z*.6+uT*.013+floor(uT/13.)*.23),.82,1.);k=.8;}else if(md>6.5){bc=hsv(.068+(fract(vI.z*7.3)-.5)*.024,.8+.08*fract(vI.z*3.1),1.);k=.52*(.9+.1*sin(uT*6.+vI.z*50.))*mix(1.2,.36,smoothstep(.02,.95,vUV.y));}else   // a paper lantern is lit by the flame at its open foot: brightest at the rim, dimmer up the paper, all in one warm amber
     // festival lights: 0 steady, 1 a drop of light running along the tube, 2 a slow twinkle, 3 and 4 a slow flow
-  if(md>.5&&md<1.5){float ph=fract(vUV.y*.5-uT*.3+vI.z*7.+ho*5.);k=.07+1.7*ph*ph*ph*ph*ph;}else if(md>1.5&&md<2.5)k=.6+.4*sin(uT*1.1+vUV.y*40.+ho*60.+vI.z*20.);else if(md>5.5&&md<6.5){vec3 Vd=normalize(uCam-vW);float nv=max(dot(N,Vd),0.),lon=atan(N.z,N.x)/6.28318+vI.z*3.,seam=smoothstep(.006,.022,abs(fract(lon*6.)-.5)),cap=smoothstep(.93,.97,N.y*.92+.08*sin(lon*6.28318)),bulb=exp(-dot(N-normalize(Vd+vec3(0.,-.55,0.)),N-normalize(Vd+vec3(0.,-.55,0.)))*3.5);k=(.5+.28*nv+.4*bulb)*(.9+.1*seam)*(1.-.3*cap)*(.88+.12*fn2(vW.xz*9.+vW.y*7.));}else if(md>4.5&&md<5.5&&vUV.x>4.){float m=fcl(vW,uFestY,uT),tm=uT*.012;vec2 q=vW.xz*.3+vW.y*vec2(.19,.11);
-    vec2 w1=vec2(fn2(q*1.2+vec2(tm,-tm*.7)),fn2(q*1.2+vec2(7.3-tm*.8,tm)))-.5;q+=w1*2.2;vec2 w2=vec2(fn2(q*2.6+vec2(-tm*1.3,tm)),fn2(q*2.6+vec2(3.1+tm,tm*1.2)))-.5;q+=w2*.9;vec2 w3=vec2(fn2(q*6.1+tm),fn2(q*6.1+5.7-tm))-.5;q+=w3*.3;
-    float d=fn2(q*2.3)*.55+fn2(q*5.9+2.)*.3+fn2(q*15.+4.)*.15,mar=smoothstep(.43,.68,d),fine=.75+.25*smoothstep(.3,.7,fn2(q*31.));
-    k=(.025+.4*mar*fine)*(.15+.85*smoothstep(.05,.6,m))*smoothstep(.95,.4,vUV.y)*smoothstep(.01,.06,vUV.y)*(1.+.6*smoothstep(.4,0.,vUV.y));if(k<.035+.3*h21(gl_FragCoord.xy+fract(uT)*37.))discard;}   // a laser sheet: razor thin, so it shows a slice of the smoke: fine marbled curls that drift slowly, clear gaps where the air is clean
+  if(md>.5&&md<1.5){float ph=fract(vUV.y*.5-uT*.3+vI.z*7.+ho*5.);k=.07+1.7*ph*ph*ph*ph*ph;}else if(md>1.5&&md<2.5)k=.6+.4*sin(uT*1.1+vUV.y*40.+ho*60.+vI.z*20.);else if(md>5.5&&md<6.5){vec3 Vd=normalize(uCam-vW);float nv=max(dot(N,Vd),0.),lon=atan(N.z,N.x)/6.28318+vI.z*3.,seam=smoothstep(.006,.022,abs(fract(lon*6.)-.5)),cap=smoothstep(.93,.97,N.y*.92+.08*sin(lon*6.28318)),bulb=exp(-dot(N-normalize(Vd+vec3(0.,-.55,0.)),N-normalize(Vd+vec3(0.,-.55,0.)))*3.5);k=(.5+.28*nv+.4*bulb)*(.9+.1*seam)*(1.-.3*cap)*(.88+.12*fn2(vW.xz*9.+vW.y*7.));}else if(md>4.5&&md<5.5&&vUV.x>4.){float m=fcl(vW,uFestY,uT),tm=uT*.012;vec3 q=vW*.3+vec3(tm*.6,-tm*.25,tm*.4);
+    vec3 w1=vec3(fn3(q*1.2),fn3(q*1.2+vec3(7.3,1.7,4.1)),fn3(q*1.2+vec3(2.9,9.2,5.5)))-.5;q+=w1*2.;vec3 w2=vec3(fn3(q*2.6+tm),fn3(q*2.6+vec3(3.1,6.3,1.2)-tm),fn3(q*2.6+vec3(8.4,.6,2.7)))-.5;q+=w2*.8;
+    float d=fn3(q*2.3)*.55+fn3(q*5.9+2.)*.3+fn3(q*15.+4.)*.15,mar=smoothstep(.3,.7,d);
+    k=(.085+.15*mar)*(.4+.6*smoothstep(.05,.6,m))*smoothstep(.95,.4,vUV.y)*smoothstep(.01,.06,vUV.y)*(1.+.6*smoothstep(.4,0.,vUV.y));if(k<.02+.12*h21(gl_FragCoord.xy+fract(uT)*37.))discard;}   // a laser sheet: razor thin, so it shows a slice of the smoke. The smoke is a field in space that drifts slowly on its own: when the sheet swings it cuts through it and shows a new slice
    else if(md>4.5&&md<5.5){float m=fcl(vW,uFestY,uT),sw=fn2(vW.xz*1.7+vW.y*1.3+uT*.06);k=m*(.45+1.7*sw*sw)*1.5;if(k<.025)discard;}   // 5 a laser: it shows only where it passes through mist, and shows the mist's own swirl
   else if(md>2.5&&md<4.5)k=.6+.4*sin(vUV.y*3.-uT*.7+ho*20.);
   if(md>4.5&&md<5.5&&uShow>0.)bc=mix(bc,pow(bc,vec3(2.2)),min(uShow*2.,1.));   // pond lasers: one deep colour
@@ -681,6 +683,7 @@ vec3 sky(vec3 d){float y=max(d.y,0.);vec3 c=mix(uSkyB,uSkyA,pow(y,.6));float m=m
    vec3 hd=normalize(a+v*sp*.3);float al=clamp(dot(d-hd,-v),0.,.09),pr=length(d-hd+v*al);c+=vec3(.9,.95,1.)*exp(-pr*pr/2.5e-6)*(1.-al/.09)*sin(sp*3.14159)*3.*uStars*hz;}}
  return c;}
 float fn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fn3(vec3 p){float z=floor(p.z),f=fract(p.z);f=f*f*(3.-2.*f);return mix(fn2(p.xy+z*17.31),fn2(p.xy+(z+1.)*17.31),f);}
 uniform float uShow;   // over the laser pond: the mist churns, the air folds it over itself, and it comes in strong banks and weak gaps that drift through the beams
 float fcl(vec3 p,float gy,float tm){float h=p.y-gy,s=uShow;vec2 q=p.xz*.06+vec2(tm*.011,tm*.006);
  if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.05*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}
@@ -920,6 +923,7 @@ uniform vec3 uCam;uniform vec2 uRes;uniform float uFrame;
 vec3 wpos(vec2 uv,float d){vec4 p=uIVP*vec4(uv*2.-1.,d*2.-1.,1.);return p.xyz/p.w+uO;}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p+uFrame*5.588238,vec2(.06711056,.00583715))));}
 float fn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fn3(vec3 p){float z=floor(p.z),f=fract(p.z);f=f*f*(3.-2.*f);return mix(fn2(p.xy+z*17.31),fn2(p.xy+(z+1.)*17.31),f);}
 uniform float uShow;   // over the laser pond: the mist churns, the air folds it over itself, and it comes in strong banks and weak gaps that drift through the beams
 float fcl(vec3 p,float gy,float tm){float h=p.y-gy,s=uShow;vec2 q=p.xz*.06+vec2(tm*.011,tm*.006);
  if(s>0.){vec2 wq=q*1.7+h*.13;q+=s*.85*(vec2(fn2(wq+vec2(tm*.016,-tm*.011)),fn2(wq+vec2(7.3-tm*.014,tm*.018)))-.5);q+=s*.05*(vec2(fn2(wq*3.1+vec2(-tm*.04,tm*.03)),fn2(wq*3.1+vec2(3.1+tm*.033,tm*.042)))-.5);}

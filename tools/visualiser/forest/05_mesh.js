@@ -126,15 +126,15 @@ function treeMesh(kind,seed){const R=rng(seed*7919+kind*131+5),mb=new MB();let T
  else if(kind===8){H=rr(10,13);const r0=rr(.3,.4);const tp=TP=trunkPts(H,r0,.05,.02,16);tube(mb,tp,12,0,.22,{uRep:3,flare:FL=flare(.9,5,rr(0,6))});   // a tall tree clothed in leaf clumps from near the ground up, widest low down
   crown(tp,{nb:15,t0:.1,t1:.99,el:[-.1,.5],len:[2.2,3.4],lenT:t=>(1.3-t*.85)*(.3+.7*sstep(.12,.55,t)),br:.4,lift:.08,wig:.05,up:.3,nbr:4,ntw:3,nlf:9,nbl:4,ls:.85,fs:1,layer:6});roots(tp,5,1);mound(tp,1.7)}
  else if(kind===9||kind===10){const lite=kind===10,sty=seed%3;H=rr(26,40);const r0=rr(.36,.6)*(.75+H/120);const tp=TP=trunkPts(H,r0,rr(.06,.11),rr(.003,.016),lite?10:22);tube(mb,tp,lite?7:12,0,.16,{uRep:3,flare:FL=flare(rr(.5,1.1),5+Math.floor(rr(0,3)),rr(0,6))});   // style by seed: 0 sprays dotted all the way down, 1 more and shorter sprays, 2 a long bare trunk and foliage only high up   // a very tall, slim trunk: a few short sprays of foliage dotted down it with bare lengths between, a narrow crown at the very top
-  const TT=y=>Math.pow((y+.6)/(H+.6),1/1.15);let y=kind===9&&seed<=4?rr(13,15):rr(3.5,6),ph=rr(0,6);if(sty===2)y=Math.max(y,H*rr(.5,.62));   // seeds 1 to 4 stand by the walk: bare to well above head height on the boards
-  while(y<H-.3){const t=y/H,top=sstep(.74,.86,t),len=mix(sty===1?rr(1.2,2.4):rr(1.7,3.6),mix(sty===2?4.4:3.6,.5,sstep(.76,1,t)),top),o=at(tp,TT(y)),nb=top>.5?4:(sty===1?3:2)+Math.floor(rr(0,2.6));ph+=2.1;
-   for(let b=0;b<nb;b++){const an=b/nb*6.283+ph+rr(-.5,.5),dir=D3(an,rr(-.05,.22)),bl=len*rr(.75,1.1),bp=limb([o.p[0],o.p[1]+rr(-.3,.3),o.p[2]],dir,bl,Math.max(.014,o.r*.22),.006,4,4,{droop:.22+.1*(1-t),sw1:.35,vs:.4});
-    const side=v3.norm([-dir[2],0,dir[0]]),ns=Math.max(3,Math.round(bl*2.6));{const fp=bp.map(q=>q.p);strip(mb,fp,u=>bl*.5*(1-.25*u)+.05,[0,1,0],1,dir,.45,.4+.4*t,false,0);strip(mb,fp.map(p=>[p[0],p[1]-.05*bl,p[2]]),u=>bl*.32,side,1,dir,.45,.3+.35*t,false,1)}
-    for(let s=0;s<=ns;s++){const u=s===ns?1:mix(.2,.96,(s+rr(0,.6))/ns),q=at(bp,u),sg=s%2?1:-1,ll=(bl*.36*(1-.45*u)+.4)*rr(.85,1.15),last=s===ns;
+  const TT=y=>Math.pow((y+.6)/(H+.6),1/1.15);let y=kind===9&&seed<=4?rr(10.5,12):rr(3,5),ph=rr(0,6);if(sty===2)y=Math.max(y,H*rr(.5,.62));   // seeds 1 to 4 stand by the walk: bare to well above head height on the boards
+  while(y<H-.3){const t=y/H,top=sstep(.74,.86,t),len=mix(sty===1?rr(.8,1.5):rr(1.1,2),mix(sty===2?3:2.5,.5,sstep(.76,1,t)),top),o=at(tp,TT(y)),nb=top>.5?5:(lite?3:sty===1?4:3)+Math.floor(rr(0,2.6));ph+=2.1;
+   for(let b=0;b<nb;b++){const an=b/nb*6.283+ph+rr(-.5,.5),dir=D3(an,rr(-.05,.22)),bl=len*rr(.75,1.1),bp=limb([o.p[0],o.p[1]+rr(-.3,.3),o.p[2]],dir,bl,Math.max(.014,o.r*.22),.006,3,3,{droop:.22+.1*(1-t),sw1:.35,vs:.4});
+    const side=v3.norm([-dir[2],0,dir[0]]),ns=Math.max(4,Math.round(bl*(lite?3:5)));{const fp=bp.map(q=>q.p);strip(mb,fp,u=>bl*.62*(1-.25*u)+.25,[0,1,0],1,dir,.45,.4+.4*t,false,0);strip(mb,fp.map(p=>[p[0],p[1]-.05*bl,p[2]]),u=>bl*.4+.2,side,1,dir,.45,.3+.35*t,false,1)}
+    for(let s=0;s<=ns;s++){const u=s===ns?1:mix(.2,.96,(s+rr(0,.6))/ns),q=at(bp,u),sg=s%2?1:-1,ll=(bl*.4*(1-.45*u)+.55)*rr(.85,1.15)*(lite?1.25:1),last=s===ns;
      const ay=last?q.tg:v3.norm([q.tg[0]*.62+side[0]*sg*.8,q.tg[1]*.62-.2,q.tg[2]*.62+side[2]*sg*.8]);let ax=v3.cross(ay,[0,1,0]);ax=v3.len(ax)<.05?side:v3.norm(ax);
      lcard(mb,q.p,v3.mul(ax,ll*.7),v3.mul(ay,ll),1,v3.norm([dir[0]*.4,1,dir[2]*.4]),q.sw,q.sw+.12,(.45+.55*t)*(.6+.4*u),2);
-     if(!last&&s%2&&!lite){const hy=v3.norm([q.tg[0]*.8+rr(-.25,.25),-.8,q.tg[2]*.8+rr(-.25,.25)]),hl=ll*rr(.6,1.05);lcard(mb,q.p,v3.mul(side,hl*.42),v3.mul(hy,hl),1,v3.norm([dir[0],.5,dir[2]]),q.sw,q.sw+.12,(.4+.5*t)*(.5+.5*u),0)}}}
-   y+=top>.5?rr(.8,1.2):sty===1?rr(.9,1.9):rr(1.3,3.2)}
+     if(!last&&!lite){const hy=v3.norm([q.tg[0]*.8+rr(-.25,.25),-.8,q.tg[2]*.8+rr(-.25,.25)]),hl=ll*rr(.6,1.05);lcard(mb,q.p,v3.mul(side,hl*.42),v3.mul(hy,hl),1,v3.norm([dir[0],.5,dir[2]]),q.sw,q.sw+.12,(.4+.5*t)*(.5+.5*u),0)}}}
+   y+=(top>.5?rr(.7,1):sty===1?rr(.6,1.2):rr(.8,1.7))*(lite?1.7:1)}
   for(let b=0;b<7;b++){const o=at(tp,rr(.08,.6));limb(o.p,D3(rr(0,6.28),rr(-.25,.1)),rr(.4,1.1),.025,.008,2,4,{wig:.05})}roots(tp,5,.9);mound(tp,1.8)}
  else if(kind===0){H=rr(15,21);const r0=rr(.7,1.05);const tp=TP=trunkPts(H,r0,r0*.38,.02,18);tube(mb,tp,16,0,.16,{uRep:5,flare:FL=flare(1.5,6,rr(0,6))});
   crown(tp,{nb:8,t0:.58,t1:.99,el:[.15,.7],len:[3.6,6.2],br:.4,lift:.16,wig:.06,up:.4,nbr:4,ntw:3,nlf:9,nbl:4,ls:1.05,fs:1.15,layer:6});
