@@ -408,7 +408,7 @@ const SHEET_FS=COMMON+`in vec3 vW,vN;in vec2 vUV;in vec4 vE,vI;in float vH;unifo
 float m=fcl(vW,uFestY,uT),tm=uT*.012;vec3 q=vW*.3+vec3(tm*.6,-tm*.25,tm*.4);
     vec3 w1=vec3(fn3(q*1.2),fn3(q*1.2+vec3(7.3,1.7,4.1)),fn3(q*1.2+vec3(2.9,9.2,5.5)))-.5;q+=w1*2.;vec3 w2=vec3(fn3(q*2.6+tm),fn3(q*2.6+vec3(3.1,6.3,1.2)-tm),fn3(q*2.6+vec3(8.4,.6,2.7)))-.5;q+=w2*.8;
     float d=fn3(q*2.3)*.55+fn3(q*5.9+2.)*.3+fn3(q*15.+4.)*.15,mar=smoothstep(.3,.7,d);
-    {float tw=vUV.x-5.;if(abs(tw-.5)<.16667)discard;float e=abs((tw<.5?tw:tw-.66667)*6.-1.);k=smoothstep(5.,14.,distance(vW,uCam))*(.06+.11*mar)*(.4+.6*smoothstep(.05,.6,m))*smoothstep(.95,.4,vUV.y)*smoothstep(.01,.06,vUV.y)*(1.+.6*smoothstep(.4,0.,vUV.y))*(.82+.45*e*e*e*e*e);}
+    {float tw=vUV.x-5.;if(abs(tw-.5)<.1675||tw<.0008||tw>.9982)discard;float e=abs((tw<.5?tw:tw-.66667)*6.-1.);k=smoothstep(5.,14.,distance(vW,uCam))*(.06+.11*mar)*(.4+.6*smoothstep(.05,.6,m))*smoothstep(.95,.4,vUV.y)*smoothstep(.01,.06,vUV.y)*(1.+.6*smoothstep(.4,0.,vUV.y))*(.82+.45*e*e*e*e*e);}
  vec3 bc=hsv(fract(vI.x),.88,1.);bc=mix(bc,pow(bc,vec3(2.2)),min(uShow*2.,1.));o=vec4(bc*uLantern*.85*k*smoothstep(.015,.105,k)*(vI.y>0.?min(vI.y,1.):1.),0.);}`;   // the laser sheets are light, not a surface: they are added over the finished picture, so they are smooth and leave no trails
 const PART_FS=COMMON+`in vec4 vC;in float vS;uniform sampler2D gD;uniform vec2 uRes;out vec4 o;
 void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;float sd=lin(texture(gD,gl_FragCoord.xy/uRes).r);float soft=smoothstep(0.,.3,sd-vC.w);
