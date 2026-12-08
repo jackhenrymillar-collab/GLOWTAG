@@ -1632,7 +1632,7 @@ ChunkP buildChunk (int cx, int cz)
         std::vector<int> themed; for (int k = 0; k < 8; ++k) themed.push_back (TI.m[k]); for (int k = 0; k < 4; ++k) themed.push_back (TI.b[k]);
         for (int t : { TI.flower, TI.moth, TI.bfly, TI.lily, TI.plants[1] }) themed.push_back (t);
         for (int t : themed) { auto& a = c.inst[(size_t) t]; for (size_t i = 0; i < a.size(); i += 12) if (a[i + 6] < 7.5f) a[i + 6] = (float) TH (a[i + 6], a[i], a[i + 2]); }
-        auto& L = c.lights; for (size_t i = 0; i < L.size(); i += 8) { if (L[i + 4] < 1.5f) L[i + 4] = (float) std::min (1.49, TH (L[i + 4], L[i], L[i + 2])); else if (L[i + 4] >= 10.f) { const D h = TH (L[i + 4] - 10, L[i], L[i + 2]); L[i + 4] = (float) (10 + (h - std::floor (h)) * .999); } }
+        auto& L = c.lights; for (size_t i = 0; i < L.size(); i += 8) { if (L[i + 4] < 1.5f) L[i + 4] = (float) std::min (1.49, TH (L[i + 4], L[i], L[i + 2])); else if (L[i + 4] >= 10.f && L[i + 4] < 10.9995f) { const D h = TH (L[i + 4] - 10, L[i], L[i + 2]); L[i + 4] = (float) (10 + (h - std::floor (h)) * .999); } }
         if (WP.theme > .25)      // what glows in the village glows amber to yellow
         {
             auto VW = [&] (D x, D z) { return &placeAt (x, z, .5) == &PLACES[7]; };
@@ -1643,7 +1643,7 @@ ChunkP buildChunk (int cx, int cz)
             {
                 if (L[i + 4] < 1.5f) { if (VW (L[i], L[i + 2])) { L[i + 4] = (float) wh (L[i + 4]); L[i + 7] = -L[i + 7]; } }
                 else if (L[i + 4] >= 4.9995f && L[i + 4] < 7.9995f && VW (L[i], L[i + 2])) { const float k = L[i + 4]; if (k < 5.5f) L[i + 4] = 3; else if (k < 6.5f) L[i + 5] = 0; else { L[i + 4] = (float) wh (k - 7); L[i + 5] *= .5f; } }
-                else if (L[i + 4] >= 10.f && VW (L[i], L[i + 2])) { L[i + 4] = (float) wh (L[i + 4] - 10); L[i + 5] *= .7f; }
+                else if (L[i + 4] >= 10.f && L[i + 4] < 10.9995f && VW (L[i], L[i + 2])) { L[i + 4] = (float) wh (L[i + 4] - 10); L[i + 5] *= .7f; }
             }
         }
     }
